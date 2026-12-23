@@ -33,4 +33,4 @@ When transparency is off or unavailable, every level has a solid colour.
 
 ## Artwork
 
-34 icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows.
+36 icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows.

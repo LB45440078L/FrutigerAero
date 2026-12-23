@@ -1,6 +1,6 @@
 # Testing
 
-All live tests ran on 23 December 2026 on one PC: Windows 11 Home 26H2, build 26300.10253, x64, 1920×1200, Intel graphics. No virtual machine was available, so live tests ran on the real desktop with the owner's consent and a separate registry copy.
+The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Home 26H2, build 26300.10253, x64, 1920×1200, Intel graphics. No virtual machine was available, so live tests ran on the real desktop with the owner's consent and a separate registry copy.
 
 ## Results
 
@@ -22,6 +22,27 @@ All live tests ran on 23 December 2026 on one PC: Windows 11 Home 26H2, build 26
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.1.0
+
+The new programs were run as ordinary windows with a separate data folder. **The 1.1.0 package has not been installed yet**, so its look on the real desktop and the upgrade from 1.0.0 are untested. The installation results above are for 1.0.0.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 71 tests: the 39 from 1.0.0 and 32 for search, gadget data, the new registry entries and uninstalling | 71 of 71 pass |
+| Aero Search | Words, filters, a file that appears and disappears, search in one folder, second start, names of all controls | Pass |
+| Aero Start | File results, link to all results | Pass |
+| Gadgets | 8 gadgets placed and saved, one saved off screen comes back, sidebar on and off, add and remove, focus not taken, real weather, news and exchange rate | Pass |
+| Aero Flip | 5 windows, one minimised: next, choose with Enter, close with Esc | Pass |
+| Agent | Both new shortcuts, starts and stops gadgets, stops every program on request | Pass |
+
+| Item | Measured on this PC |
+|---|---|
+| Index of the user's folder, 391,000 items | 3.7 s the first time, 0.7 s when Windows has the folders in memory, 21 ms from the saved copy |
+| One search in it | 3 to 6 ms |
+| One search in 1,000,000 made-up names | 15 to 38 ms |
+| Clock gadget, CPU Meter gadget | About 1.4% and 0.2% of one processor core |
+| Gadgets, private memory | 128 MB with 8 gadgets |
+
 ## Performance
 
 | Item | Measured |
@@ -32,7 +53,7 @@ All live tests ran on 23 December 2026 on one PC: Windows 11 Home 26H2, build 26
 
 ## Not tested
 
-Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed scaling · battery mode · a real Windows update · a real sign-out and sign-in or restart · Safe Mode · screen readers · Aero Start search and power commands · sounds by ear · pointers by eye on the live desktop · every button of the settings app by hand.
+Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed scaling · battery mode · a real Windows update · a real sign-out and sign-in or restart · Safe Mode · screen readers · Aero Start power commands · dragging gadgets by mouse · gadgets after Show desktop · search inside files · sounds by ear · pointers by eye on the live desktop · every button of the settings app by hand.
 
 ## Repeating the tests
 
@@ -57,9 +78,20 @@ Window pictures were taken over a wallpaper-filled test window, so no private co
 **Aero Start**
 ![Aero Start](images/aero-start.png)
 
-**Settings app, light and dark**
+**Aero Search**
+![Aero Search](images/search.png)
+
+**Gadgets** and their gallery. The data shown is made up.
+![Gadgets](images/gadgets.png)
+![Gallery](images/gallery.png)
+
+**Aero Flip**, drawn with wallpapers in place of windows
+![Aero Flip](images/flip.png)
+
+**Settings app, light and dark.** The first picture is from 1.0.0, before the Search and Gadgets pages were added.
 ![Settings app](images/settings-app.png)
 ![Settings app, dark](images/settings-app-dark.png)
+![Gadgets page](images/settings-gadgets.png)
 
 **Setup**
 ![Setup](images/setup.png)

@@ -8,6 +8,7 @@
 4. **Engine, agent, apps.** Backup first, then write; rollback and recovery; settings app, Aero Start, command line.
 5. **Installer.** Per-user MSI, setup dialogs, reports.
 6. **Live testing.** With consent on the real desktop, restored afterwards.
+7. **Version 1.1.** Project moved into git, shared interface library, Aero Search, Aero Gadgets, Aero Flip.
 
 ## Problems found by live testing, and fixed
 
@@ -23,12 +24,24 @@
 | Rebuilt packages with the same version would install side by side | Same-version upgrades are allowed |
 | Two icon switches had no effect on Windows 11 | Removed: folder icons, and Documents and Downloads icons |
 
+### Version 1.1
+
+| Problem | Fix |
+|---|---|
+| A search folder that itself lies inside a skipped folder got no live updates | Skip names are compared only below the chosen folder |
+| One bad answer from a web server closed all gadgets | Errors stay inside the gadget that caused them |
+| Some servers send a compression .NET Framework cannot read | Only gzip is offered |
+| The gadget shadow was blurred again at every movement of the CPU needle | It is drawn once: 39 ms of CPU per second became 2 |
+| Aero Flip kept 330 MB for five minutes after closing | It ends after 20 seconds; starting again takes about 0.3 s |
+| The settings app could overwrite a change made by the gadgets | It reads the settings again when it comes to the front |
+
 ## Completed
 
-Engine, agent, settings app, Aero Start, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.
+Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.
 
 ## Outstanding
 
+- Install 1.1.0 on the real desktop: upgrade from 1.0.0, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
 - Test sign-out, restart, battery mode, and a real Windows update.
 - Check with Narrator and other screen readers.

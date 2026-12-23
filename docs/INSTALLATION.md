@@ -20,6 +20,31 @@ The package is **not digitally signed**, so Windows SmartScreen may warn about a
 | Modern Aero | Light taskbar, soft glass, Windows 11 layout untouched |
 | Custom | Your own combination |
 
+Every look puts a few gadgets on the desktop. Vista Glass docks them in a sidebar. The switch is under **Gadgets and Flip**.
+
+## Shortcuts
+
+| Keys | Opens |
+|---|---|
+| Ctrl+Alt+Space | Aero Start |
+| Ctrl+Alt+F | Aero Search |
+| Ctrl+Windows+Tab | Aero Flip |
+
+## Searching
+
+| Type | To find |
+|---|---|
+| `report 2025` | Both words, in any order. One may be part of a folder name |
+| `"annual report"` | Exactly these words together |
+| `report -draft` | Without a word |
+| `*.pdf` or `ext:pdf,docx` | By file type |
+| `kind:picture` | folder, document, picture, music, video, program, archive |
+| `size:>10mb`, `size:1mb..5mb` | By size |
+| `date:today`, `week`, `month`, `year`, `2025`, `2025-06` | By date changed |
+| `in:holiday` | Inside folders of that name |
+
+Enter opens, Ctrl+Enter shows the folder, Ctrl+Shift+C copies the path, F5 reads the disk again.
+
 ## Unattended
 
     msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE="Classic Aero"
@@ -31,4 +56,4 @@ The package is **not digitally signed**, so Windows SmartScreen may warn about a
 
 ## Upgrading and removing
 
-Installing a newer package keeps your look and your original backup. Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them.
+Installing a newer package keeps your look and your original backup. Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them. If you wrote notes in the Notes gadget, `gadgets.json` stays there too.

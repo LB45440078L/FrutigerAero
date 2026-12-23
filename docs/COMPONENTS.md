@@ -14,7 +14,11 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Taskbar colour | Done | Accent on dark system mode | Quick Settings and notifications follow the dark mode | Pass, changes without restarting Explorer |
 | Taskbar gloss | Done | Click-through overlay | Hidden for full-screen windows and auto-hidden taskbars | Pass |
 | Taskbar position, labels, small buttons | Done | Explorer values | The taskbar stays at the bottom | Pass, left, labels and small buttons seen |
-| Start menu | Alternative | Aero Start, Ctrl+Alt+Space | The Windows Start button still opens the Windows menu | Pass for display. Search and power commands not tested |
+| Start menu | Alternative | Aero Start, Ctrl+Alt+Space | The Windows Start button still opens the Windows menu | Pass for display and file search. Power commands not tested |
+| Aero Search | Done | Own index of names, Ctrl+Alt+F | Covers your own folder and other built-in drives by default. The Windows search box is unchanged | Pass as a normal window. "Search here" was tested in the registry only, not clicked in Explorer |
+| Gadgets (10) and sidebar | Done | Own windows behind all others | The sidebar does not reserve space: maximised windows cover it | Pass: placing, saving, sidebar, live data in the three online ones. Dragging and Show desktop not tested |
+| Window switcher | Alternative | Aero Flip, Ctrl+Windows+Tab | Shows still pictures, not live windows. Minimised windows appear as a card | Pass with 5 windows |
+| Shake to minimise | Done | Explorer value | May need signing out and in | Registry only |
 | System, drive and file type icons | Done | `DefaultIcon` | File types that belong to a modern app keep that app's icon. Here that is .txt and .ini, which belong to Notepad | Pass for This PC, Recycle Bin, Network, drive C, .bat and .zip. No change for .txt and .ini |
 | Folder icons | Not possible | | Windows ignores per-user values | Tested and removed |
 | Full right-click menus | Done | Per-user COM override | Needs one Explorer restart | Pass, compared with the modern menu |

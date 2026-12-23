@@ -2,8 +2,10 @@
 
 Turns the Windows 11 desktop into a bright, glassy environment in the spirit of Windows Vista, Windows 7 and Frutiger Aero, and puts everything back when you are done with it.
 
-- Per user. No administrator rights, no patched system files, no code injected into Windows, no background service, no network access.
+- Per user. No administrator rights, no patched system files, no code injected into Windows, no background service.
+- Offline by default. Only the Weather, Feed Headlines and Currency gadgets use the internet, each after you set it up.
 - Your original settings are saved to disk before the first change. Uninstalling restores them.
+- Finds files by name while you type (Aero Search), and brings back desktop gadgets, a sidebar and a 3D window switcher.
 - All wallpapers, icons, pointers and sounds are original work made for this project.
 
 **Install:** run `release\FrutigerAero-Setup.msi`. See [Installation](docs/INSTALLATION.md).
@@ -19,4 +21,4 @@ Turns the Windows 11 desktop into a bright, glassy environment in the spirit of 
 | [Architecture](docs/ARCHITECTURE.md) | Parts, data files, safety rules, how to build |
 | [Development log](docs/DEVELOPMENT-LOG.md) | What was done, what went wrong, what is still open |
 
-Build: `.\build.ps1 -GetTools` the first time, then `.\build.ps1`.
+Build: `.\build.ps1 -GetTools` the first time, then `.\build.ps1`. Finished packages go to `release`, which is not kept in git.

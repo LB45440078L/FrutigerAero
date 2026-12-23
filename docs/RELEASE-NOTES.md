@@ -1,5 +1,26 @@
 # Release notes
 
+## 1.1.0 (23 December 2026)
+
+**New**
+
+- **Aero Search** (Ctrl+Alt+F). Finds files and folders by name while you type, with filters for kind, date and size, a preview, and an option to look inside files. It keeps its own list of names and follows changes as they happen.
+- **Aero Start** now finds files and folders as well as programs.
+- **"Search here"** in the right-click menu of folders and drives.
+- **Aero Gadgets.** Clock, Calendar, CPU Meter, Slide Show, Notes, Picture Puzzle, Drives, Weather, Feed Headlines and Currency, free on the desktop or in a Vista-style sidebar.
+- **Aero Flip** (Ctrl+Windows+Tab). Your open windows in a 3D cascade.
+- **Shake to minimise** can be switched on or off.
+
+**More consistent**
+
+- Every program now shares one set of windows, menus, tooltips, lists and search boxes, and follows colour changes at once.
+
+**Know before you upgrade**
+
+- Gadgets and "Search here" stay off when you upgrade. Choose a look again, or turn them on in the settings app.
+- Weather comes from Open-Meteo, which is free for non-commercial use only.
+- Notes are stored unencrypted, and stay on the PC after uninstalling.
+
 ## 1.0.0 (23 December 2026)
 
 First release.

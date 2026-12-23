@@ -18,7 +18,7 @@ namespace FrutigerAero.Search
     public sealed class SearchResult { public List<Hit> Hits = new List<Hit>(); public int Total; public double Milliseconds; }
 
     /// <summary>
-    /// File and folder names of chosen folders, held in flat arrays: about 75 bytes for each item, and a million names are
+    /// File and folder names of chosen folders, held in flat arrays: about 60 bytes for each item, and a million names are
     /// scanned in a few hundredths of a second. A parent always has a lower number than its children, which lets whole-tree questions
     /// (is it inside this folder, was a folder above it deleted) be answered in one forward pass.
     /// </summary>

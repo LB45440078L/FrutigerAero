@@ -22,6 +22,10 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Accent shades, taskbar alignment, labels, small buttons, compact view | Same | Built |
 | Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on only in Classic Aero and Vista Glass |
 | Two-column Start menu | Own program next to Start (Ctrl+Alt+Space). Replacing the Start button needs injection | Built as Aero Start |
+| Fast file search | Own program and index. The search box in Explorer cannot be replaced without injection | Built as Aero Search |
+| Desktop gadgets | Own program. The Windows gadget platform was withdrawn for security reasons, so no old `.gadget` file is loaded | Built as Aero Gadgets |
+| Flip 3D | Own program with still pictures of windows. Live windows in 3D were a private part of Windows and are gone | Built as Aero Flip |
+| Faster folder opening in Explorer | Explorer decides this itself. No setting was found and verified | Not built |
 | Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Not built |
 | Documents, Downloads, Pictures icons | Not possible: Windows ignores an icon in their `desktop.ini` | Not built |
 | Windows 7 frames and buttons through `.msstyles` | Third-party extension that bypasses the theme signature check | Rejected |
