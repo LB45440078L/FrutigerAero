@@ -286,7 +286,7 @@ namespace FrutigerAero
         public void Purge()
         {
             if (LoadBaseline() != null) return;
-            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
+            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
             if (Directory.Exists(_p.BackupDir)) Directory.Delete(_p.BackupDir, true);
         }
 
@@ -383,10 +383,9 @@ namespace FrutigerAero
             // Through the shell, so the long-lived agent does not inherit the caller's console or pipes.
             Process.Start(new ProcessStartInfo(p.AgentExe) { UseShellExecute = true, WorkingDirectory = p.Install })?.Dispose();
         }
-        public const string StartExitEvent = @"Local\FrutigerAero.Start.Exit";
         public static void Stop(Log log)
         {
-            Signal(StartExitEvent);
+            foreach (var id in Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
             if (!Signal(StopEvent)) return;
             for (int i = 0; i < 50 && IsRunning; i++) Thread.Sleep(100);
             if (IsRunning) log.Warn("The agent did not stop within 5 seconds.");

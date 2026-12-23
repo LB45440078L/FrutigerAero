@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Library</OutputType><UseWPF>true</UseWPF><AssemblyName>FrutigerAero.UI</AssemblyName><RootNamespace>FrutigerAero.Ui</RootNamespace><Description>Shared windows, colours and controls</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Core\FrutigerAero.Core.csproj"/></ItemGroup>
+</Project>

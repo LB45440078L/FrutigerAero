@@ -19,7 +19,7 @@ namespace FrutigerAero.App
             using (var m = new Mutex(true, @"Local\FrutigerAero.App", out var first))
             {
                 if (!first && shot < 0) { var h = Native.FindWindowExW(IntPtr.Zero, IntPtr.Zero, null, MainWindow.WindowTitle); if (h != IntPtr.Zero) { ShowWindow(h, 9); SetForegroundWindow(h); } return 0; }
-                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/FrutigerAero;component/Theme.xaml", UriKind.Relative) });
+                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; Ui.AeroApp.LoadTheme(app);
                 app.DispatcherUnhandledException += (s, e) => { engine.Log.Error("Settings app", e.Exception); MessageBox.Show("Something went wrong: " + e.Exception.Message + "\n\nDetails are in " + engine.Log.FilePath, "Frutiger Aero", MessageBoxButton.OK, MessageBoxImage.Error); e.Handled = true; };
                 if (shot >= 0) app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 if (shot >= 0) return MainWindow.RenderAll(engine, a[shot + 1]);

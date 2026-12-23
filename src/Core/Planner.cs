@@ -156,6 +156,19 @@ namespace FrutigerAero
             if (s.ShowAllFolders != Choice.Keep) Add("Explorer", Advanced, "NavPaneShowAllFolders", OnOff(s.ShowAllFolders));
             if (s.OpenToThisPC != Choice.Keep) Add("Explorer", Advanced, "LaunchTo", D(s.OpenToThisPC == Choice.On ? 1u : 2u));
 
+            if (s.AeroShake != Choice.Keep) Add("Explorer", Advanced, "DisallowShaking", D(s.AeroShake == Choice.On ? 0u : 1u));
+            if (s.SearchInExplorer)
+            {
+                var exe = System.IO.Path.Combine(p.Install, "AeroSearch.exe");
+                foreach (var where in new[] { @"Directory\shell", @"Directory\Background\shell", @"Drive\shell" })
+                {
+                    var key = @"Software\Classes\" + where + @"\FrutigerAero.Search";
+                    Add("Explorer", key, "", RegValue.Sz("Search here with Aero Search"));
+                    Add("Explorer", key, "Icon", RegValue.Sz(System.IO.Path.Combine(p.Icons, "search.ico")));
+                    Add("Explorer", key + @"\command", "", RegValue.Sz("\"" + exe + "\" /in \"%V.\"")); // the dot keeps "C:\" from escaping the closing quote
+                }
+            }
+
             // --- Screen saver --------------------------------------------------------------------------------------
             if (s.Screensaver)
             {

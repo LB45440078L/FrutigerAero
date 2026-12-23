@@ -60,6 +60,18 @@ namespace FrutigerAero
         [DataMember] public string CompactView = Choice.Keep;
         [DataMember] public string ShowAllFolders = Choice.Keep;
         [DataMember] public string OpenToThisPC = Choice.Keep;
+        [DataMember] public string AeroShake = Choice.Keep;
+        // Search
+        [DataMember] public bool AeroSearch = true;
+        [DataMember] public bool SearchInExplorer = true;
+        [DataMember] public bool SearchFilesInStart = true;
+        /// <summary>Empty means: the user's own folder and every other fixed drive.</summary>
+        [DataMember] public List<string> SearchFolders = new List<string>();
+        [DataMember] public List<string> SearchSkip = new List<string> { "AppData", "$Recycle.Bin", "System Volume Information", "node_modules", ".git" };
+        // Gadgets and Flip 3D
+        [DataMember] public bool Gadgets = true;
+        [DataMember] public bool Sidebar = false;
+        [DataMember] public bool AeroFlip = true;
         // System
         [DataMember] public bool Sounds = true;
         [DataMember] public string Animations = Choice.AnimFull;
@@ -95,12 +107,15 @@ namespace FrutigerAero
             CompactView = OneOf(CompactView, Choice.Keep, Choice.On, Choice.Off);
             ShowAllFolders = OneOf(ShowAllFolders, Choice.Keep, Choice.On, Choice.Off);
             OpenToThisPC = OneOf(OpenToThisPC, Choice.Keep, Choice.On, Choice.Off);
+            AeroShake = OneOf(AeroShake, Choice.Keep, Choice.On, Choice.Off);
             if (ExcludedApps == null) ExcludedApps = new List<string>();
+            if (SearchFolders == null) SearchFolders = new List<string>();
+            if (SearchSkip == null) SearchSkip = new Settings().SearchSkip;
             return this;
         }
         static string OneOf(string v, params string[] allowed) => allowed.Contains(v) ? v : allowed[0];
 
-        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroStart;
+        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroStart || AeroSearch || Gadgets || AeroFlip;
     }
 
     public static class Profiles
@@ -131,13 +146,13 @@ namespace FrutigerAero
                     s.ClassicContextMenu = true; s.CompactView = Choice.On; s.ShowAllFolders = Choice.Off; s.OpenToThisPC = Choice.On;
                     break;
                 case Vista:
-                    s.Palette = "Lagoon"; s.Wallpaper = "Aurora Bay.jpg"; s.GlassIntensity = 95;
+                    s.Palette = "Lagoon"; s.Sidebar = true; s.Wallpaper = "Aurora Bay.jpg"; s.GlassIntensity = 95;
                     s.TaskbarAlign = Choice.Left; s.TaskbarCombine = Choice.Never; s.TaskViewButton = Choice.Off;
                     s.ClassicContextMenu = true; s.CompactView = Choice.On; s.OpenToThisPC = Choice.On;
                     break;
                 case Modern:
                     s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
-                    s.TaskbarTone = Choice.BarLight; s.AeroStart = false; s.ShowDesktopIcons = false; s.Screensaver = false;
+                    s.TaskbarTone = Choice.BarLight; s.AeroStart = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
                     break;
                 case Frutiger: break;
                 case Custom: break;

@@ -13,7 +13,7 @@ foreach ($f in @($file, "$file.bak")) {
 if ($null -eq $b) { Write-Host "No usable backup was found in $DataFolder. Nothing was changed."; exit 1 }
 
 if (-not $RegistryOnly) {
-    foreach ($n in 'Local\FrutigerAero.Agent.Stop', 'Local\FrutigerAero.Start.Exit') { $e = $null; if ([Threading.EventWaitHandle]::TryOpenExisting($n, [ref]$e)) { [void]$e.Set(); $e.Dispose() } }
+    foreach ($n in 'Local\FrutigerAero.Agent.Stop', 'Local\FrutigerAero.Start.Exit', 'Local\FrutigerAero.Search.Exit', 'Local\FrutigerAero.Gadgets.Exit', 'Local\FrutigerAero.Flip.Exit') { $e = $null; if ([Threading.EventWaitHandle]::TryOpenExisting($n, [ref]$e)) { [void]$e.Set(); $e.Dispose() } }
     Start-Sleep -Seconds 1
 }
 $hkcu = [Microsoft.Win32.Registry]::CurrentUser
