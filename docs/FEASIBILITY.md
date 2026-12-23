@@ -21,16 +21,19 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Light or dark mode, accent on taskbar, transparency | Per-user settings that Windows itself writes; the names are not formally documented | Built |
 | Accent shades, taskbar alignment, labels, small buttons, compact view | Same | Built |
 | Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on only in Classic Aero and Vista Glass |
-| Two-column Start menu | Own program next to Start (Ctrl+Alt+Space). Replacing the Start button needs injection | Built as Aero Start |
+| Glass taskbar | Own window. The Windows taskbar below is faded out with `SetLayeredWindowAttributes`, an official API that Microsoft does not promise for this use. A guard process brings it back if ours stops | Built, optional |
+| Two-column Start menu | Own program. The Windows key is an ordinary registered hotkey; no keyboard hook | Built as Aero Start |
+| Icons of other programs | Icon setting of each shortcut | Built, optional |
+| Glass Terminal | Documented Terminal fragment | Built, optional |
 | Fast file search | Own program and index. The search box in Explorer cannot be replaced without injection | Built as Aero Search |
 | Desktop gadgets | Own program. The Windows gadget platform was withdrawn for security reasons, so no old `.gadget` file is loaded | Built as Aero Gadgets |
 | Flip 3D | Own program with still pictures of windows. Live windows in 3D were a private part of Windows and are gone | Built as Aero Flip |
 | Faster folder opening in Explorer | Explorer decides this itself. No setting was found and verified | Not built |
-| Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Not built |
+| Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Optional administrator step for the whole PC, not verified |
 | Documents, Downloads, Pictures icons | Not possible: Windows ignores an icon in their `desktop.ini` | Not built |
 | Windows 7 frames and buttons through `.msstyles` | Third-party extension that bypasses the theme signature check | Rejected |
 | Real Aero blur or gloss inside the frame | Third-party extension injected into DWM | Rejected |
-| Restyled taskbar, Start, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |
+| Restyling the Windows taskbar itself, its Start menu, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |
 | Sign-in screen, boot screen, UAC prompt | Too dangerous, or security-sensitive | Rejected |
 | Lock screen picture | Windows setting. The app opens the right page; it does not change it | Link only |
 

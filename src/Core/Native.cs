@@ -43,6 +43,9 @@ namespace FrutigerAero
         [DllImport("user32.dll")] public static extern uint GetSysColor(int i);
         [DllImport("user32.dll")] public static extern bool SetSysColors(int n, int[] idx, uint[] rgb);
         [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+        /// <summary>Passes on the right to come to the front, which Windows gives only to the program the user has just clicked.</summary>
+        public static void PassFocusOn() => AllowSetForegroundWindow(-1);
 
         // --- Notifications --------------------------------------------------------------------------------------
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint m, IntPtr w, string l, uint f, uint ms, out IntPtr r);
@@ -52,6 +55,9 @@ namespace FrutigerAero
         public static void SettingChange(string area) => SendMessageTimeoutW(Broadcast, 0x1A, IntPtr.Zero, area, 0x0002 | 0x0008, 200, out _);
         public static void ThemeColorsChanged(uint argb) => SendNotifyMessageW(Broadcast, 0x320, new IntPtr(unchecked((int)argb)), new IntPtr(1));
         public static void IconsChanged() => SHChangeNotify(0x08000000, 0x1000, IntPtr.Zero, IntPtr.Zero);
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHChangeNotify")] static extern void SHChangeNotifyPath(int ev, uint flags, string a, IntPtr b);
+        public static void ItemChanged(string path) => SHChangeNotifyPath(0x2000, 0x0005, path, IntPtr.Zero);
 
         // --- Windows --------------------------------------------------------------------------------------------
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);

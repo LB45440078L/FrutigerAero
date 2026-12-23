@@ -15,6 +15,7 @@ namespace FrutigerAero.App
         {
             var engine = ThemeEngine.CreateDefault();
             if (a.Contains("/quiet")) return CommandRunner.Run(a.Where(x => x != "/quiet").ToArray(), engine, engine.Log.Info); // used by the installer: no window at all
+            if (a.Length == 2 && a[0] == "/shared-icons") return SharedIcons.Execute(a[1] == "on", engine.Paths); // started elevated by the button on the Desktop page
             var shot = Array.IndexOf(a, "/render"); // documentation screenshots and UI tests: draws every page off screen, changes nothing
             using (var m = new Mutex(true, @"Local\FrutigerAero.App", out var first))
             {

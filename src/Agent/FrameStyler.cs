@@ -10,10 +10,10 @@ namespace FrutigerAero.Agent
     /// </summary>
     sealed class FrameStyler : IDisposable
     {
-        sealed class Styled { public bool NativeCaption; public int OriginalBackdrop; public bool? Active; }
+        sealed class Styled { public bool NativeCaption, OwnGlass; public int OriginalBackdrop; public bool? Active; }
 
         // Security prompts keep their authentic look. Shell surfaces draw their own frames.
-        static readonly HashSet<string> NeverTouch = new HashSet<string> { "consent", "credentialuibroker", "logonui", "lockapp", "sechealthui", "securityhealthsystray", "smartscreen", "startmenuexperiencehost", "searchhost", "shellexperiencehost", "textinputhost", "aerostart" };
+        static readonly HashSet<string> NeverTouch = new HashSet<string> { "consent", "credentialuibroker", "logonui", "lockapp", "sechealthui", "securityhealthsystray", "smartscreen", "startmenuexperiencehost", "searchhost", "shellexperiencehost", "textinputhost", "aerostart", "aerotaskbar" };
         static readonly HashSet<string> SkipClasses = new HashSet<string> { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "ForegroundStaging" };
 
         readonly Dictionary<IntPtr, Styled> _windows = new Dictionary<IntPtr, Styled>();
@@ -89,6 +89,7 @@ namespace FrutigerAero.Agent
                 if ((st & Win.WS_MINIMIZE) != 0) return; // geometry is meaningless now; handled when it is restored
                 Native.DwmGetWindowAttribute(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, out var bd, 4);
                 w = new Styled { OriginalBackdrop = bd, NativeCaption = HasNativeCaption(h) && bd <= Native.BackdropNone };
+                w.OwnGlass = !w.NativeCaption && (bd == Native.BackdropMica || bd == Native.BackdropTabbed); // File Explorer, Notepad and the like: they leave the material to Windows
                 _windows[h] = w;
                 if (_s.Corners != Choice.CornerDefault) Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, Corner());
             }
@@ -96,6 +97,11 @@ namespace FrutigerAero.Agent
             w.Active = active;
             if (_s.BorderGlow) Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, active ? _glow : _idle); else Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, Native.DWMWA_COLOR_DEFAULT);
             Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, Corner());
+            if (w.OwnGlass)
+            {
+                bool glass = _s.AppGlass && _s.FrameStyle == Choice.FrameGlass && _s.Transparency && !_lowPower && Compatibility.GlassSupported;
+                Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, glass ? Native.BackdropAcrylic : w.OriginalBackdrop);
+            }
             if (!w.NativeCaption) return; // the app paints its own title bar (browsers, Explorer tabs, Office): border and corners only
 
             bool dark = Native.DwmGetWindowAttribute(h, Native.DWMWA_USE_IMMERSIVE_DARK_MODE, out var dm, 4) == 0 && dm != 0;
@@ -145,6 +151,7 @@ namespace FrutigerAero.Agent
             if (!Win.IsWindow(h)) return;
             Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, Native.DWMWA_COLOR_DEFAULT);
             Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 0);
+            if (w.OwnGlass) Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, w.OriginalBackdrop);
             if (!w.NativeCaption) return;
             Native.SetDwm(h, Native.DWMWA_CAPTION_COLOR, Native.DWMWA_COLOR_DEFAULT);
             Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, w.OriginalBackdrop);

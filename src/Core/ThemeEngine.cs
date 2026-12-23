@@ -67,7 +67,7 @@ namespace FrutigerAero
         public static ThemeEngine CreateDefault(ProductPaths p = null)
         {
             p = p ?? new ProductPaths(); var reg = new UserRegistry(); var log = new Log(p.MainLog);
-            return new ThemeEngine(p, reg, new IFacet[] { new WallpaperFacet(p, reg), new EffectsFacet(), new SystemColorsFacet() }, new SystemEffects(p, log), log);
+            return new ThemeEngine(p, reg, new IFacet[] { new WallpaperFacet(p, reg), new EffectsFacet(), new SystemColorsFacet(), new ShortcutFacet(new ShortcutIcons(p, log)), new TerminalFacet(p) }, new SystemEffects(p, log), log);
         }
 
         public ProductPaths Paths => _p;
@@ -286,7 +286,7 @@ namespace FrutigerAero
         public void Purge()
         {
             if (LoadBaseline() != null) return;
-            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
+            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args"), Path.Combine(_p.Data, "taskbar.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
             // Notes are something the user wrote: the file stays when there are any.
             var gadgets = Gadgets.GadgetLayout.FileOf(_p); if (!Gadgets.GadgetLayout.Load(_p).HasNotes) foreach (var x in new[] { gadgets, gadgets + ".bak", gadgets + ".tmp" }) File.Delete(x);
             if (Directory.Exists(_p.BackupDir)) Directory.Delete(_p.BackupDir, true);

@@ -35,13 +35,23 @@
 | Aero Flip kept 330 MB for five minutes after closing | It ends after 20 seconds; starting again takes about 0.3 s |
 | The settings app could overwrite a change made by the gadgets | It reads the settings again when it comes to the front |
 
+### Version 1.2
+
+| Problem | Fix |
+|---|---|
+| Windows 11 paints its taskbar itself; no outside setting makes it clear | Own taskbar over the faded-out original |
+| Outlook was missing: Windows spells its identity in two ways | Identities are compared without regard to capitals |
+| Aero Start opened without the keyboard focus | The clicked taskbar passes on the right to come to the front |
+| Taskbar menus stayed open | The menu takes the focus while it is open |
+| Windows+T moved the keyboard to an invisible taskbar | The Windows taskbar appears for as long as it is used |
+
 ## Completed
 
 Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.
 
 ## Outstanding
 
-- Install 1.1.0 on the real desktop: upgrade from 1.0.0, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
+- Install 1.2.0 on the real desktop: upgrade from 1.1.0, program icons, Terminal, administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
 - Test sign-out, restart, battery mode, and a real Windows update.
 - Check with Narrator and other screen readers.

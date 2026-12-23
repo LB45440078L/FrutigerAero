@@ -72,7 +72,8 @@ namespace FrutigerAero.Agent
         public Host(ThemeEngine engine, Log log)
         {
             _engine = engine; _log = log; if (SynchronizationContext.Current == null) SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext()); _ui = SynchronizationContext.Current;
-            _sink = new Sink(() => _settle.Start(), id => Open(Keys[id - 1].Item1), () => CrashGuard.Leave(engine));
+            _sink = new Sink(() => _settle.Start(), OnHotkey, () => CrashGuard.Leave(engine));
+            _winKey = new WinKey(_sink.Handle, () => Open(Companion.Start)); _shortcuts = new ShortcutWatcher(engine, log);
             _settle.Tick += (s, e) => { _settle.Stop(); Configure(); };
             _reload = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.ReloadEvent); _stop = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.StopEvent);
             _w1 = ThreadPool.RegisterWaitForSingleObject(_reload, (o, t) => _ui.Post(_ => Configure(), null), null, -1, false);
@@ -80,6 +81,8 @@ namespace FrutigerAero.Agent
             SystemEvents.DisplaySettingsChanged += Later; SystemEvents.PowerModeChanged += Power; SystemEvents.UserPreferenceChanged += Prefs;
             log.Info("Agent started on build " + Compatibility.FullBuild); Configure();
         }
+        void OnHotkey(int id) { if (id >= WinKey.FirstId) _winKey.Pressed(); else Open(Keys[id - 1].Item1); }
+        readonly WinKey _winKey; readonly ShortcutWatcher _shortcuts;
         void Later(object s, EventArgs e) => _ui.Post(_ => { _settle.Stop(); _settle.Start(); }, null);
         void Power(object s, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.StatusChange && OnBattery() != _battery) Later(s, e); }
         void Prefs(object s, UserPreferenceChangedEventArgs e) { if (e.Category == UserPreferenceCategory.Accessibility || e.Category == UserPreferenceCategory.Color) { if (Native.IsHighContrast() != _contrast) Later(s, e); } }
@@ -96,6 +99,9 @@ namespace FrutigerAero.Agent
                 var k = Keys[i]; Win.UnregisterHotKey(_sink.Handle, i + 1);
                 if (k.Item2(s) && !Win.RegisterHotKey(_sink.Handle, i + 1, 0x4000 | k.Item3, k.Item4)) _log.Warn(k.Item5 + " is used by another program, so Aero " + k.Item1 + " opens from its shortcut only.");
             }
+            if (!_winKey.Enable(s.WindowsKey && s.AeroStart && !_contrast)) _log.Warn("The Windows key could not be reserved, so it opens the Windows Start menu.");
+            _shortcuts.Enable(s.AppIcons);
+            if (s.AeroTaskbar && !_contrast) { if (!Companion.IsRunning(Companion.Taskbar)) Open(Companion.Taskbar); } else Companion.Close(Companion.Taskbar, 0);
             if (s.Gadgets) { if (!Companion.IsRunning(Companion.Gadgets)) Open(Companion.Gadgets); } else Companion.Close(Companion.Gadgets, 0);
             _log.Info($"Configured: profile={s.Profile} frames={(frames ? s.FrameStyle : "off")} windows={_frames?.Count ?? 0} taskbars={_sheen?.Count ?? 0} battery={_battery} contrast={_contrast}");
             Win.TrimMemory();
@@ -114,7 +120,7 @@ namespace FrutigerAero.Agent
             if (disposing)
             {
                 SystemEvents.DisplaySettingsChanged -= Later; SystemEvents.PowerModeChanged -= Power; SystemEvents.UserPreferenceChanged -= Prefs;
-                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
+                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
             }
             base.Dispose(disposing);
         }

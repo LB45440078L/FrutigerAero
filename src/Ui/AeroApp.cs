@@ -47,9 +47,9 @@ namespace FrutigerAero.Ui
                 if (!first)
                 {
                     try { Directory.CreateDirectory(c.Paths.Data); File.WriteAllLines(handover, args); } catch (IOException) { }
-                    toggle.Set(); return 0;
+                    Native.PassFocusOn(); toggle.Set(); return 0;
                 }
-                quit.Reset(); c.Settings = c.Engine.LoadSettings();
+                quit.Reset(); c.Settings = c.Engine.LoadSettings(); ShellImage.Glossy = c.Settings.AppIcons ? c.Paths : null;
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; LoadTheme(app); Tokens.Apply(app.Resources, c.Settings);
                 app.DispatcherUnhandledException += (s, x) => { c.Engine.Log.Error(title, x.Exception); x.Handled = true; app.Shutdown(1); };
                 app.Startup += (s, x) => // inside the message loop, so that errors are logged and background results find their way back
@@ -72,7 +72,7 @@ namespace FrutigerAero.Ui
             Directory.CreateDirectory(c.Paths.Data); var settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             settle.Tick += (s, e) =>
             {
-                settle.Stop(); c.Settings = c.Engine.LoadSettings(); Tokens.Apply(app.Resources, c.Settings);
+                settle.Stop(); c.Settings = c.Engine.LoadSettings(); ShellImage.Glossy = c.Settings.AppIcons ? c.Paths : null; Tokens.Apply(app.Resources, c.Settings);
                 foreach (var w in app.Windows.OfType<GlassWindow>()) w.SetLook(c.Settings); c.Raise();
             };
             var f = new FileSystemWatcher(c.Paths.Data, Path.GetFileName(c.Paths.SettingsFile)) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };

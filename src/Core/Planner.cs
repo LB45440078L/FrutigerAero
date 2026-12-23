@@ -169,6 +169,13 @@ namespace FrutigerAero
                 }
             }
 
+            // --- Classic console windows ---------------------------------------------------------------------------
+            if (s.GlassTerminal)
+            {
+                Add("Console", "Console", "WindowAlpha", D(s.Transparency ? (uint)Math.Round(242 - s.GlassIntensity * .4) : 255u));
+                Add("Console", "Console", "ColorTable00", D(new Tint(4, 22, 34).Mix(accent, .10).ColorRef)); // the background most programs use
+            }
+
             // --- Screen saver --------------------------------------------------------------------------------------
             if (s.Screensaver)
             {

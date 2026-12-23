@@ -3,7 +3,8 @@
 | Part | Folder | Job |
 |---|---|---|
 | Engine | `src/Core` | Plans every value, backs up, applies, repairs, restores |
-| Agent | `src/Agent` | Styles window frames, draws the taskbar gloss, owns the keyboard shortcuts, starts the gadgets |
+| Agent | `src/Agent` | Styles window frames, draws the taskbar gloss, owns the keyboard shortcuts, starts the taskbar and gadgets, gives new shortcuts their icon |
+| Aero taskbar | `src/Taskbar` | Glass taskbar over the Windows one, with a guard process |
 | Settings app | `src/App` | The user interface, and the commands the installer runs |
 | Shared interface | `src/Ui` | Theme, glass window, menus, icons, and the common life cycle of the four programs below |
 | Aero Start | `src/AeroStart` | Two-column launcher with file results |
@@ -44,6 +45,9 @@ Only `src/Gadgets/Online.cs` uses the network, through one function. Nothing is 
 
 ## Three findings worth keeping
 
+- **Aero taskbar:** the Windows taskbar gets alpha 0 and lets clicks through, and a window property records its earlier style. A second `AeroTaskbar.exe /guard` waits for the first to end, or to hang for about 20 seconds, and undoes both. The recovery script does the same without any product file. Program order comes from the Windows taskbar through UI Automation, so Windows+1 to 9 match.
+- **Shortcuts:** `backup/shortcuts.json` holds each complete original file. A shortcut that its program or the user has changed since is not overwritten.
+- **Shared icons:** the elevated step keeps icons and originals in `ProgramData\FrutigerAero`, writable by administrators only, and refuses a folder of that name made by anyone else.
 - **Taskbar colour:** Explorer re-reads the colour only when `AccentColorMenu` changes while the accent taskbar is already on. The engine therefore moves the value by one unit and back after applying.
 - **Button size:** Explorer does not notice when `IconSizePreference` is deleted. The engine shows it the Windows default for a moment before removing the value.
 - **Installer rollback:** a per-user package without administrator rights cannot undo its own registration. The theme is therefore applied before the product is registered; otherwise a failure at that point leaves an entry that blocks later installs and only an administrator can remove.

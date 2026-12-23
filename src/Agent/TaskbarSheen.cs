@@ -80,7 +80,7 @@ namespace FrutigerAero.Agent
         public void Configure(Settings s)
         {
             _s = s; Clear();
-            var bars = new List<IntPtr>(); var main = Native.FindWindowExW(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null); if (main != IntPtr.Zero) bars.Add(main);
+            var bars = new List<IntPtr>(); var main = Native.FindWindowExW(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null); if (main != IntPtr.Zero && !s.AeroTaskbar) bars.Add(main); // the Aero taskbar has a shine of its own
             for (var h = IntPtr.Zero; (h = Native.FindWindowExW(IntPtr.Zero, h, "Shell_SecondaryTrayWnd", null)) != IntPtr.Zero;) bars.Add(h);
             foreach (var g in bars.GroupBy(b => Native.GetWindowThreadProcessId(b, out _)))
             {

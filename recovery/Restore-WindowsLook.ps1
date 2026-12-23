@@ -5,6 +5,29 @@
 #>
 param([string]$DataFolder = (Join-Path $env:LOCALAPPDATA 'FrutigerAero'), [string]$RegistryRoot = '', [switch]$RegistryOnly)
 $ErrorActionPreference = 'Stop'
+# First of all the Windows taskbar, so that there is always one to work with. This needs no backup.
+if (-not $RegistryOnly) {
+    $e = $null; if ([Threading.EventWaitHandle]::TryOpenExisting('Local\FrutigerAero.Agent.Stop', [ref]$e)) { [void]$e.Set(); $e.Dispose(); Start-Sleep -Milliseconds 600 }
+    $e = $null; if ([Threading.EventWaitHandle]::TryOpenExisting('Local\FrutigerAero.Taskbar.Exit', [ref]$e)) { [void]$e.Set(); $e.Dispose(); Start-Sleep -Milliseconds 600 }
+    Get-Process AeroTaskbar -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    Add-Type -Namespace FA -Name Bar -MemberDefinition @'
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr p, IntPtr a, string c, string t);
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr GetPropW(IntPtr h, string n);
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr RemovePropW(IntPtr h, string n);
+[DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int i);
+[DllImport("user32.dll")] static extern int SetWindowLongW(IntPtr h, int i, int v);
+[DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint k, byte a, uint f);
+public static void Show()
+{
+    for (IntPtr h = FindWindowExW(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null); h != IntPtr.Zero; h = FindWindowExW(IntPtr.Zero, h, "Shell_TrayWnd", null))
+    {
+        int m = GetPropW(h, "FrutigerAero.Taskbar").ToInt32(); if (m == 0) continue; SetLayeredWindowAttributes(h, 0, 255, 2);
+        int x = GetWindowLongW(h, -20) & ~0x20; SetWindowLongW(h, -20, m == 1 ? x & ~0x80000 : x); RemovePropW(h, "FrutigerAero.Taskbar");
+    }
+}
+'@
+    [FA.Bar]::Show()
+}
 $file = Join-Path $DataFolder 'backup\baseline.json'
 $b = $null
 foreach ($f in @($file, "$file.bak")) {
@@ -93,6 +116,28 @@ if ($fx) {
 }
 $sc = $b.Facets.SystemColors
 if ($sc) { [void][FA.N]::SetSysColors(3, [int[]]@(13, 14, 26), [uint32[]]@([uint32]$sc.'13', [uint32]$sc.'14', [uint32]$sc.'26')) }
+# Shortcuts go back to their exact original files, but only those that still show an icon of this theme.
+$links = Join-Path $DataFolder 'backup\shortcuts.json'
+if (Test-Path -LiteralPath $links) {
+    $shell = New-Object -ComObject WScript.Shell; $left = 0
+    foreach ($l in @([IO.File]::ReadAllText($links) | ConvertFrom-Json | ForEach-Object { $_ })) {
+        try {
+            if (-not (Test-Path -LiteralPath $l.Path)) { continue }
+            if ($shell.CreateShortcut($l.Path).IconLocation -notmatch '\\FrutigerAero\\.*\\Apps\\') { continue }
+            [IO.File]::WriteAllBytes($l.Path, [Convert]::FromBase64String($l.Original))
+        } catch { $left++; Write-Host "Shortcut not restored: $($l.Path)" }
+    }
+    if (-not $left) { Remove-Item -LiteralPath $links }
+}
+# The glass colours of Windows Terminal live in a file of their own; one line was added to its settings.
+$fragment = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\FrutigerAero\aero.json'; if (Test-Path -LiteralPath $fragment) { Remove-Item -LiteralPath $fragment }
+if ($b.Facets.Terminal) {
+    foreach ($t in $b.Facets.Terminal.PSObject.Properties) {
+        if ($t.Value -ne 'none' -or -not (Test-Path -LiteralPath $t.Name)) { continue }
+        $was = [IO.File]::ReadAllText($t.Name); $now = [regex]::Replace($was, '\r?\n[ \t]*"useAcrylicInTabRow"\s*:\s*true[ \t]*,', ''); $now = [regex]::Replace($now, ',\s*"useAcrylicInTabRow"\s*:\s*true(?=\s*\})', '')
+        if ($now -ne $was) { [IO.File]::WriteAllText($t.Name, $now) }
+    }
+}
 $theme = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Themes\FrutigerAero.theme'; if (Test-Path -LiteralPath $theme) { Remove-Item -LiteralPath $theme }
 [void][FA.N]::SpiPtr(0x57, 0, [IntPtr]::Zero, 0)
 $r = [IntPtr]::Zero

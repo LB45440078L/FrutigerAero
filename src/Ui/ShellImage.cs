@@ -31,6 +31,34 @@ namespace FrutigerAero.Ui
         {
             var d = Dispatcher.CurrentDispatcher; Queue.Add(() => { var i = Get(parsingName, size, thumbnail); if (i != null) d.BeginInvoke(DispatcherPriority.Background, new Action(() => done(i))); });
         }
+        /// <summary>Where the glossy program icons are, or null while they are switched off.</summary>
+        public static ProductPaths Glossy;
+        static readonly Dictionary<string, ImageSource> GlossyCache = new Dictionary<string, ImageSource>();
+        /// <summary>The glossy icon of this theme, or null.</summary>
+        public static ImageSource Themed(string icon, int size)
+        {
+            if (icon == null || Glossy == null) return null; var key = icon + size; lock (GlossyCache) { if (!GlossyCache.TryGetValue(key, out var i)) GlossyCache[key] = i = Art.Icon(Glossy.Icons, "Apps\\" + icon, size); return i; }
+        }
+        /// <summary>The icon of an installed program: ours when there is one, otherwise its own.</summary>
+        public static void LoadApp(string appId, string target, int size, Action<ImageSource> done)
+        {
+            var own = Themed(AppIcons.Find(appId, target), size); if (own != null) { done(own); return; } var d = Dispatcher.CurrentDispatcher;
+            Queue.Add(() => { var i = (target == null ? Themed(AppIcons.Find(appId, TargetOf(appId)), size) : null) ?? Get(@"shell:AppsFolder\" + appId, size, false); if (i != null) d.BeginInvoke(DispatcherPriority.Background, new Action(() => done(i))); });
+        }
+        [StructLayout(LayoutKind.Sequential, Pack = 4)] struct KEY { public Guid F; public int P; }
+        [ComImport, Guid("7e9fb0d3-919f-4307-ab2e-9b1860310c93"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IShellItem2
+        {
+            void A1(); void A2(); void A3(); void A4(); void A5(); void B1(); void B2(); void B3(); void B4(); void B5(); void B6(); void B7(); void B8(); void B9();
+            [PreserveSig] int GetString(ref KEY k, [MarshalAs(UnmanagedType.LPWStr)] out string s);
+        }
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHCreateItemFromParsingName")] static extern int SHCreateItem2(string p, IntPtr bc, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IShellItem2 f);
+        /// <summary>The program file behind an entry of the All apps list, or null.</summary>
+        static string TargetOf(string appId)
+        {
+            var g = typeof(IShellItem2).GUID; if (SHCreateItem2(@"shell:AppsFolder\" + appId, IntPtr.Zero, ref g, out var i) != 0) return null;
+            try { var k = new KEY { F = new Guid("B9B4B3FC-2B51-4A42-B5D8-324146AFCF25"), P = 2 }; return i.GetString(ref k, out var s) == 0 ? s : null; } finally { Marshal.ReleaseComObject(i); }
+        }
         static ImageSource Get(string id, int size, bool thumbnail)
         {
             var g = typeof(IShellItemImageFactory).GUID; if (SHCreateItemFromParsingName(id, IntPtr.Zero, ref g, out var f) != 0) return null;
@@ -53,9 +81,9 @@ namespace FrutigerAero.Ui
         /// <summary>The icon for a kind of file. Only the extension is looked at, so this is quick and never touches the disk item.</summary>
         public static ImageSource ForType(string ext, bool folder)
         {
-            var key = folder ? "<folder>" : ext ?? ""; if (ByType.TryGetValue(key, out var i)) return i; Describe(key, ext, folder); return ByType[key];
+            if (folder && Glossy != null) return Themed("folder", 48); var key = folder ? "<folder>" : ext ?? ""; if (ByType.TryGetValue(key, out var i)) return i; Describe(key, ext, folder); return ByType[key];
         }
-        public static string TypeName(string ext, bool folder) { ForType(ext, folder); return TypeNames[folder ? "<folder>" : ext ?? ""]; }
+        public static string TypeName(string ext, bool folder) { var key = folder ? "<folder>" : ext ?? ""; if (!TypeNames.ContainsKey(key)) Describe(key, ext, folder); return TypeNames[key]; }
         static void Describe(string key, string ext, bool folder)
         {
             var f = new SHFILEINFO(); ImageSource r = null; SHGetFileInfoW(folder ? "folder" : "x" + ext, folder ? 0x10u : 0x80u, ref f, (uint)Marshal.SizeOf(typeof(SHFILEINFO)), 0x100 | 0x400 | 0x10); // icon, type name, by attributes only
@@ -65,6 +93,7 @@ namespace FrutigerAero.Ui
 
         public static bool Open(string target, string args = "", string verb = null)
         {
+            Native.PassFocusOn();
             try { Process.Start(new ProcessStartInfo(target, args) { UseShellExecute = true, Verb = verb ?? "" })?.Dispose(); return true; }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { MessageBox.Show("This could not be opened: " + e.Message, "Frutiger Aero", MessageBoxButton.OK, MessageBoxImage.Information); return false; }
         }

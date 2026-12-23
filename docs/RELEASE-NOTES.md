@@ -1,5 +1,21 @@
 # Release notes
 
+## 1.2.0 (23 December 2026)
+
+**New**
+
+- **Aero taskbar.** Mostly transparent, with the Start orb, glass buttons lit in the colour of each icon, live previews and a Show desktop strip. Clock, network, sound, battery and hidden icons open the panels of Windows itself.
+- **The Windows key opens Aero Start.** Combinations such as Windows+E are unchanged.
+- **Program icons.** 29 glossy icons, applied automatically to your own shortcuts, the taskbar, Aero Start and Aero Search, and to programs you install later.
+- **Icons shared by all users** (Office, Steam and others) and the picture of ordinary folders: a separate button on the Desktop page, because it needs an administrator.
+- **Glass in File Explorer, Notepad** and other apps that use the Windows 11 material, and a **glass Terminal**.
+
+**Know before you upgrade**
+
+- These features turn on when you upgrade, except in Modern Aero. Each has its own switch.
+- The Aero taskbar covers the main display only. It does not show badges, progress bars or the Widgets button. If Windows hides its taskbar automatically, that one is used instead.
+- The program icons show logos of other companies. Get permission, or leave them out, before you publish this product.
+
 ## 1.1.0 (23 December 2026)
 
 **New**

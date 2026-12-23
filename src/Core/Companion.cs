@@ -8,8 +8,8 @@ namespace FrutigerAero
     /// <summary>Names and control of the small programs that accompany the theme.</summary>
     public static class Companion
     {
-        public const string Start = "Start", Search = "Search", Gadgets = "Gadgets", Flip = "Flip";
-        public static readonly string[] All = { Start, Search, Gadgets, Flip };
+        public const string Start = "Start", Search = "Search", Gadgets = "Gadgets", Flip = "Flip", Taskbar = "Taskbar";
+        public static readonly string[] All = { Start, Search, Gadgets, Flip, Taskbar };
         public static string Mutex(string id) => @"Local\FrutigerAero." + id;
         public static string Toggle(string id) => @"Local\FrutigerAero." + id + ".Toggle";
         public static string Exit(string id) => @"Local\FrutigerAero." + id + ".Exit";
@@ -17,7 +17,7 @@ namespace FrutigerAero
         public static bool IsRunning(string id) { if (!System.Threading.Mutex.TryOpenExisting(Mutex(id), out var m)) return false; m.Dispose(); return true; }
         public static void Open(ProductPaths p, string id, string args = "")
         {
-            var exe = Path.Combine(p.Install, "Aero" + id + ".exe"); if (!File.Exists(exe)) return;
+            var exe = Path.Combine(p.Install, "Aero" + id + ".exe"); if (!File.Exists(exe)) return; Native.PassFocusOn();
             Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = p.Install })?.Dispose();
         }
         /// <summary>Asks a companion to close and waits, so that its files can be replaced or removed.</summary>

@@ -12,15 +12,19 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Borders and corners | Done | DWM attributes | Windows offers three corner sizes only | Pass |
 | Caption buttons | Not possible | | Shape and glow need a system theme file | |
 | Taskbar colour | Done | Accent on dark system mode | Quick Settings and notifications follow the dark mode | Pass, changes without restarting Explorer |
-| Taskbar gloss | Done | Click-through overlay | Hidden for full-screen windows and auto-hidden taskbars | Pass |
+| Aero taskbar | Alternative | Own window over the Windows taskbar, which is made transparent and keeps running | Main display only. No badges or progress bars. Windows+T shows the Windows taskbar | Pass live: buttons, previews, menus, jump list, system panels, forced crash |
+| Taskbar gloss | Done | Click-through overlay | Only while the Aero taskbar is off, and on other displays | Pass |
 | Taskbar position, labels, small buttons | Done | Explorer values | The taskbar stays at the bottom | Pass, left, labels and small buttons seen |
-| Start menu | Alternative | Aero Start, Ctrl+Alt+Space | The Windows Start button still opens the Windows menu | Pass for display and file search. Power commands not tested |
+| Start menu | Alternative | Aero Start: orb, Windows key or Ctrl+Alt+Space | Shift+click on the orb or Ctrl+Esc opens the Windows menu | Pass for display and file search. Power commands not tested |
 | Aero Search | Done | Own index of names, Ctrl+Alt+F | Covers your own folder and other built-in drives by default. The Windows search box is unchanged | Pass as a normal window. "Search here" was tested in the registry only, not clicked in Explorer |
 | Gadgets (10) and sidebar | Done | Own windows behind all others | The sidebar does not reserve space: maximised windows cover it | Pass: placing, saving, sidebar, live data in the three online ones. Dragging and Show desktop not tested |
 | Window switcher | Alternative | Aero Flip, Ctrl+Windows+Tab | Shows still pictures, not live windows. Minimised windows appear as a card | Pass with 5 windows |
 | Shake to minimise | Done | Explorer value | May need signing out and in | Registry only |
 | System, drive and file type icons | Done | `DefaultIcon` | File types that belong to a modern app keep that app's icon. Here that is .txt and .ini, which belong to Notepad | Pass for This PC, Recycle Bin, Network, drive C, .bat and .zip. No change for .txt and .ini |
-| Folder icons | Not possible | | Windows ignores per-user values | Tested and removed |
+| Program icons (29) | Done | Icon of the shortcut; the original file is kept | Store apps keep their own icon in the Windows menus | Pass on copies of 44 real shortcuts: 14 changed, all restored exactly |
+| Shared shortcuts and ordinary folders | Optional | Needs an administrator: shared `.lnk` files and `Shell Icons` for the whole PC | Whether this Windows build uses the folder value is not verified | Refusal without rights tested. The step itself has not been run |
+| File Explorer and Notepad toolbars | Done | DWM acrylic backdrop | The file list and text area stay solid: glass there makes text unreadable | Pass, seen in both |
+| Terminal and consoles | Done | Terminal fragment file, one settings line, console values | Colours chosen in Terminal win | File tests pass. Not seen live |
 | Full right-click menus | Done | Per-user COM override | Needs one Explorer restart | Pass, compared with the modern menu |
 | Explorer ribbon, tabs, details pane | Not possible | | Needs injection | |
 | Buttons, scroll bars, progress bars | Not possible | | Needs a system theme file. The product's own windows use an Aero style | |

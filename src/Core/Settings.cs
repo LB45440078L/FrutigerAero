@@ -35,6 +35,9 @@ namespace FrutigerAero
         [DataMember] public string Corners = Choice.CornerRound;
         [DataMember] public bool Shadows = true;
         [DataMember] public bool SelectionColors = true;
+        /// <summary>Glass behind the tabs and toolbars of File Explorer, Notepad and other apps that use Mica.</summary>
+        [DataMember] public bool AppGlass = true;
+        [DataMember] public bool GlassTerminal = true;
         // Desktop
         [DataMember] public string Wallpaper = "Tropical Lagoon.jpg";
         [DataMember] public bool Slideshow = false;
@@ -42,12 +45,17 @@ namespace FrutigerAero
         [DataMember] public bool SlideshowShuffle = true;
         [DataMember] public bool Cursors = true;
         [DataMember] public bool SystemIcons = true;
+        [DataMember] public bool AppIcons = true;
         [DataMember] public bool ShowDesktopIcons = true;
         [DataMember] public bool Screensaver = true;
         [DataMember] public int ScreensaverMinutes = 10;
         // Taskbar and Start
         [DataMember] public string TaskbarTone = Choice.BarAccent;
         [DataMember] public bool TaskbarSheen = true;
+        /// <summary>The glass taskbar of this product, shown in place of the Windows one on the main display.</summary>
+        [DataMember] public bool AeroTaskbar = true;
+        /// <summary>The Windows key opens Aero Start instead of the Windows Start menu.</summary>
+        [DataMember] public bool WindowsKey = true;
         [DataMember] public string TaskbarAlign = Choice.Keep;
         [DataMember] public string TaskbarCombine = Choice.Keep;
         [DataMember] public string TaskbarSmallIcons = Choice.Keep;
@@ -115,7 +123,7 @@ namespace FrutigerAero
         }
         static string OneOf(string v, params string[] allowed) => allowed.Contains(v) ? v : allowed[0];
 
-        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroStart || AeroSearch || Gadgets || AeroFlip;
+        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroTaskbar || AppIcons || AeroStart || AeroSearch || Gadgets || AeroFlip;
     }
 
     public static class Profiles
@@ -130,7 +138,7 @@ namespace FrutigerAero
                 case Classic: return "The closest match to Windows 7 Ultimate: sky-blue glass, left-aligned labelled taskbar, full classic menus.";
                 case Vista: return "Deeper teal glass, stronger sheen and brighter highlights, under an aurora.";
                 case Frutiger: return "The full blue-green, glossy, nature-inspired look. The primary design.";
-                case Modern: return "A lighter touch: soft glass and new artwork, with the Windows 11 layout untouched.";
+                case Modern: return "A lighter touch: soft glass and new artwork, with the Windows 11 taskbar and layout untouched.";
                 default: return "Your own combination of settings.";
             }
         }
@@ -152,7 +160,7 @@ namespace FrutigerAero
                     break;
                 case Modern:
                     s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
-                    s.TaskbarTone = Choice.BarLight; s.AeroStart = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
+                    s.TaskbarTone = Choice.BarLight; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
                     break;
                 case Frutiger: break;
                 case Custom: break;

@@ -59,6 +59,14 @@ Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed sca
 
 `.\build.ps1` runs the automated suite; it works in a temporary registry key and does not change the desktop. For another PC: run `aeroctl check`, install with each look, compare with the pictures below, then uninstall and confirm that the desktop is back.
 
+## Version 1.2
+
+- Automated: 103 of 103 pass.
+- Aero taskbar, live on the desktop: takeover in under a second once Windows has checked the new file, focus untouched, all system panels, previews, right-click menu, Esc, jump list, Windows+T, polite exit. After a forced crash the Windows taskbar was back in 56 ms.
+- Windows key, with a small test program: opens on a tap of 15 to 200 ms; not after a long press or in a combination. A combination of about 6 ms in all, faster than a hand, also opened the menu.
+- Shortcuts: dry run on copies of 44 real ones.
+- **Not tested:** the installed 1.2.0 package, the upgrade, the administrator step, glass in Terminal, a hung taskbar, several displays, full-screen games.
+
 ## Pictures
 
 Window pictures were taken over a wallpaper-filled test window, so no private content is shown. The user name in Aero Start is covered.
@@ -74,6 +82,13 @@ Window pictures were taken over a wallpaper-filled test window, so no private co
 
 **Frame styles:** glass, Mica with square corners, tint with small corners, off, and an excluded app
 ![Frame styles](images/frame-styles.png)
+
+**Aero taskbar**, drawn with sample programs
+![Aero taskbar](images/aero-taskbar.png)
+![Taskbar page](images/settings-taskbar.png)
+
+**Program icons**
+![Program icons](images/program-icons.png)
 
 **Aero Start**
 ![Aero Start](images/aero-start.png)

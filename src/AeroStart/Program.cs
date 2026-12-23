@@ -33,7 +33,7 @@ namespace AeroStart
         /// <summary>Icons load the first time a row becomes visible, on a background thread.</summary>
         public ImageSource Icon
         {
-            get { if (_i == null && !_asked && !IsHeading) { _asked = true; if (Path != null) _i = ShellImage.ForType(System.IO.Path.GetExtension(Name), IsFolder); else if (Id != null) ShellImage.Load(@"shell:AppsFolder\" + Id, 48, false, i => Icon = i); } return _i; }
+            get { if (_i == null && !_asked && !IsHeading) { _asked = true; if (Path != null) _i = ShellImage.ForType(System.IO.Path.GetExtension(Name), IsFolder); else if (Id != null) ShellImage.LoadApp(Id, null, 48, i => Icon = i); } return _i; }
             set { _i = value; PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs("Icon")); }
         }
     }
@@ -125,8 +125,9 @@ namespace AeroStart
 
         public void Toggle()
         {
-            if (IsVisible) { Hide(); return; } LoadFiles(); _q.Clear(); _showAll = false; Fill(); var wa = SystemParameters.WorkArea; bool left = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\" + Planner.Advanced, "TaskbarAl", 1) is int i && i == 0;
-            Height = Math.Min(622, wa.Height - 20); Left = left ? wa.Left + 10 : wa.Left + (wa.Width - Width) / 2; Top = wa.Bottom - Height - 10; Show(); Activate(); _q.Focus(); Keyboard.Focus(_q);
+            if (IsVisible) { Hide(); return; } LoadFiles(); _q.Clear(); _showAll = false; Fill(); var wa = SystemParameters.WorkArea; bool bar = _c.Settings.AeroTaskbar && Companion.IsRunning(Companion.Taskbar), left = bar ? _c.Settings.TaskbarAlign != Choice.Center : Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\" + Planner.Advanced, "TaskbarAl", 1) is int i && i == 0;
+            Height = Math.Min(622, wa.Height - 20); int gap = bar ? 2 : 10; Left = left ? wa.Left + gap : wa.Left + (wa.Width - Width) / 2; Top = wa.Bottom - Height - gap; // the orb sits right below, as in Windows 7
+            Show(); Activate(); _q.Focus(); Keyboard.Focus(_q);
         }
     }
 
