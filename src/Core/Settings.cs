@@ -63,13 +63,13 @@ namespace FrutigerAero
         [DataMember] public string AeroShake = Choice.Keep;
         // Search
         [DataMember] public bool AeroSearch = true;
-        [DataMember] public bool SearchInExplorer = true;
+        [DataMember] public bool SearchInExplorer = false;
         [DataMember] public bool SearchFilesInStart = true;
         /// <summary>Empty means: the user's own folder and every other fixed drive.</summary>
         [DataMember] public List<string> SearchFolders = new List<string>();
         [DataMember] public List<string> SearchSkip = new List<string> { "AppData", "$Recycle.Bin", "System Volume Information", "node_modules", ".git" };
         // Gadgets and Flip 3D
-        [DataMember] public bool Gadgets = true;
+        [DataMember] public bool Gadgets = false;
         [DataMember] public bool Sidebar = false;
         [DataMember] public bool AeroFlip = true;
         // System
@@ -137,11 +137,11 @@ namespace FrutigerAero
 
         public static Settings Create(string name)
         {
-            var s = new Settings { Profile = name };
+            var s = new Settings { Profile = name, SearchInExplorer = true, Gadgets = true };
             switch (name)
             {
                 case Classic:
-                    s.Palette = "Sky"; s.Wallpaper = "Clear Skies.jpg"; s.GlassIntensity = 65;
+                    s.AeroShake = Choice.On; s.Palette = "Sky"; s.Wallpaper = "Clear Skies.jpg"; s.GlassIntensity = 65;
                     s.TaskbarAlign = Choice.Left; s.TaskbarCombine = Choice.WhenFull; s.TaskViewButton = Choice.Off;
                     s.ClassicContextMenu = true; s.CompactView = Choice.On; s.ShowAllFolders = Choice.Off; s.OpenToThisPC = Choice.On;
                     break;
