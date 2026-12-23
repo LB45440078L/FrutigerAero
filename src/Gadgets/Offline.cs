@@ -30,12 +30,15 @@ namespace AeroGadgets
         public static Pen P(string c, double w) => new Pen(new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         public static void Text(DrawingContext d, string s, double cx, double cy, double size, Brush b, FontWeight w, string font = "Segoe UI") { var t = new FormattedText(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(new FontFamily(font), FontStyles.Normal, w, FontStretches.Normal), size, b, 1.5); d.DrawText(t, new Point(cx - t.Width / 2, cy - t.Height / 2)); }
         public static Point On(double cx, double cy, double deg, double r) { double a = (deg - 90) * Math.PI / 180; return new Point(cx + Math.Cos(a) * r, cy + Math.Sin(a) * r); }
-        public static Geometry Upper(double cx, double cy, double r, double drop) { var a = new EllipseGeometry(new Point(cx, cy), r, r); var b = new EllipseGeometry(new Point(cx, cy - r * .62), r * 1.1, r * drop); return Geometry.Combine(a, b, GeometryCombineMode.Intersect, null); }
+        static readonly Dictionary<string, Geometry> Uppers = new Dictionary<string, Geometry>();
+        /// <summary>The curved highlight. Kept, because it is needed at every redraw and slow to work out.</summary>
+        public static Geometry Upper(double cx, double cy, double r, double drop) { var key = FormattableString.Invariant($"{cx} {cy} {r} {drop}"); if (!Uppers.TryGetValue(key, out var g)) { g = MakeUpper(cx, cy, r, drop); g.Freeze(); Uppers[key] = g; } return g; }
+        static Geometry MakeUpper(double cx, double cy, double r, double drop) { var a = new EllipseGeometry(new Point(cx, cy), r, r); var b = new EllipseGeometry(new Point(cx, cy - r * .62), r * 1.1, r * drop); return Geometry.Combine(a, b, GeometryCombineMode.Intersect, null); }
     }
 
     sealed class ClockGadget : Gadget
     {
-        public override double H => 148; Canvas2 _c; public override TimeSpan? Every => TimeSpan.FromMilliseconds(Seconds ? 250 : 1000); bool Seconds => Data["seconds"] != "0"; int _last = -1;
+        public override double H => 148; public override Geometry Outline => new EllipseGeometry(new Point(74, 74), 68, 68); Canvas2 _c; public override TimeSpan? Every => TimeSpan.FromMilliseconds(Seconds ? 250 : 1000); bool Seconds => Data["seconds"] != "0"; int _last = -1;
         static readonly string[] Faces = { "Water glass", "Porcelain", "Leaf", "Night" };
         TimeZoneInfo Zone { get { try { return Data["zone"] == null ? TimeZoneInfo.Local : TimeZoneInfo.FindSystemTimeZoneById(Data["zone"]); } catch (Exception e) when (e is TimeZoneNotFoundException || e is InvalidTimeZoneException) { return TimeZoneInfo.Local; } } }
         public override FrameworkElement Build() { _c = new Canvas2 { Width = W, Height = H, Paint = Draw }; return _c; }
@@ -91,12 +94,12 @@ namespace AeroGadgets
     sealed class MeterGadget : Gadget
     {
         [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user); [StructLayout(LayoutKind.Sequential)] struct MEM { public int Size, Load; public ulong a, b, c, d, e, f, g; } [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEM m);
-        public override double H => 122; public override TimeSpan? Every => TimeSpan.FromSeconds(1.5); Canvas2 _c; long _i, _t; double _cpu, _mem; static readonly DependencyProperty NeedleProperty = DependencyProperty.RegisterAttached("Needle", typeof(double), typeof(MeterGadget), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender)); double _from, _fromM;
+        public override double H => 122; public override Geometry Outline => Geometry.Combine(new EllipseGeometry(new Point(50, 68), 47, 47), new EllipseGeometry(new Point(110, 40), 35, 35), GeometryCombineMode.Union, null); public override TimeSpan? Every => TimeSpan.FromSeconds(2); Canvas2 _c; long _i, _t; double _cpu, _mem; static readonly DependencyProperty NeedleProperty = DependencyProperty.RegisterAttached("Needle", typeof(double), typeof(MeterGadget), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender)); double _from, _fromM;
         public override FrameworkElement Build() { _c = new Canvas2 { Width = W, Height = H, Paint = Draw }; if (Data["sample"] == "1") { _cpu = _from = 34; _mem = _fromM = 58; } return _c; }
         public override void Tick()
         {
             if (Data["sample"] == "1") return; GetSystemTimes(out var i, out var k, out var u); long t = k + u; double cpu = _t == 0 || t == _t ? 0 : 100.0 * (1 - (double)(i - _i) / (t - _t)); bool first = _t == 0; _i = i; _t = t; var m = new MEM { Size = 64 }; GlobalMemoryStatusEx(ref m); double at = (double)_c.GetValue(NeedleProperty); _from += (_cpu - _from) * at; _fromM += (_mem - _fromM) * at; _cpu = Math.Max(0, Math.Min(100, cpu)); _mem = m.Load; _c.ToolTip = "Processor " + _cpu.ToString("0") + "%, memory " + _mem + "%"; AutomationProperties.SetName(_c, (string)_c.ToolTip);
-            if (first || !SystemParameters.ClientAreaAnimation || Math.Abs(_cpu - _from) < 1.5 && Math.Abs(_mem - _fromM) < 1) { _c.BeginAnimation(NeedleProperty, null); _c.SetValue(NeedleProperty, 1.0); _c.Redraw(); return; } var a = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(380)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }; Timeline.SetDesiredFrameRate(a, 30); _c.BeginAnimation(NeedleProperty, a);
+            if (first || !SystemParameters.ClientAreaAnimation || Math.Abs(_cpu - _from) < 4 && Math.Abs(_mem - _fromM) < 4) { _c.BeginAnimation(NeedleProperty, null); _c.SetValue(NeedleProperty, 1.0); _c.Redraw(); return; } var a = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(300)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }; Timeline.SetDesiredFrameRate(a, 24); _c.BeginAnimation(NeedleProperty, a);
         }
         void Draw(DrawingContext d) { double k = Data["sample"] == "1" ? 1 : (double)_c.GetValue(NeedleProperty); Dial(d, 50, 68, 47, _from + (_cpu - _from) * k, "CPU"); Dial(d, 110, 40, 35, _fromM + (_mem - _fromM) * k, "RAM"); }
         void Dial(DrawingContext d, double x, double y, double r, double v, string name)

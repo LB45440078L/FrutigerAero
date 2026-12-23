@@ -16,9 +16,11 @@ namespace AeroGadgets
     /// <summary>A gadget draws itself, says how often it wants to be woken, and may offer options.</summary>
     public abstract class Gadget
     {
-        public GadgetData Data; public ProductPaths Paths; public Settings Look; public Action Save = () => { };
+        public GadgetData Data; public ProductPaths Paths; public Settings Look; public Log Log; public Action Save = () => { };
         public const double W = 148; // every gadget has the same width, so they line up in the sidebar and on the desktop
         public abstract double H { get; }
+        /// <summary>The silhouette, for the shadow.</summary>
+        public virtual Geometry Outline => new RectangleGeometry(new Rect(0, 0, W, H), 8, 8);
         public abstract FrameworkElement Build();
         public virtual TimeSpan? Every => null;
         public virtual void Tick() { }
@@ -61,10 +63,10 @@ namespace AeroGadgets
     /// </summary>
     static class Net
     {
-        static readonly Lazy<HttpClient> Client = new Lazy<HttpClient>(() => { var c = new HttpClient(new HttpClientHandler { UseCookies = false, MaxAutomaticRedirections = 4, AutomaticDecompression = System.Net.DecompressionMethods.GZip | System.Net.DecompressionMethods.Deflate }) { Timeout = TimeSpan.FromSeconds(20), MaxResponseContentBufferSize = 4 << 20 }; c.DefaultRequestHeaders.UserAgent.ParseAdd("FrutigerAero"); return c; });
+        static readonly Lazy<HttpClient> Client = new Lazy<HttpClient>(() => { var c = new HttpClient(new HttpClientHandler { UseCookies = false, MaxAutomaticRedirections = 4, AutomaticDecompression = System.Net.DecompressionMethods.GZip }) { Timeout = TimeSpan.FromSeconds(20), MaxResponseContentBufferSize = 4 << 20 }; c.DefaultRequestHeaders.UserAgent.ParseAdd("FrutigerAero"); return c; });
         public static async Task<byte[]> Get(string url) { if (FeedReader.WebLink(url) == null) throw new HttpRequestException("Not a web address."); return await Client.Value.GetByteArrayAsync(url).ConfigureAwait(false); }
         public static async Task<T> Json<T>(string url) => FrutigerAero.Json.Read<T>(System.Text.Encoding.UTF8.GetString(await Get(url).ConfigureAwait(false)));
-        public static bool IsNetworkError(Exception e) => e is HttpRequestException || e is TaskCanceledException || e is System.IO.IOException || e is System.Runtime.Serialization.SerializationException || e is System.Xml.XmlException;
+        public static bool IsNetworkError(Exception e) => e is HttpRequestException || e is TaskCanceledException || e is System.IO.IOException || e is System.IO.InvalidDataException || e is System.Runtime.Serialization.SerializationException || e is System.Xml.XmlException;
     }
 
     public sealed class GadgetType

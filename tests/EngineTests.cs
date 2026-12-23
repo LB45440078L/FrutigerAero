@@ -104,6 +104,18 @@ namespace FrutigerAero.Tests
         [Fact] public void Drift_names_what_changed() { var e = Engine(); e.Apply(Profiles.Create(Profiles.Frutiger)); _reg.Write(Planner.Dwm, "AccentColor", RegValue.Dword(1)); Assert.Equal(new[] { "Colors: AccentColor" }, e.Drift()); }
         [Fact] public void The_agent_starts_only_when_a_setting_needs_it() { var s = Profiles.Create(Profiles.Modern); s.FrameStyle = Choice.FrameOff; s.BorderGlow = s.TaskbarSheen = s.AeroStart = s.AeroSearch = s.Gadgets = s.AeroFlip = false; s.Corners = Choice.CornerDefault; Engine().Apply(s); Assert.Equal(0, _fx.Started); Assert.Null(_reg.Read(Planner.Run, Planner.RunValue)); Assert.Equal("other.exe", _reg.Read(Planner.Run, "SomeoneElse").Data); }
 
+        [Fact] public void The_folder_command_appears_and_goes_without_touching_other_commands()
+        {
+            const string shell = @"Software\Classes\Directory\shell"; _reg.Write(shell + @"\other", "", RegValue.Sz("Other")); var before = Dump(); var s = Profiles.Create(Profiles.Modern); Assert.True(s.SearchInExplorer); Engine().Apply(s); var cmd = _reg.Read(shell + @"\FrutigerAero.Search\command", "").Data.ToString(); Assert.EndsWith("AeroSearch.exe\" /in \"%V.\"", cmd); Assert.StartsWith("\"", cmd);
+            s.SearchInExplorer = false; Engine().Apply(s); Assert.False(_reg.KeyExists(shell + @"\FrutigerAero.Search")); Assert.Equal("Other", _reg.Read(shell + @"\other", "").Data); s.SearchInExplorer = true; Engine().Apply(s); Engine().Restore(); Assert.Equal(before, Dump());
+        }
+        [Fact] public void Shake_is_written_only_when_asked_and_restored() { var s = Profiles.Create(Profiles.Modern); Engine().Apply(s); Assert.Null(_reg.Read(Planner.Advanced, "DisallowShaking")); s.AeroShake = Choice.On; Engine().Apply(s); Assert.Equal(0, Convert.ToInt32(_reg.Read(Planner.Advanced, "DisallowShaking").Data)); Engine().Restore(); Assert.Null(_reg.Read(Planner.Advanced, "DisallowShaking")); }
+        [Fact] public void Upgrading_does_not_bring_gadgets_or_menu_entries_by_itself() { var s = Json.Read<Settings>("{\"Profile\":\"Custom\",\"AeroStart\":true}").Normalize(); Assert.False(s.Gadgets); Assert.False(s.Sidebar); Assert.False(s.SearchInExplorer); Assert.Contains("AppData", s.SearchSkip); }
+        [Fact] public void Uninstalling_keeps_notes_and_removes_everything_else()
+        {
+            var e = Engine(); var f = Gadgets.GadgetLayout.FileOf(_p); var l = new Gadgets.GadgetLayout(); l.Items.Add(new Gadgets.GadgetData { Kind = "notes" }); Json.Save(f, l); e.Purge(); Assert.False(File.Exists(f)); l.Items[0]["note0"] = "keep me"; Json.Save(f, l); File.WriteAllText(Search.SearchService.IndexFile(_p), "x"); e.Purge(); Assert.True(File.Exists(f)); Assert.False(File.Exists(Search.SearchService.IndexFile(_p)));
+        }
+
         [Fact] public void The_standalone_recovery_script_restores_everything_without_our_code()
         {
             var before = Dump(); Assert.True(Engine().Apply(Profiles.Create(Profiles.Classic)).Success); Assert.NotEqual(before, Dump());

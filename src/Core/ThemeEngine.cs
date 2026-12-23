@@ -287,6 +287,8 @@ namespace FrutigerAero
         {
             if (LoadBaseline() != null) return;
             foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
+            // Notes are something the user wrote: the file stays when there are any.
+            var gadgets = Gadgets.GadgetLayout.FileOf(_p); if (!Gadgets.GadgetLayout.Load(_p).HasNotes) foreach (var x in new[] { gadgets, gadgets + ".bak", gadgets + ".tmp" }) File.Delete(x);
             if (Directory.Exists(_p.BackupDir)) Directory.Delete(_p.BackupDir, true);
         }
 

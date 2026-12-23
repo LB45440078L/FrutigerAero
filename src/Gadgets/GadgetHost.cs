@@ -83,19 +83,26 @@ namespace AeroGadgets
         public GadgetWindow(GadgetHost h, GadgetType t, GadgetData d)
         {
             _h = h; Type = t; Data = d; Title = t.Name; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = 12.5; UseLayoutRounding = true; WindowStartupLocation = WindowStartupLocation.Manual; Left = d.X; Top = d.Y; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
-            var g = new Grid(); _body.HorizontalAlignment = HorizontalAlignment.Left; _body.VerticalAlignment = VerticalAlignment.Top; _body.Margin = new Thickness(Pad); _body.Effect = new DropShadowEffect { BlurRadius = 9, ShadowDepth = 2, Direction = 270, Opacity = .45 }; g.Children.Add(_body); g.Children.Add(_tools); Content = g;
+            var g = new Grid(); _body.HorizontalAlignment = HorizontalAlignment.Left; _body.VerticalAlignment = VerticalAlignment.Top; _body.Margin = new Thickness(Pad); g.Children.Add(_body); g.Children.Add(_tools); Content = g;
             Button T(string glyph, string name, Action a) { var b = new Button { Style = Parts.Style("Glass"), Width = 19, Height = 19, Margin = new Thickness(0, 0, 0, 3), ToolTip = name, Content = new TextBlock { Text = glyph, FontSize = 10, FontFamily = new FontFamily("Segoe UI Symbol") } }; AutomationProperties.SetName(b, name); b.Click += (s, e) => a(); return b; } _tools.Children.Add(T("\u2715", "Close " + t.Name, () => _h.Remove(this))); _tools.Children.Add(T("\u2699", t.Name + " options", () => _h.Options(this)));
             MouseEnter += (s, e) => Fade(_tools, 1); MouseLeave += (s, e) => { if (!IsKeyboardFocusWithin) Fade(_tools, 0); }; IsKeyboardFocusWithinChanged += (s, e) => Fade(_tools, IsKeyboardFocusWithin || IsMouseOver ? 1 : 0); ContextMenu = new ContextMenu(); ContextMenuOpening += (s, e) => { if (e.OriginalSource is DependencyObject o && Inside<TextBox>(o)) return; ContextMenu = Menu(); };
             MouseLeftButtonDown += (s, e) => { _down = true; _grab = e.GetPosition(this); CaptureMouse(); }; MouseMove += Move; MouseLeftButtonUp += (s, e) => Release(); LostMouseCapture += (s, e) => Release();
-            _tick.Tick += (s, e) => { if (_body.IsVisible) Gadget.Tick(); }; SourceInitialized += (s, e) => { Win.Tool(this); HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(Hook); Layer(); }; Rebuild(); Inside();
+            // One faulty gadget must not take the others with it.
+            _tick.Tick += (s, e) => { if (!_body.IsVisible) return; try { Gadget.Tick(); } catch (Exception x) when (!(x is OutOfMemoryException)) { _tick.Stop(); _h.C.Engine.Log.Error(Type.Name + " gadget stopped", x); } }; SourceInitialized += (s, e) => { Win.Tool(this); HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(Hook); Layer(); }; Rebuild(); Inside();
         }
         static bool Inside<T>(DependencyObject o) where T : DependencyObject { for (; o != null; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o)) if (o is T) return true; return false; }
         static void Fade(UIElement e, double to) => e.BeginAnimation(OpacityProperty, SystemParameters.ClientAreaAnimation ? new DoubleAnimation(to, TimeSpan.FromMilliseconds(160)) : new DoubleAnimation(to, TimeSpan.Zero));
 
+        /// <summary>The shadow is drawn once from the outline and kept, so a moving needle does not cause it to be blurred again.</summary>
+        static UIElement Shadow(Geometry shape)
+        {
+            var p = new System.Windows.Shapes.Path { Data = shape, Fill = Brushes.Black, Effect = new DropShadowEffect { BlurRadius = 9, ShadowDepth = 2, Direction = 270, Opacity = .45 } }; var b = shape.Bounds; b.Inflate(20, 20);
+            return new Grid { Children = { p }, Clip = Geometry.Combine(new RectangleGeometry(b), shape, GeometryCombineMode.Exclude, null), CacheMode = new BitmapCache(2), IsHitTestVisible = false };
+        }
         /// <summary>Makes the gadget again, after its options or the colours changed.</summary>
         public void Rebuild()
         {
-            _tick.Stop(); Gadget?.Close(); Gadget = Type.Make(); Gadget.Data = Data; Gadget.Paths = _h.C.Paths; Gadget.Look = _h.C.Settings; Gadget.Save = _h.Save; double k = Data.Scale / 100.0; var e = Gadget.Build(); e.LayoutTransform = k == 1 ? null : new ScaleTransform(k, k); _body.Child = e; _body.Opacity = Data.Opacity / 100.0; AutomationProperties.SetName(this, Type.Name + " gadget"); Width = Wide(Data.Scale); Height = Gadget.H * k + Pad * 2 + 2; Gadget.Tick(); if (Gadget.Every != null) { _tick.Interval = Gadget.Every.Value; _tick.Start(); }
+            _tick.Stop(); Gadget?.Close(); Gadget = Type.Make(); Gadget.Data = Data; Gadget.Paths = _h.C.Paths; Gadget.Look = _h.C.Settings; Gadget.Log = _h.C.Engine.Log; Gadget.Save = _h.Save; double k = Data.Scale / 100.0; var e = new Grid(); e.Children.Add(Shadow(Gadget.Outline)); e.Children.Add(Gadget.Build()); e.LayoutTransform = k == 1 ? null : new ScaleTransform(k, k); _body.Child = e; _body.Opacity = Data.Opacity / 100.0; AutomationProperties.SetName(this, Type.Name + " gadget"); Width = Wide(Data.Scale); Height = Gadget.H * k + Pad * 2 + 2; Gadget.Tick(); if (Gadget.Every != null) { _tick.Interval = Gadget.Every.Value; _tick.Start(); }
         }
         public void Inside() { double x = Left, y = Top; GadgetLayout.KeepInside(ref x, ref y, Width, Height, SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight); Left = Data.X = x; Top = Data.Y = y; }
 

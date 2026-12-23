@@ -23,6 +23,7 @@ namespace FrutigerAero.Gadgets
     public sealed class GadgetLayout
     {
         [DataMember] public bool Initialised; [DataMember] public List<GadgetData> Items = new List<GadgetData>();
+        public bool HasNotes => Items.Any(i => i.Values.Any(v => v.Key.StartsWith("note", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(v.Value)));
         public static string FileOf(ProductPaths p) => Path.Combine(p.Data, "gadgets.json");
         public static GadgetLayout Load(ProductPaths p) { var l = Json.Load<GadgetLayout>(FileOf(p)) ?? new GadgetLayout(); if (l.Items == null) l.Items = new List<GadgetData>(); l.Items.RemoveAll(i => i == null || string.IsNullOrEmpty(i.Kind)); return l; }
         /// <summary>Moves a rectangle so that it is fully inside the given area, for example after a display was unplugged.</summary>

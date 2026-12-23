@@ -26,7 +26,7 @@ namespace AeroFlip
         static int Main(string[] args) => AeroApp.Run(Companion.Flip, "Aero Flip", args, c =>
         {
             int shot = Array.IndexOf(args, "/render"); if (shot >= 0) { FlipWindow.RenderTo(c, args[shot + 1]); return a => { }; }
-            var w = new FlipWindow(c); c.ExitWhenIdle(w, TimeSpan.FromMinutes(5)); return a => w.Toggle();
+            var w = new FlipWindow(c); c.ExitWhenIdle(w, TimeSpan.FromSeconds(20)); return a => w.Toggle();
         });
     }
 
