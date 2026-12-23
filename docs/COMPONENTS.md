@@ -26,12 +26,13 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | File Explorer and Notepad toolbars | Done | DWM acrylic backdrop | The file list and text area stay solid: glass there makes text unreadable | Pass, seen in both |
 | Terminal and consoles | Done | Terminal fragment file, one settings line, console values | Colours chosen in Terminal win | File tests pass. Not seen live |
 | Full right-click menus | Done | Per-user COM override | Needs one Explorer restart | Pass, compared with the modern menu |
-| Explorer ribbon, tabs, details pane | Not possible | | Needs injection | |
-| Buttons, scroll bars, progress bars | Not possible | | Needs a system theme file. The product's own windows use an Aero style | |
+| Aero Explorer | Alternative | `IExplorerBrowser` in an own window | The File Explorer of Windows still opens from programs that start it directly. Folders with a preview picture keep the Windows 11 folder | Pass as a normal window: open, search, back, breadcrumb, select, several windows. Not yet used as the default for folders |
+| Buttons, scroll bars, lists, progress bars, folder icons in classic programs | Optional | `AeroSkin.dll` inside the program | Off by default. 64-bit programs only. Dark programs keep their look | Pass in Aero Explorer and in test programs of our own. Not tried in the real File Explorer |
+| Frames of Discord, Spotify, VS Code and similar | Optional | Glass window behind the app | Off by default. Hidden when maximised or at the top edge. The inside is unchanged | Pass around a test window. Not tried with the real apps |
 | Notifications, Quick Settings, widgets | Colour only | Accent and mode | Layout needs injection | Not inspected |
 | Pointers (15) | Done | Control Panel cursors | | Every size loads in automated tests. Not photographed |
 | Sounds (16) | Done | Sound scheme | UAC sound is never changed | Values and files checked. Not listened to |
 | Screen saver | Done | Aero Bubbles `.scr` | No options of its own | Pass: preview, full screen, closes on a key |
 | Animation levels | Done | `SystemParametersInfo` | | Pass |
 | Sign-in, boot, UAC | Left alone | | On purpose | |
-| Settings app | Done | WPF, .NET Framework 4.8 | English only | Pass in light and dark. Not every button was clicked by hand |
+| Aero Control Panel | Done | WPF, documented Windows calls | English only. Rarely used settings open in Windows itself | Pass: navigation, search, program list. Windows accepts every setting when its current value is written back; real changes were not made |

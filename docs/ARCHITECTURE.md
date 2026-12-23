@@ -5,8 +5,11 @@
 | Engine | `src/Core` | Plans every value, backs up, applies, repairs, restores |
 | Agent | `src/Agent` | Styles window frames, draws the taskbar gloss, owns the keyboard shortcuts, starts the taskbar and gadgets, gives new shortcuts their icon |
 | Aero taskbar | `src/Taskbar` | Glass taskbar over the Windows one, with a guard process |
-| Settings app | `src/App` | The user interface, and the commands the installer runs |
-| Shared interface | `src/Ui` | Theme, glass window, menus, icons, and the common life cycle of the four programs below |
+| Aero Control Panel | `src/App` | Theme settings, common Windows settings, and the commands the installer runs |
+| Aero Explorer | `src/Explorer` | Window, tabs, address bar and search around the folder view of Windows (`IExplorerBrowser`) |
+| Aero Frames | `src/Frames` | Glass frames around apps with a title bar of their own |
+| Drawing library | `src/Skin` | `AeroSkin.dll`, C++: draws classic controls and exchanges icons inside one process |
+| Shared interface | `src/Ui` | Theme, glass window, menus, icons, and the common life cycle of the programs below |
 | Aero Start | `src/AeroStart` | Two-column launcher with file results |
 | Aero Search | `src/Search` | Search window. The index itself is in `src/Core/Search` |
 | Aero Gadgets | `src/Gadgets` | Gadgets, sidebar and gallery |
@@ -26,10 +29,20 @@
 
 1. Only the current user's settings are written (HKCU and the user's own data folder).
 2. Nothing is written before its original is on disk.
-3. No system file, service, driver, policy or security setting is touched, and no code is loaded into another process.
+3. No system file, service, driver, policy or security setting is touched, and no code is loaded into another process, except by "Style other programs", which the user has to turn on.
 4. The agent resets every window it styled when it stops.
 5. One failing gadget is stopped and logged; the others go on.
 6. A setting that Windows ignores is removed from the product, not shown.
+
+## Styling other programs
+
+1. The agent sees a new window and checks the program against fixed rules (`StyleRules` in `src/Core/Programs.cs`). A list of programs that are never entered wins over every setting.
+2. It asks Windows to load `AeroSkin.dll` with a message hook (`SetWindowsHookEx`) for one thread of that program. The library refuses a request without a thread, because Windows would take that to mean every program.
+3. Inside, the library redirects `DrawThemeBackground`, `DrawThemeBackgroundEx` and `LoadImageW` in memory, and replaces pictures in the icon list of that process only. The icon cache shared by all programs is not touched.
+4. The library waits for the agent to end or to call it back. Then it undoes everything and unloads. If the agent is killed, the same happens.
+5. A program that ends with an error code while styled is written to `unstyled.json` and not entered again on this Windows build. **Repair** clears the list.
+
+`assets/Icons/icons.map` lists which icon is replaced by which. Icons of Windows are read from where they are; none is copied into the product.
 
 ## The file index
 
@@ -54,6 +67,6 @@ Only `src/Gadgets/Online.cs` uses the network, through one function. Nothing is 
 
 ## Building
 
-`.\build.ps1 -GetTools` downloads the pinned .NET SDK 10.0.405 (SHA-512 checked) and WiX 5.0.2 into `.tools`. `.\build.ps1` compiles, tests, packages, validates and writes checksums. `-Assets` redraws the artwork.
+`.\build.ps1 -GetTools` downloads the pinned .NET SDK 10.0.405 (SHA-512 checked) and WiX 5.0.2 into `.tools`. `.\build.ps1` compiles, tests, packages, validates and writes checksums. `-Assets` redraws the artwork. The drawing library needs the C++ build tools of Visual Studio 2022, which `-GetTools` does not download.
 
 To try a build beside a real installation, set the environment variable `FRUTIGER_AERO_DATA` to an empty folder. The programs then keep their data there.

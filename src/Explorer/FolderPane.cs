@@ -69,6 +69,14 @@ namespace FrutigerAero.Explorer
         {
             if (_browser == null || !HasInput) return false; var x = new MSG { Hwnd = m.hwnd, Message = m.message, W = m.wParam, L = m.lParam, Time = (uint)m.time, X = m.pt_x, Y = m.pt_y }; return ((IInputObject)_browser).TranslateAcceleratorIO(ref x) == 0;
         }
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, ref TVITEM l); delegate bool EnumProc(IntPtr h, IntPtr p); [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr h, EnumProc e, IntPtr p);
+        [StructLayout(LayoutKind.Sequential)] struct TVITEM { public uint Mask; public IntPtr Item; public uint State, StateMask; public IntPtr Text; public int Max, Image, Selected, Children; public IntPtr Param; }
+        /// <summary>Windows marks "Gallery" in the navigation pane when the open folder is not listed there. This takes such a wrong mark away.</summary>
+        public void KeepMark(ICollection<string> names)
+        {
+            var tree = IntPtr.Zero; EnumChildWindows(_host, (h, p) => { if (Native.ClassOf(h) == "SysTreeView32") { tree = h; return false; } return true; }, IntPtr.Zero); if (tree == IntPtr.Zero) return; var at = SendMessageW(tree, 0x110A, new IntPtr(9), IntPtr.Zero); if (at == IntPtr.Zero) return; // TVM_GETNEXTITEM, TVGN_CARET
+            var b = Marshal.AllocHGlobal(600); try { Marshal.WriteInt16(b, 0); var i = new TVITEM { Mask = 1, Item = at, Text = b, Max = 299 }; if (SendMessageW(tree, 0x113E, IntPtr.Zero, ref i) != IntPtr.Zero && !names.Contains(Marshal.PtrToStringUni(i.Text) ?? "")) SendMessageW(tree, 0x110B, new IntPtr(9), IntPtr.Zero); } finally { Marshal.FreeHGlobal(b); }
+        }
         public bool HasInput { get { var f = GetFocus(); return f != IntPtr.Zero && IsChild(_host, f); } }
 
         // ---- what the folder view asks us ----

@@ -45,13 +45,26 @@
 | Taskbar menus stayed open | The menu takes the focus while it is open |
 | Windows+T moved the keyboard to an invisible taskbar | The Windows taskbar appears for as long as it is used |
 
+### Version 1.3.0
+
+| Problem | Fix |
+|---|---|
+| The first injection test passed no thread, which means every program. It happened twice, for a few seconds. No program kept the library or stopped | The library refuses such a request and enters only the one program it was sent to |
+| Replacing an icon while it is loaded had no effect, and could have changed the cache shared by all programs | Icons are exchanged in the list of one process |
+| Searching in Aero Explorer failed: the folder view does not open search addresses | Searches are built with the search folder factory of Windows |
+| Text entered by a screen reader did not start a search | The search no longer depends on the keyboard focus |
+| Opening several folders at once opened only the last | Each start hands over its own file |
+| Songs and films had the same wrong picture: their app gives both one place in the icon list | A neutral media picture for such types |
+| Frames were too thin around old programs | The scale of the screen is used, not of the program |
+
 ## Completed
 
 Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.
 
 ## Outstanding
 
-- Install 1.2.0 on the real desktop: upgrade from 1.1.0, program icons, Terminal, administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
+- Install 1.3.0 on the real desktop: Aero Explorer as default, Windows+E, styling the real File Explorer and desktop, frames around real apps, dragging a frame with the mouse. The PC was locked during the last tests, so mouse, keyboard and real glass were not checked for the new programs.
+- Also untested: Terminal glass, the administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
 - Test sign-out, restart, battery mode, and a real Windows update.
 - Check with Narrator and other screen readers.

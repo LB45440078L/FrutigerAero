@@ -4,7 +4,7 @@ Written after the research and prototype work and finished after the live tests,
 
 ## Short answer
 
-Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar, icons, pointers, sounds, wallpapers, full right-click menus and a Windows 7 style launcher without touching a system file. It cannot be given true Windows 7 window frames, buttons, Start menu or scroll bars unless system theme files are replaced or code is injected into Windows. Both were ruled out by the brief's security rules.
+Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar, icons, pointers, sounds, wallpapers, full right-click menus and a Windows 7 style launcher without touching a system file. Windows 7 buttons, scroll bars and folder icons need code inside the running programs. Version 1.3.0 offers that as an option that is off by default. Replacing system theme files stays ruled out.
 
 ## Classification
 
@@ -28,6 +28,12 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Fast file search | Own program and index. The search box in Explorer cannot be replaced without injection | Built as Aero Search |
 | Desktop gadgets | Own program. The Windows gadget platform was withdrawn for security reasons, so no old `.gadget` file is loaded | Built as Aero Gadgets |
 | Flip 3D | Own program with still pictures of windows. Live windows in 3D were a private part of Windows and are gone | Built as Aero Flip |
+| File Explorer in the style of Windows 7 | Official API: `IExplorerBrowser` in a window of our own. Default for folders through the same per-user entries that other file managers use | Built as Aero Explorer |
+| Common Windows settings in an older look | Official APIs for display, sound, power, mouse and keyboard | Built as Aero Control Panel |
+| Buttons, scroll bars, lists and icons in classic programs | Documented hook (`SetWindowsHookEx`), but redirecting functions inside another program is unsupported | Built, optional, off by default |
+| Glass frames around Electron and similar apps | Own window behind the app, no contact with its code | Built, optional, off by default |
+| Changing the inside of Discord | Needs a modified client, which its terms forbid | Rejected |
+| Restyling the Settings app of Windows | The app refuses outside code | Not possible |
 | Faster folder opening in Explorer | Explorer decides this itself. No setting was found and verified | Not built |
 | Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Optional administrator step for the whole PC, not verified |
 | Documents, Downloads, Pictures icons | Not possible: Windows ignores an icon in their `desktop.ini` | Not built |
@@ -36,6 +42,20 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Restyling the Windows taskbar itself, its Start menu, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |
 | Sign-in screen, boot screen, UAC prompt | Too dangerous, or security-sensitive | Rejected |
 | Lock screen picture | Windows setting. The app opens the right page; it does not change it | Link only |
+
+## Can code be loaded into other programs?
+
+Measured on this build, without administrator rights:
+
+| Program | Accepts a documented hook |
+|---|---|
+| File Explorer, Terminal, Vivaldi, ordinary programs | Yes |
+| Settings app of Windows | No. Its process blocks extension code, and this product does not try to get around that |
+| Programs run as administrator, security prompts | No |
+
+In a test program of our own the library arrived in 7 ms, used about 8 MB, and left in 1.3 s without a trace. **It has not been tried in the real File Explorer yet.**
+
+If Windows turns on Smart App Control, unsigned programs such as these may be blocked. That is another reason to sign the product.
 
 ## Why third-party tools are not included
 

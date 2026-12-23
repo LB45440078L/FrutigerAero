@@ -1,5 +1,22 @@
 # Release notes
 
+## 1.3.0 (23 December 2026)
+
+**New**
+
+- **Aero Explorer.** A File Explorer in the style of Windows 7: glass, breadcrumb bar, command bar, tabs, search and a details pane. It opens for folders, drives, desktop places and Windows+E. The file list itself is the one of Windows, so copying, menus, cloud files and undo work as always.
+- **Aero Control Panel.** Replaces the settings app of the theme, and adds display, sound, power, mouse, keyboard, network, programs and startup. Links lead to everything else, marked with an arrow when they open the Settings app of Windows.
+- **Glass frames around apps** that paint their own title bar, such as Discord, Spotify and VS Code. Off by default.
+- **Aero buttons, scroll bars and icons** in File Explorer, on the desktop, in classic Windows tools and in .NET Windows Forms programs. Off by default.
+- **Older icons.** About 300 icons of Windows 11 are replaced by glossy ones that Windows still ships, or by new ones of this theme. This works in Aero Explorer, and in the programs of the previous point.
+
+**Know before you upgrade**
+
+- Aero Explorer becomes the default for folders when you upgrade, except in Modern Aero. Programs that start `explorer.exe` themselves still open the File Explorer of Windows.
+- The Aero buttons run inside other programs. Windows allows it, their makers do not support it, and a program may misbehave. One that ends with an error is left alone afterwards.
+- What is inside modern apps does not change, only the frame around them. The Settings app of Windows refuses outside code and keeps its look.
+- 32-bit programs, programs run as administrator, security prompts, password managers and browsers are never styled.
+
 ## 1.2.0 (23 December 2026)
 
 **New**

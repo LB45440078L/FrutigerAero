@@ -22,6 +22,19 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.3.0
+
+The programs were started from the build folder with separate data, while the PC was locked. They were operated through the accessibility interface, not with mouse and keyboard. **The 1.3.0 package has not been installed yet.**
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 134 tests, 31 of them new: folder entries, command lines, rules for styling, icon list | 134 of 134 pass |
+| Aero Explorer | Open, select, open a subfolder in place, back, forward, breadcrumb, search, `/select`, three folders at once | Pass, 168 MB with 5 windows |
+| Aero Control Panel | Start at a page, links, back, search, program list, second start moves the open window | Pass, 107 ms to change page from outside |
+| Windows settings | Current value of 19 settings written back | All accepted, nothing changed |
+| Aero Frames | Position, order, moving, maximise, minimise, end of the app, exit | Pass, follows within about 50 ms |
+| Styling a program | Enter, leave, program goes on, crash remembered, no other program touched | Pass in a test program: in after 0.6 s, out after 1.6 s |
+
 ## Version 1.1.0
 
 The new programs were run as ordinary windows with a separate data folder. **The 1.1.0 package has not been installed yet**, so its look on the real desktop and the upgrade from 1.0.0 are untested. The installation results above are for 1.0.0.
@@ -104,8 +117,11 @@ Window pictures were taken over a wallpaper-filled test window, so no private co
 ![Aero Flip](images/flip.png)
 
 **Settings app, light and dark.** The first picture is from 1.0.0, before the Search and Gadgets pages were added.
-![Settings app](images/settings-app.png)
-![Settings app, dark](images/settings-app-dark.png)
+![Aero Control Panel](images/control-panel.png)
+![Theme page](images/settings-app.png)
+![Dark](images/settings-app-dark.png)
+![Other programs](images/other-programs.png)
+![Frame around an app](images/app-frame.png)
 ![Gadgets page](images/settings-gadgets.png)
 
 **Setup**

@@ -80,13 +80,15 @@ static void PutIcons(bool ours, int first, int last) // which of the four sizes
     for (int l = first; l <= last; l++)
     {
         IImageList* list = nullptr; if (FAILED(SHGetImageList(Lists[l], IID_PPV_ARGS(&list)))) continue; int cx = 32, cy; list->GetIconSize(&cx, &cy);
+        std::map<int, const Entry*> lead; std::set<int> mixed; // several types of one app can share a place in the list; when they ask for different pictures, a neutral one goes there
+        if (ours) for (auto& e : *g_map) if (!e.ext.empty()) { int at = OfType(e.ext); if (at < 0) continue; auto f = lead.emplace(at, &e); if (!f.second && f.first->second->file != e.file) mixed.insert(at); }
         for (auto& e : *g_map)
         {
             if (ours && !g_icons) break;
             if (!e.ext.empty())
             {
                 if (!ours) { if (e.old[l]) { int at = OfType(e.ext), o; if (at >= 0) list->ReplaceIcon(at, e.old[l], &o); DestroyIcon(e.old[l]); e.old[l] = nullptr; } continue; }
-                int at = OfType(e.ext); if (at < 0) continue; HICON was = nullptr; list->GetIcon(at, ILD_TRANSPARENT, &was); if (HICON i = Load(e.file, e.from, cx)) { int o; list->ReplaceIcon(at, i, &o); DestroyIcon(i); e.old[l] = was; } else if (was) DestroyIcon(was); continue;
+                int at = OfType(e.ext); if (at < 0 || lead[at] != &e) continue; HICON was = nullptr; list->GetIcon(at, ILD_TRANSPARENT, &was); bool media = e.file.find(L"audio") != std::wstring::npos || e.file.find(L"video") != std::wstring::npos; if (HICON i = !mixed.count(at) ? Load(e.file, e.from, cx) : media ? Load(L"C:\\Windows\\SystemResources\\wmploc.dll.mun", 730, cx) : Load(L"C:\\Windows\\System32\\shell32.dll", 1, cx)) { int o; list->ReplaceIcon(at, i, &o); DestroyIcon(i); e.old[l] = was; } else if (was) DestroyIcon(was); continue;
             }
             std::wstring lib = L"C:\\Windows\\System32\\" + e.lib; int at = Shell_GetCachedImageIndexW(lib.c_str(), -e.id, 0); if (at < 0) continue; std::wstring mun = L"C:\\Windows\\SystemResources\\" + e.lib + L".mun";
             HICON i = ours ? Load(e.file, e.from, cx) : Load(mun, e.id, cx); if (!i) continue; int o; list->ReplaceIcon(at, i, &o); DestroyIcon(i);

@@ -2,9 +2,10 @@
 
 Turns the Windows 11 desktop into a bright, glassy environment in the spirit of Windows Vista, Windows 7 and Frutiger Aero, and puts everything back when you are done with it.
 
-- Per user. No administrator rights, no patched system files, no code injected into Windows, no background service.
+- Per user. No administrator rights, no patched system files, no background service. Nothing is loaded into other programs unless you turn on "Aero buttons, scroll bars and icons" yourself.
 - Offline by default. Only the Weather, Feed Headlines and Currency gadgets use the internet, each after you set it up.
 - Your original settings are saved to disk before the first change. Uninstalling restores them.
+- Opens folders in Aero Explorer, and brings the common settings of Windows together in a Windows 7 style Control Panel.
 - Finds files by name while you type (Aero Search), and brings back desktop gadgets, a sidebar and a 3D window switcher.
 - All wallpapers, icons, pointers and sounds are original work made for this project.
 

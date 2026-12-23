@@ -66,9 +66,16 @@ namespace FrutigerAero.App
             void Fill() { dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); dynamic items = shell.NameSpace("shell:::{21EC2020-3AEA-1069-A2DD-08002B30309D}").Items(); var l = new List<string[]>(); foreach (dynamic i in items) l.Add(new[] { (string)i.Name, (string)i.Path }); l = l.OrderBy(x => x[0], StringComparer.CurrentCultureIgnoreCase).ToList(); ui.BeginInvoke(new Action(() => { foreach (var x in l.Where(i => !_offline || i[1].EndsWith("}"))) w.Children.Add(Item(x[0], x[1])); })); }
             var t = new Thread(() => { try { Fill(); } catch (Exception e) when (e is System.Runtime.InteropServices.COMException || e is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { _e.Log.Error("Control Panel items", e); } }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start(); if (draw) t.Join(5000);
         }
+        /// <summary>Items that Windows 11 gave a flat icon: an older one that Windows still ships, or one of the theme.</summary>
+        static readonly Dictionary<string, string> Older = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["{0DF44EAA-FF21-4412-828E-260A8728E7F1}"] = "@settings", ["{17CD9488-1228-4B2F-88CE-4298E93E0966}"] = "@application", ["{6DFD7C5C-2451-11D3-A299-00C04F8EF6AF}"] = "@folder", ["{7B81BE6A-CE2B-4676-A29E-EB907A5126C5}"] = "appwiz.cpl,1500", ["{9FE63AFD-59CF-4419-9775-ABCC3849F861}"] = "@restore",
+            ["{BB06C0E4-D293-4F75-8A90-CB05B6477EEE}"] = "@computer", ["Fonts"] = "fontext.dll,420", ["{D20EA4E1-3957-11D2-A40B-0C5020524153}"] = "@file_config", ["{F6B6E965-E9B2-444B-9286-10C9152EDBC5}"] = "@documents",
+        };
+        ImageSource Old(string s, int size) { if (s[0] == '@') return Art.Icon(_p.Icons, s.Substring(1), size); var a = s.Split(','); return ShellImage.FromWindows(a[0], int.Parse(a[1]), size); }
         Button Item(string name, string path)
         {
-            var i = new Image { Width = 32, Height = 32, Margin = new Thickness(0, 0, 10, 0) }; ShellImage.Load(path, 48, false, s => i.Source = s); var b = new Button { Style = Ui.Chrome.Style("Crumb"), Width = 236, Height = 46, Margin = new Thickness(0, 0, 6, 4), Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { i, new TextBlock { Text = name, Width = 176, VerticalAlignment = VerticalAlignment.Center } } } }; b.SetResourceReference(ForegroundProperty, "LinkText"); AutomationProperties.SetName(b, name); b.Click += (s, e) => { if (!_offline) ShellImage.Open(path); }; return b;
+            var i = new Image { Width = 32, Height = 32, Margin = new Thickness(0, 0, 10, 0) }; if (Older.TryGetValue(path.Substring(path.LastIndexOfAny(new[] { ':', '\\' }) + 1), out var old)) i.Source = Old(old, 48); else ShellImage.Load(path, 48, false, s => i.Source = s); var b = new Button { Style = Ui.Chrome.Style("Crumb"), Width = 236, Height = 46, Margin = new Thickness(0, 0, 6, 4), Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { i, new TextBlock { Text = name, Width = 176, VerticalAlignment = VerticalAlignment.Center } } } }; b.SetResourceReference(ForegroundProperty, "LinkText"); AutomationProperties.SetName(b, name); b.Click += (s, e) => { if (!_offline) ShellImage.Open(path); }; return b;
         }
         string _query = ""; void FindPage()
         {

@@ -2,7 +2,7 @@
 
 Try these in order. Each one puts back the settings saved before the first change.
 
-1. **Settings app:** Home or Maintenance > **Restore my original look**.
+1. **Aero Control Panel:** Change the theme, or Repair and restore > **Restore my original look**.
 2. **Start menu:** Frutiger Aero > **Restore Windows look**. This script does not use any of our programs, so it works even if they are damaged.
 3. **No Start menu or taskbar:** press Ctrl+Shift+Esc, choose *Run new task*, and enter
 
@@ -11,6 +11,8 @@ Try these in order. Each one puts back the settings saved before the first chang
 4. **Uninstall** from Settings > Apps.
 
 In Safe Mode the theme's background program does not start, and steps 2 and 3 can be used. Safe Mode itself was not tested.
+
+If only one program looks or behaves wrong, turn off **Other programs** > **Aero buttons, scroll bars and icons**. If folders do not open, press Windows+R, enter `explorer`, and turn off **File Explorer** > **Open folders in Aero Explorer**.
 
 ## What protects you
 

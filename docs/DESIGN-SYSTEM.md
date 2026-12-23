@@ -30,6 +30,8 @@ When transparency is off or unavailable, every level has a solid colour.
 - Windows use the system corner setting. In the app, corners are small on controls and slightly larger on cards and panels.
 - Text uses Segoe UI from Windows. No font is shipped.
 - Motion is short and can be reduced or switched off in one place.
+- On/off choices are check boxes with a blue tick, and places to go are blue links, as in the Control Panel of Windows 7.
+- Folder windows and the Control Panel share one glass strip: round buttons, breadcrumb, search (`src/Ui/Chrome`).
 
 ## Artwork
 

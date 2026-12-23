@@ -70,10 +70,10 @@ namespace FrutigerAero.Explorer
         }
 
         // ---- address ----
-        Place _where; // the folder a search started in
+        Place _where; string _searchId; // the folder a search started in, and the search itself
         void Follow()
         {
-            var p = _now.Pane.Current; if (!p.Id.StartsWith("search-ms:", StringComparison.OrdinalIgnoreCase)) { _where = null; if (_find.Text.Length > 0 && !_find.IsKeyboardFocused) _find.Text = ""; } Title = p.Name; _back.IsEnabled = _now.Pane.Back.Count > 0; _forward.IsEnabled = _now.Pane.Forward.Count > 0; _crumbs.Children.Clear(); var chain = new List<Place>();
+            var p = _now.Pane.Current; if (p.Id != _searchId) { _where = null; if (_find.Text.Length > 0 && !_find.IsKeyboardFocused) _find.Text = ""; } Title = p.Name; _back.IsEnabled = _now.Pane.Back.Count > 0; _forward.IsEnabled = _now.Pane.Forward.Count > 0; _crumbs.Children.Clear(); var chain = new List<Place>();
             if (_where != null) { chain.Add(p); } else for (var q = p; q != null && chain.Count < 24; q = q.Parent) chain.Insert(0, q); if (chain.Count > 1) chain.RemoveAt(0); // the desktop, root of everything, is not worth a button
             foreach (var q in chain)
             {
@@ -98,9 +98,8 @@ namespace FrutigerAero.Explorer
         void Find()
         {
             var here = _where ?? _now?.Pane.Current; if (here == null) return; var t = _find.Text.Trim(); if (t.Length == 0) { if (_where != null) { var back = _where; _where = null; _now.Pane.Go(back); } return; }
-            var p = Place.From(Query(t, here)); if (p == null) return; _where = here; _now.Pane.Go(p);
+            var p = SearchPlace.Create(t, here); if (p == null) return; _where = here; _searchId = p.Id; _now.Pane.Go(p);
         }
-        public static string Query(string text, Place where) => "search-ms:displayname=" + Uri.EscapeDataString("Search in " + where.Name) + "&crumb=" + Uri.EscapeDataString("filename:~\"" + text.Replace("\"", "") + "\"") + (where.File == null ? "" : "&crumb=location:" + Uri.EscapeDataString(where.File));
 
         // ---- details ----
         static ImageSource Folderish(Place p, int size) => p.File != null && p.Folder && p.File.Length > 3 && !System.IO.File.Exists(p.File) && !Special(p.File) ? ShellImage.Themed("folder", size) : null;
@@ -108,7 +107,7 @@ namespace FrutigerAero.Explorer
         void Fact(string label, string value) { if (string.IsNullOrEmpty(value)) return; _facts.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 26, 1), Children = { new TextBlock { Text = label + ": ", Foreground = Soft }, new TextBlock { Text = value, Foreground = Ink } } }); }
         void Describe()
         {
-            if (_now?.Pane.Current == null) return; _facts.Children.Clear(); int n = _now.Pane.SelectedCount; var one = n == 1 ? _now.Pane.Selection(1).FirstOrDefault() : null; var p = one ?? _now.Pane.Current; int all = _now.Pane.Count;
+            if (_now?.Pane.Current == null) return; var names = new HashSet<string>(); for (var q = _now.Pane.Current; q != null && names.Count < 24; q = q.Parent) names.Add(q.Name); _now.Pane.KeepMark(names); _facts.Children.Clear(); int n = _now.Pane.SelectedCount; var one = n == 1 ? _now.Pane.Selection(1).FirstOrDefault() : null; var p = one ?? _now.Pane.Current; int all = _now.Pane.Count;
             if (n > 1) { _title.Text = n.ToString("N0") + " items selected"; _kind.Text = "of " + all.ToString("N0"); if (n <= 500) { var s = _now.Pane.Selection(500); long sum = 0; bool only = true; foreach (var x in s) if (x.File != null && System.IO.File.Exists(x.File)) sum += Length(x.File); else only = false; Fact(only ? "Size" : "Size of the files", Parts.Bytes(sum)); } }
             else if (one == null) { _title.Text = p.Name; _kind.Text = all.ToString("N0") + (all == 1 ? " item" : " items"); if (!Drive(p) && p.File != null) try { Fact("Date modified", Directory.GetLastWriteTime(p.File).ToString("g")); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
             else if (p.File != null && System.IO.File.Exists(p.File)) { _title.Text = p.Name; _kind.Text = ShellImage.TypeName(Path.GetExtension(p.File), false); try { var f = new FileInfo(p.File); Fact("Size", Parts.Bytes(f.Length)); Fact("Date modified", f.LastWriteTime.ToString("g")); Fact("Date created", f.CreationTime.ToString("g")); if (f.IsReadOnly) Fact("Attributes", "Read-only"); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
