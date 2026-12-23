@@ -53,7 +53,7 @@ The new programs were run as ordinary windows with a separate data folder. **The
 
 ## Not tested
 
-Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed scaling · battery mode · a real Windows update · a real sign-out and sign-in or restart · Safe Mode · screen readers · Aero Start power commands · dragging gadgets by mouse · gadgets after Show desktop · search inside files · sounds by ear · pointers by eye on the live desktop · every button of the settings app by hand.
+Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed scaling · battery mode · a real Windows update · a real sign-out and sign-in or restart · Safe Mode · screen readers · Aero Start power commands · dragging gadgets by mouse · gadgets after Show desktop · the "Also look inside files" switch in the window (the query behind it works) · sounds by ear · pointers by eye on the live desktop · every button of the settings app by hand.
 
 ## Repeating the tests
 
