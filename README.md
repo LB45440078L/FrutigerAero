@@ -1,0 +1,22 @@
+# Frutiger Aero for Windows 11
+
+Turns the Windows 11 desktop into a bright, glassy environment in the spirit of Windows Vista, Windows 7 and Frutiger Aero, and puts everything back when you are done with it.
+
+- Per user. No administrator rights, no patched system files, no code injected into Windows, no background service, no network access.
+- Your original settings are saved to disk before the first change. Uninstalling restores them.
+- All wallpapers, icons, pointers and sounds are original work made for this project.
+
+**Install:** run `release\FrutigerAero-Setup.msi`. See [Installation](docs/INSTALLATION.md).
+**Something wrong?** See [Recovery](docs/RECOVERY.md).
+
+| Document | What it answers |
+|---|---|
+| [Feasibility](docs/FEASIBILITY.md) | What Windows 11 allows, what it does not, and which tools were rejected |
+| [Components](docs/COMPONENTS.md) | Status, method, limits and test result for every surface |
+| [Compatibility](docs/COMPATIBILITY.md) | Which Windows versions were tested, and which were not |
+| [Testing](docs/TESTING.md) | Test plan, results, before and after pictures |
+| [Design system](docs/DESIGN-SYSTEM.md) | Colours, materials, shapes, type, icons |
+| [Architecture](docs/ARCHITECTURE.md) | Parts, data files, safety rules, how to build |
+| [Development log](docs/DEVELOPMENT-LOG.md) | What was done, what went wrong, what is still open |
+
+Build: `.\build.ps1 -GetTools` the first time, then `.\build.ps1`.

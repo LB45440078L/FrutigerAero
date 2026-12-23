@@ -1,0 +1,50 @@
+# Technical feasibility
+
+Written after the research and prototype work and finished after the live tests, on Windows 11 Home 26H2 build 26300.10253. It was not completed before coding began, as the brief asked.
+
+## Short answer
+
+Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar, icons, pointers, sounds, wallpapers, full right-click menus and a Windows 7 style launcher without touching a system file. It cannot be given true Windows 7 window frames, buttons, Start menu or scroll bars unless system theme files are replaced or code is injected into Windows. Both were ruled out by the brief's security rules.
+
+## Classification
+
+| Modification | Class | Decision |
+|---|---|---|
+| Wallpaper, fit, slide show | Official API (`IDesktopWallpaper`) | Built |
+| Menu and window animation, shadows | Official API (`SystemParametersInfo`) | Built |
+| Selection colours | Official API (`SetSysColors`) and Control Panel values | Built |
+| Blurred title bars, borders, corners | Official API (`DwmSetWindowAttribute`), applied to other programs' windows. Microsoft documents the attributes, but does not promise this use | Built, optional, can exclude apps |
+| Taskbar gloss | Official API: a click-through layered window above the taskbar | Built, optional |
+| Pointers, sounds, screen saver | Documented configuration | Built |
+| `.theme` file for Settings | Theme resource | Built |
+| This PC, Recycle Bin, Network, drive and file type icons | Documented configuration (`DefaultIcon`) | Built |
+| Light or dark mode, accent on taskbar, transparency | Per-user settings that Windows itself writes; the names are not formally documented | Built |
+| Accent shades, taskbar alignment, labels, small buttons, compact view | Same | Built |
+| Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on only in Classic Aero and Vista Glass |
+| Two-column Start menu | Own program next to Start (Ctrl+Alt+Space). Replacing the Start button needs injection | Built as Aero Start |
+| Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Not built |
+| Documents, Downloads, Pictures icons | Not possible: Windows ignores an icon in their `desktop.ini` | Not built |
+| Windows 7 frames and buttons through `.msstyles` | Third-party extension that bypasses the theme signature check | Rejected |
+| Real Aero blur or gloss inside the frame | Third-party extension injected into DWM | Rejected |
+| Restyled taskbar, Start, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |
+| Sign-in screen, boot screen, UAC prompt | Too dangerous, or security-sensitive | Rejected |
+| Lock screen picture | Windows setting. The app opens the right page; it does not change it | Link only |
+
+## Why third-party tools are not included
+
+| Tool | Finding |
+|---|---|
+| [SecureUxTheme](https://github.com/namazso/SecureUxTheme) | Documents support up to 24H2, calls future versions untested, and has a help page for sign-in loops |
+| [OpenGlass](https://github.com/ALTaleX531/OpenGlass) | States that it is not for Insider builds |
+| [DWMBlurGlass](https://newreleases.io/project/github/Maplespe/DWMBlurGlass/release/2.3.2) | Only preliminary 25H2 support when checked |
+| [Windhawk taskbar mods](https://github.com/ramensoftware/windhawk-mods/issues/3305) | Styles can stop working silently after a Windows update |
+| [WiX 6 and later](https://docs.firegiant.com/wix/osmf/) | Maintenance fee, so the installer is built with WiX 5.0.2 |
+
+Nothing stops you from using such tools alongside this product, but none of them is needed, downloaded or recommended.
+
+## Main Microsoft references
+
+[Window attributes](https://learn.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute) ·
+[Theme file format](https://learn.microsoft.com/windows/win32/controls/themesfileformat-overview) ·
+[Materials](https://learn.microsoft.com/windows/apps/design/signature-experiences/materials) ·
+[Geometry](https://learn.microsoft.com/windows/apps/design/signature-experiences/geometry)

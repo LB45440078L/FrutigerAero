@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><UseWPF>true</UseWPF><RootNamespace>AssetForge</RootNamespace><Optimize>true</Optimize><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <ItemGroup><PackageReference Include="System.Numerics.Vectors" Version="4.5.0"/></ItemGroup>
+</Project>

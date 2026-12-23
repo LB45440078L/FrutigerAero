@@ -1,0 +1,11 @@
+# Tools and build output
+.tools/
+build/
+bin/
+obj/
+# Built by build.ps1
+release/
+# Private: registry copies from live tests
+live-test-backup/
+*.user
+.vs/

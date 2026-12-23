@@ -1,0 +1,18 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Version>1.0.0</Version>
+    <Product>Frutiger Aero</Product>
+    <Company>Frutiger Aero Project</Company>
+    <Copyright>Original artwork and code. Not affiliated with Microsoft.</Copyright>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <ApplicationManifest Condition="'$(OutputType)'=='WinExe' Or '$(OutputType)'=='Exe'">$(MSBuildThisFileDirectory)src\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+</Project>

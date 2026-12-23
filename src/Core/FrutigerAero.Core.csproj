@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>FrutigerAero.Core</AssemblyName><RootNamespace>FrutigerAero</RootNamespace></PropertyGroup>
+  <ItemGroup><Reference Include="System.Runtime.Serialization"/><Reference Include="System.Drawing"/><Reference Include="System.Management"/></ItemGroup>
+</Project>

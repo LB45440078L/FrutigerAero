@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
+
+namespace FrutigerAero
+{
+    public static class Choice
+    {
+        // Frame styles
+        public const string FrameOff = "Off", FrameTint = "Tint", FrameGlass = "Glass", FrameMica = "Mica";
+        // Taskbar tone
+        public const string BarAccent = "AccentGlass", BarLight = "Light", BarDark = "Dark";
+        // "Keep" always means: leave the user's own Windows setting alone
+        public const string Keep = "Keep";
+        public const string Left = "Left", Center = "Center";
+        public const string Always = "Always", WhenFull = "WhenFull", Never = "Never";
+        public const string CornerDefault = "Default", CornerRound = "Round", CornerSmall = "Small", CornerSquare = "Square";
+        public const string AnimFull = "Full", AnimReduced = "Reduced", AnimOff = "Off";
+        public const string On = "On", Off = "Off";
+    }
+
+    [DataContract]
+    public sealed class Settings
+    {
+        [DataMember] public string Profile = "Frutiger Aero";
+        // Appearance
+        [DataMember] public bool DarkApps = false;
+        [DataMember] public string Palette = "Aqua";
+        [DataMember] public string AccentHex = "#1E9BD7";
+        [DataMember] public bool Transparency = true;
+        [DataMember] public string FrameStyle = Choice.FrameGlass;
+        [DataMember] public int GlassIntensity = 60;
+        [DataMember] public bool BorderGlow = true;
+        [DataMember] public string Corners = Choice.CornerRound;
+        [DataMember] public bool Shadows = true;
+        [DataMember] public bool SelectionColors = true;
+        // Desktop
+        [DataMember] public string Wallpaper = "Tropical Lagoon.jpg";
+        [DataMember] public bool Slideshow = false;
+        [DataMember] public int SlideshowMinutes = 30;
+        [DataMember] public bool SlideshowShuffle = true;
+        [DataMember] public bool Cursors = true;
+        [DataMember] public bool SystemIcons = true;
+        [DataMember] public bool ShowDesktopIcons = true;
+        [DataMember] public bool Screensaver = true;
+        [DataMember] public int ScreensaverMinutes = 10;
+        // Taskbar and Start
+        [DataMember] public string TaskbarTone = Choice.BarAccent;
+        [DataMember] public bool TaskbarSheen = true;
+        [DataMember] public string TaskbarAlign = Choice.Keep;
+        [DataMember] public string TaskbarCombine = Choice.Keep;
+        [DataMember] public string TaskbarSmallIcons = Choice.Keep;
+        [DataMember] public string TaskViewButton = Choice.Keep;
+        [DataMember] public bool AeroStart = true;
+        // Explorer
+        [DataMember] public bool DriveIcons = true;
+        [DataMember] public bool FileTypeIcons = true;
+        [DataMember] public bool ClassicContextMenu = false;
+        [DataMember] public string CompactView = Choice.Keep;
+        [DataMember] public string ShowAllFolders = Choice.Keep;
+        [DataMember] public string OpenToThisPC = Choice.Keep;
+        // System
+        [DataMember] public bool Sounds = true;
+        [DataMember] public string Animations = Choice.AnimFull;
+        // Performance
+        [DataMember] public bool BatteryFriendly = true;
+        [DataMember] public List<string> ExcludedApps = new List<string>();
+
+        [OnDeserializing]
+        void Defaults(StreamingContext c)
+        {
+            // DataContract skips field initialisers, so members missing from an older file would become 0/null.
+            var d = new Settings();
+            foreach (var f in typeof(Settings).GetFields()) f.SetValue(this, f.GetValue(d));
+        }
+
+        public Settings Clone() => Json.Read<Settings>(Json.Write(this));
+
+        /// <summary>Clamps out-of-range or unknown values, so a hand-edited file cannot produce a broken configuration.</summary>
+        public Settings Normalize()
+        {
+            GlassIntensity = Math.Max(0, Math.Min(100, GlassIntensity));
+            SlideshowMinutes = Math.Max(1, Math.Min(1440, SlideshowMinutes));
+            ScreensaverMinutes = Math.Max(1, Math.Min(240, ScreensaverMinutes));
+            if (!Tint.TryParse(AccentHex, out _)) AccentHex = Tint.Palettes["Aqua"];
+            FrameStyle = OneOf(FrameStyle, Choice.FrameGlass, Choice.FrameOff, Choice.FrameTint, Choice.FrameMica);
+            TaskbarTone = OneOf(TaskbarTone, Choice.BarAccent, Choice.BarLight, Choice.BarDark, Choice.Keep);
+            TaskbarAlign = OneOf(TaskbarAlign, Choice.Keep, Choice.Left, Choice.Center);
+            TaskbarCombine = OneOf(TaskbarCombine, Choice.Keep, Choice.Always, Choice.WhenFull, Choice.Never);
+            TaskbarSmallIcons = OneOf(TaskbarSmallIcons, Choice.Keep, Choice.Always, Choice.WhenFull, Choice.Never);
+            Corners = OneOf(Corners, Choice.CornerDefault, Choice.CornerRound, Choice.CornerSmall, Choice.CornerSquare);
+            Animations = OneOf(Animations, Choice.AnimFull, Choice.AnimReduced, Choice.AnimOff, Choice.Keep);
+            TaskViewButton = OneOf(TaskViewButton, Choice.Keep, Choice.On, Choice.Off);
+            CompactView = OneOf(CompactView, Choice.Keep, Choice.On, Choice.Off);
+            ShowAllFolders = OneOf(ShowAllFolders, Choice.Keep, Choice.On, Choice.Off);
+            OpenToThisPC = OneOf(OpenToThisPC, Choice.Keep, Choice.On, Choice.Off);
+            if (ExcludedApps == null) ExcludedApps = new List<string>();
+            return this;
+        }
+        static string OneOf(string v, params string[] allowed) => allowed.Contains(v) ? v : allowed[0];
+
+        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroStart;
+    }
+
+    public static class Profiles
+    {
+        public const string Classic = "Classic Aero", Vista = "Vista Glass", Frutiger = "Frutiger Aero", Modern = "Modern Aero", Custom = "Custom";
+        public static readonly string[] Names = { Classic, Vista, Frutiger, Modern, Custom };
+
+        public static string Describe(string name)
+        {
+            switch (name)
+            {
+                case Classic: return "The closest match to Windows 7 Ultimate: sky-blue glass, left-aligned labelled taskbar, full classic menus.";
+                case Vista: return "Deeper teal glass, stronger sheen and brighter highlights, under an aurora.";
+                case Frutiger: return "The full blue-green, glossy, nature-inspired look. The primary design.";
+                case Modern: return "A lighter touch: soft glass and new artwork, with the Windows 11 layout untouched.";
+                default: return "Your own combination of settings.";
+            }
+        }
+
+        public static Settings Create(string name)
+        {
+            var s = new Settings { Profile = name };
+            switch (name)
+            {
+                case Classic:
+                    s.Palette = "Sky"; s.Wallpaper = "Clear Skies.jpg"; s.GlassIntensity = 65;
+                    s.TaskbarAlign = Choice.Left; s.TaskbarCombine = Choice.WhenFull; s.TaskViewButton = Choice.Off;
+                    s.ClassicContextMenu = true; s.CompactView = Choice.On; s.ShowAllFolders = Choice.Off; s.OpenToThisPC = Choice.On;
+                    break;
+                case Vista:
+                    s.Palette = "Lagoon"; s.Wallpaper = "Aurora Bay.jpg"; s.GlassIntensity = 95;
+                    s.TaskbarAlign = Choice.Left; s.TaskbarCombine = Choice.Never; s.TaskViewButton = Choice.Off;
+                    s.ClassicContextMenu = true; s.CompactView = Choice.On; s.OpenToThisPC = Choice.On;
+                    break;
+                case Modern:
+                    s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
+                    s.TaskbarTone = Choice.BarLight; s.AeroStart = false; s.ShowDesktopIcons = false; s.Screensaver = false;
+                    break;
+                case Frutiger: break;
+                case Custom: break;
+                default: throw new ArgumentException("Unknown profile: " + name);
+            }
+            s.AccentHex = Tint.Palettes[s.Palette];
+            return s;
+        }
+    }
+
+    /// <summary>Colour tokens. The same palette feeds Windows, the agent and the settings application.</summary>
+    public struct Tint
+    {
+        public byte R, G, B;
+        public Tint(int r, int g, int b) { R = C(r); G = C(g); B = C(b); }
+        static byte C(int v) => (byte)Math.Max(0, Math.Min(255, v));
+
+        public static readonly Dictionary<string, string> Palettes = new Dictionary<string, string>
+        {
+            ["Sky"] = "#3A8EDB", ["Ocean"] = "#1667B0", ["Aqua"] = "#1E9BD7", ["Lagoon"] = "#0E8C97", ["Turquoise"] = "#12A5A0",
+            ["Emerald"] = "#1D9A5B", ["Meadow"] = "#5FA022", ["Lavender"] = "#7F78C8", ["Sunlight"] = "#C98A10", ["Graphite"] = "#4C6070",
+        };
+
+        public static bool TryParse(string hex, out Tint t)
+        {
+            t = default;
+            if (hex == null || hex.Length != 7 || hex[0] != '#') return false;
+            if (!int.TryParse(hex.Substring(1), System.Globalization.NumberStyles.HexNumber, null, out var v)) return false;
+            t = new Tint(v >> 16 & 255, v >> 8 & 255, v & 255); return true;
+        }
+        public static Tint Parse(string hex) => TryParse(hex, out var t) ? t : throw new FormatException("Bad colour " + hex);
+        public Tint Mix(Tint o, double k) => new Tint((int)Math.Round(R + (o.R - R) * k), (int)Math.Round(G + (o.G - G) * k), (int)Math.Round(B + (o.B - B) * k));
+        public static readonly Tint White = new Tint(255, 255, 255), Black = new Tint(0, 0, 0);
+        public uint Abgr(byte a = 255) => (uint)a << 24 | (uint)B << 16 | (uint)G << 8 | R;
+        public uint Argb(byte a = 255) => (uint)a << 24 | (uint)R << 16 | (uint)G << 8 | B;
+        public uint ColorRef => (uint)B << 16 | (uint)G << 8 | R;
+        public string Hex => $"#{R:X2}{G:X2}{B:X2}";
+        public string RgbText => $"{R} {G} {B}";
+
+        static double Lin(byte c) { var s = c / 255.0; return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4); }
+        public double Luminance => 0.2126 * Lin(R) + 0.7152 * Lin(G) + 0.0722 * Lin(B);
+        /// <summary>WCAG contrast ratio.</summary>
+        public static double Contrast(Tint a, Tint b)
+        {
+            double x = a.Luminance, y = b.Luminance;
+            return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+        }
+        /// <summary>Darkens the colour just enough for white text to reach the requested contrast.</summary>
+        public Tint DarkenForWhiteText(double ratio)
+        {
+            for (int i = 0; i <= 100; i += 2) { var c = Mix(Black, i / 100.0); if (Contrast(c, White) >= ratio) return c; }
+            return Black;
+        }
+
+        /// <summary>Explorer\Accent\AccentPalette: light3, light2, light1, base, dark1, dark2, dark3, spare (RGBA each).</summary>
+        public byte[] WindowsPalette()
+        {
+            var steps = new[] { Mix(White, .72), Mix(White, .48), Mix(White, .24), this, Mix(Black, .22), Mix(Black, .42), Mix(Black, .62), Mix(White, .5) };
+            var b = new byte[32];
+            for (int i = 0; i < 8; i++) { b[i * 4] = steps[i].R; b[i * 4 + 1] = steps[i].G; b[i * 4 + 2] = steps[i].B; b[i * 4 + 3] = (byte)(i == 7 ? 0 : 255); }
+            return b;
+        }
+    }
+}

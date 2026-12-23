@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroBubbles</AssemblyName><RootNamespace>AeroBubbles</RootNamespace><ApplicationIcon>..\..\assets\Icons\app.ico</ApplicationIcon><Description>Aero Bubbles</Description></PropertyGroup>
+</Project>

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroStart</AssemblyName><RootNamespace>AeroStart</RootNamespace><ApplicationIcon>..\..\assets\Icons\app.ico</ApplicationIcon><Description>Aero Start</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Core\FrutigerAero.Core.csproj"/><Reference Include="Microsoft.CSharp"/><Compile Include="..\App\GlassWindow.cs" Link="GlassWindow.cs"/><Page Include="..\App\Theme.xaml" Link="Theme.xaml"/></ItemGroup>
+</Project>

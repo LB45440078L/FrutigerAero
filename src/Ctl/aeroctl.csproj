@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>aeroctl</AssemblyName><RootNamespace>FrutigerAero.Ctl</RootNamespace><ApplicationIcon>..\..\assets\Icons\file_script.ico</ApplicationIcon></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Core\FrutigerAero.Core.csproj"/></ItemGroup>
+</Project>

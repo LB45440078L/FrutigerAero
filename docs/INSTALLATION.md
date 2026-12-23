@@ -1,0 +1,34 @@
+# Installation
+
+1. Run `FrutigerAero-Setup.msi`. No administrator prompt appears.
+2. Choose a look, or **Install only** to change nothing yet.
+3. If you chose Classic Aero or Vista Glass, sign out and in once, or press **Restart File Explorer** in the app, to get the full right-click menus.
+
+The package is **not digitally signed**, so Windows SmartScreen may warn about an unknown publisher. Compare the file with `SHA256SUMS.txt`:
+
+    Get-FileHash .\FrutigerAero-Setup.msi -Algorithm SHA256
+
+**Files:** programs in `%LOCALAPPDATA%\Programs\FrutigerAero`; backup, settings, logs and reports in `%LOCALAPPDATA%\FrutigerAero`.
+
+## Looks
+
+| Look | Character |
+|---|---|
+| Frutiger Aero | Aqua glass, lagoon wallpaper. Keeps your taskbar layout and menus |
+| Classic Aero | Sky-blue glass, left-aligned taskbar with labels, full right-click menus, Explorer opens to This PC |
+| Vista Glass | Teal glass, strong gloss, aurora, full right-click menus |
+| Modern Aero | Light taskbar, soft glass, Windows 11 layout untouched |
+| Custom | Your own combination |
+
+## Unattended
+
+    msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE="Classic Aero"
+    msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE=None
+    msiexec /fa FrutigerAero-Setup.msi /qn
+    msiexec /x FrutigerAero-Setup.msi /qn
+
+`aeroctl.exe` in the program folder offers `status`, `check`, `profiles`, `apply "<look>"`, `repair` and `restore`.
+
+## Upgrading and removing
+
+Installing a newer package keeps your look and your original backup. Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them.

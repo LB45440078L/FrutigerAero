@@ -1,0 +1,54 @@
+<#
+.SYNOPSIS  Builds, tests and packages Frutiger Aero into .\release.
+.EXAMPLE   .\build.ps1                 compile, test, package, validate, checksums
+.EXAMPLE   .\build.ps1 -GetTools       first download the pinned .NET SDK and WiX into .\.tools (about 300 MB)
+.EXAMPLE   .\build.ps1 -Assets         also redraw every wallpaper, icon, pointer and sound (takes several minutes)
+.EXAMPLE   .\build.ps1 -DocsOnly       refresh release\docs and the checksums, leaving the tested MSI as it is
+.NOTES     Needs no administrator rights and installs nothing on the PC. Nothing is downloaded without -GetTools.
+#>
+param([switch]$GetTools, [switch]$Assets, [switch]$SkipTests, [switch]$DocsOnly)
+$ErrorActionPreference = 'Stop'; $root = $PSScriptRoot; $tools = "$root\.tools"
+$sdk = '10.0.405'; $wixVersion = '5.0.2'
+$sdkHash = '0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282'
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_ROOT = "$tools\dotnet"
+$dotnet = "$tools\dotnet\dotnet.exe"; $wix = "$tools\wix\wix.exe"
+function Invoke-Tool([string]$what, [string]$exe, [string[]]$arguments) { Write-Host "  $what"; & $exe @arguments; if ($LASTEXITCODE -ne 0) { throw "$what failed (exit code $LASTEXITCODE)." } }
+
+if ($GetTools) {
+    New-Item -ItemType Directory -Force "$tools\dl" | Out-Null; $zip = "$tools\dl\sdk.zip"
+    if (-not (Test-Path $dotnet)) {
+        Write-Host "Downloading .NET SDK $sdk"; $ProgressPreference = 'SilentlyContinue'
+        Invoke-WebRequest "https://builds.dotnet.microsoft.com/dotnet/Sdk/$sdk/dotnet-sdk-$sdk-win-x64.zip" -OutFile $zip -UseBasicParsing
+        if ((Get-FileHash $zip -Algorithm SHA512).Hash -ne $sdkHash) { Remove-Item $zip; throw 'The downloaded SDK does not match its pinned SHA-512. Nothing was unpacked.' }
+        Expand-Archive $zip "$tools\dotnet" -Force; Remove-Item $zip
+    }
+    if (-not (Test-Path $wix)) { Invoke-Tool "WiX $wixVersion" $dotnet @('tool', 'install', 'wix', '--version', $wixVersion, '--tool-path', "$tools\wix") }
+    Invoke-Tool 'WiX dialogs' $wix @('extension', 'add', '-g', "WixToolset.UI.wixext/$wixVersion")
+}
+if (-not $DocsOnly) {
+if (-not (Test-Path $dotnet) -or -not (Test-Path $wix)) { throw 'Build tools are missing. Run .\build.ps1 -GetTools once.' }
+
+if ($Assets) {
+    Write-Host 'Assets'; $forge = "$root\build\forge"
+    Invoke-Tool 'AssetForge' $dotnet @('build', "$root\tools\AssetForge", '-c', 'Release', '-v', 'q', '-o', $forge)
+    foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
+}
+Write-Host 'Compile'
+foreach ($p in 'App', 'AeroStart', 'Agent', 'Ctl', 'Screensaver') { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
+if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet @('test', "$root\tests", '-c', 'Release', '-v', 'q') }
+
+Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null
+foreach ($p in 'App', 'AeroStart', 'Agent', 'Ctl', 'Screensaver') { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
+Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
+$msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
+try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
+Invoke-Tool 'Validate MSI (one ICE61 notice about same-version upgrades is expected)' $wix @('msi', 'validate', $msi)
+}
+New-Item -ItemType Directory -Force "$root\release\docs" | Out-Null
+$msi = "$root\release\FrutigerAero-Setup.msi"
+Remove-Item "$root\release\docs\*" -Recurse -Force; Copy-Item "$root\docs\*" "$root\release\docs" -Recurse -Force
+Copy-Item "$root\docs\RELEASE-NOTES.md" "$root\release\RELEASE-NOTES.md" -Force
+$sums = Get-ChildItem "$root\release" -Recurse -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object FullName | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.FullName.Substring("$root\release\".Length).Replace('\', '/') }
+[IO.File]::WriteAllText("$root\release\SHA256SUMS.txt", (($sums -join "`n") + "`n"))  # LF, so sha256sum -c accepts it too
+Write-Host "Done: $msi"

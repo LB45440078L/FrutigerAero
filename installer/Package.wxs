@@ -1,0 +1,77 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <!-- Per user: everything the theme changes belongs to one user, so no administrator rights are needed or requested. -->
+  <Package Name="Frutiger Aero" Manufacturer="Frutiger Aero Project" Version="1.0.0" UpgradeCode="6A0B0C52-7E0B-4C1E-9A55-2F3C1B8D7E40" Scope="perUser" Language="1033" Compressed="yes">
+    <SummaryInformation Description="Frutiger Aero visual transformation for Windows 11"/>
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Frutiger Aero is already installed." Schedule="afterInstallInitialize"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Icon Id="AppIcon" SourceFile="$(Stage)\Assets\Icons\app.ico"/>
+    <Property Id="ALLUSERS" Value="2"/><Property Id="MSIINSTALLPERUSER" Value="1"/>
+    <Property Id="ARPPRODUCTICON" Value="AppIcon"/><Property Id="ARPNOMODIFY" Value="1"/>
+    <Property Id="ARPCOMMENTS" Value="Uninstalling brings back your original Windows appearance."/>
+    <Property Id="AEROPROFILE" Value="Frutiger Aero" Secure="yes"/>
+    <Property Id="WINBUILD"><RegistrySearch Id="Build" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion" Name="CurrentBuildNumber" Type="raw"/></Property>
+    <Property Id="NETFX"><RegistrySearch Id="Net" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" Name="Release" Type="raw"/></Property>
+    <Launch Condition="Installed OR WINBUILD &gt;= 22000" Message="Frutiger Aero needs Windows 11 (build 22000 or later)."/>
+    <Launch Condition="Installed OR NETFX &gt;= &quot;#528040&quot;" Message="Frutiger Aero needs .NET Framework 4.8, which is part of Windows 11. Turn it on in Windows Features and try again."/>
+
+    <!-- With MSIINSTALLPERUSER, Windows Installer redirects Program Files to %LocalAppData%\Programs. -->
+    <StandardDirectory Id="ProgramFiles64Folder"><Directory Id="INSTALLFOLDER" Name="FrutigerAero"/></StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"><Directory Id="MenuDir" Name="Frutiger Aero"/></StandardDirectory>
+
+    <Feature Id="Main" Title="Frutiger Aero" AllowAbsent="no"><ComponentGroupRef Id="Product"/><ComponentRef Id="Shortcuts"/></Feature>
+    <Component Id="Shortcuts" Directory="MenuDir" Guid="B0D5C6E5-5F1D-4E0E-8E0B-6E5B0B1C9A11">
+      <Shortcut Id="S1" Name="Frutiger Aero" Target="[INSTALLFOLDER]FrutigerAero.exe" WorkingDirectory="INSTALLFOLDER" Description="Themes, glass, icons and sounds"/>
+      <Shortcut Id="S2" Name="Aero Start" Target="[INSTALLFOLDER]AeroStart.exe" WorkingDirectory="INSTALLFOLDER" Description="Two-column glass Start menu"/>
+      <Shortcut Id="S3" Name="Restore Windows look" Target="[INSTALLFOLDER]Restore Windows look.cmd" WorkingDirectory="INSTALLFOLDER" Description="Emergency restore. Works without the app." Icon="RestoreIcon"/>
+      <RemoveFolder Id="RmMenu" On="uninstall"/><RegistryValue Root="HKCU" Key="Software\FrutigerAero" Name="Shortcuts" Type="integer" Value="1" KeyPath="yes"/>
+    </Component>
+    <Icon Id="RestoreIcon" SourceFile="$(Stage)\Assets\Icons\restore.ico"/>
+
+    <CustomAction Id="StopAgent" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet stop-agent" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="UndoTheme" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet uninstall-cleanup" Execute="rollback" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="ApplyTheme" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet installer-apply [AEROPROFILE]" Execute="deferred" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="RestoreLook" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet uninstall-cleanup" Execute="deferred" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="OpenApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot;" Execute="immediate" Return="asyncNoWait"/>
+    <InstallExecuteSequence>
+      <Custom Action="StopAgent" Before="InstallValidate" Condition="Installed OR WIX_UPGRADE_DETECTED"/>
+      <Custom Action="RestoreLook" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE"/>
+      <Custom Action="UndoTheme" After="InstallFiles" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED"/>
+      <!-- Must run before the product is registered: a per-user install without administrator rights cannot roll its
+           registration back, so a failure or Cancel after that point would leave an entry that blocks later installs. -->
+      <Custom Action="ApplyTheme" Before="RegisterUser" Condition="NOT (REMOVE=&quot;ALL&quot;)"/>
+    </InstallExecuteSequence>
+    <UI><ProgressText Action="RestoreLook" Message="Bringing back your original Windows appearance"/><ProgressText Action="ApplyTheme" Message="Backing up your settings and applying the theme"/></UI>
+
+    <WixVariable Id="WixUIBannerBmp" Value="art\banner.bmp"/><WixVariable Id="WixUIDialogBmp" Value="art\dialog.bmp"/>
+    <UIRef Id="AeroUI"/>
+  </Package>
+
+  <Fragment><ComponentGroup Id="Product" Directory="INSTALLFOLDER"><Files Include="$(Stage)\**"/></ComponentGroup></Fragment>
+
+  <Fragment>
+    <UI Id="AeroUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="8"/><TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="13"/><TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="10"/><Property Id="DefaultUIFont" Value="WixUI_Font_Normal"/>
+      <DialogRef Id="ErrorDlg"/><DialogRef Id="FatalError"/><DialogRef Id="FilesInUse"/><DialogRef Id="MsiRMFilesInUse"/><DialogRef Id="PrepareDlg"/><DialogRef Id="ProgressDlg"/><DialogRef Id="ResumeDlg"/><DialogRef Id="UserExit"/>
+      <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Frutiger Aero settings"/><Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
+      <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="To go back at any time, choose Restore in the settings app, or uninstall from Settings &gt; Apps."/>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenApp" Order="1" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed"/>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999"/>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="ProfileDlg" Condition="NOT Installed"/>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed AND PATCH"/>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="ProfileDlg" Order="1" Condition="NOT Installed"/>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH"/>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg"/>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg"/><Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg"/><Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg"/>
+      <Dialog Id="ProfileDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner"/><Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0"/><Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0"/>
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Title}Choose a look"/><Control Id="Desc" Type="Text" X="25" Y="23" Width="250" Height="15" Transparent="yes" NoPrefix="yes" Text="You can change it at any time in the settings app."/>
+        <Control Id="Pick" Type="RadioButtonGroup" X="20" Y="54" Width="330" Height="128" Property="AEROPROFILE" Text="Look"><RadioButtonGroup Property="AEROPROFILE">
+          <RadioButton Value="Frutiger Aero" X="0" Y="0" Width="330" Height="17" Text="&amp;Frutiger Aero - blue-green, glossy, nature-inspired (recommended)"/><RadioButton Value="Classic Aero" X="0" Y="24" Width="330" Height="17" Text="&amp;Classic Aero - closest to Windows 7 Ultimate"/><RadioButton Value="Vista Glass" X="0" Y="48" Width="330" Height="17" Text="&amp;Vista Glass - deep teal glass and bright highlights"/><RadioButton Value="Modern Aero" X="0" Y="72" Width="330" Height="17" Text="&amp;Modern Aero - soft glass, Windows 11 layout untouched"/><RadioButton Value="None" X="0" Y="96" Width="330" Height="17" Text="&amp;Install only - do not change anything yet"/></RadioButtonGroup></Control>
+        <Control Id="Note" Type="Text" X="20" Y="190" Width="330" Height="36" NoPrefix="yes" Text="Your current colours, wallpaper, icons, pointers, sounds and Explorer options are backed up first. Uninstalling puts them back."/>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)"><Publish Event="NewDialog" Value="WelcomeDlg"/></Control><Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)"><Publish Event="NewDialog" Value="VerifyReadyDlg"/></Control><Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)"><Publish Event="SpawnDialog" Value="CancelDlg"/></Control>
+      </Dialog>
+      <InstallUISequence><Show Dialog="override WelcomeDlg" Before="ProgressDlg" Condition="NOT Installed OR PATCH"/></InstallUISequence>
+    </UI>
+    <UIRef Id="WixUI_Common"/>
+  </Fragment>
+</Wix>
