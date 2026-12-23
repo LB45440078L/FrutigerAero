@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroSearch</AssemblyName><RootNamespace>AeroSearch</RootNamespace><ApplicationIcon>..\..\assets\Icons\search.ico</ApplicationIcon><Description>Aero Search</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/></ItemGroup>
+</Project>
