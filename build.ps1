@@ -35,12 +35,16 @@ if ($Assets) {
     foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
 }
 Write-Host 'Compile'
-foreach ($p in 'App', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Agent', 'Ctl', 'Screensaver') { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
+$projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Agent', 'Ctl', 'Screensaver'
+foreach ($p in $projects) { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
+# AeroSkin.dll is the only native part. It needs the C++ build tools of Visual Studio 2022, which -GetTools does not download.
+$native = "$root\build\native"; New-Item -ItemType Directory -Force $native | Out-Null; Invoke-Tool 'AeroSkin (C++)' "$root\src\Skin\build.cmd" @($native)
 if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet @('test', "$root\tests", '-c', 'Release', '-v', 'q') }
 
 Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null
-foreach ($p in 'App', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Agent', 'Ctl', 'Screensaver') { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
+foreach ($p in $projects) { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
+Copy-Item "$native\AeroSkin.dll" $stage
 Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Remove-Item "$stage\Assets\Icons\some_logos_frutigerstyle.*"; Copy-Item "$root\recovery\*" $stage # the source sheet is not needed on the PC
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
 try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }

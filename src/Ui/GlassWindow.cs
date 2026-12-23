@@ -29,6 +29,8 @@ namespace FrutigerAero.Ui
             r["NavSel"] = d ? V(W(a.Mix(k, .3), .9), 0, W(a.Mix(k, .55), .9), 1) : V(W(a.Mix(w, .9), .95), 0, W(a.Mix(w, .66), .95), 1); r["NavLine"] = B(d ? a.Mix(w, .2) : a.Mix(w, .32)); r["ScrollTrack"] = B(d ? new Tint(18, 30, 38) : new Tint(228, 238, 243), .8); r["ScrollThumb"] = d ? V(C("#567485"), 0, C("#3B5667"), 1) : V(C("#FFFFFF"), 0, C("#C3D9E4"), 1);
             // Over live glass this is a light wash; without glass the same brush sits on a solid colour and still looks intended.
             double g = s.GlassIntensity / 100.0; r["Wash"] = d ? V(W(a.Mix(k, .55), .55), 0, W(a.Mix(k, .8), .62), 1) : V(W(a.Mix(w, .58), .30 + .3 * g), 0, W(a.Mix(w, .72), .42), .4, W(a.Mix(w, .5), .34 + .2 * g), 1); r["Solid"] = B(d ? new Tint(27, 42, 53) : a.Mix(w, .74));
+            r["LinkText"] = B(d ? new Tint(122, 196, 255) : new Tint(0, 92, 184)); r["LinkHot"] = B(d ? new Tint(176, 222, 255) : new Tint(18, 118, 214)); r["HeadText"] = B(d ? new Tint(160, 214, 255) : new Tint(0, 51, 153)); r["CheckMark"] = B(d ? new Tint(150, 220, 255) : new Tint(46, 70, 150));
+            r["TaskPane"] = d ? V(C("#1E3242"), 0, C("#17262F"), 1) : V(C("#F4F9FE"), 0, C("#E3EEF9"), .5, C("#D6E6F5"), 1); r["TaskLine"] = B(d ? new Tint(58, 88, 108) : new Tint(176, 202, 226)); r["Page"] = B(d ? new Tint(20, 32, 41) : w);
             r["Warn"] = B(d ? new Tint(255, 204, 110) : new Tint(150, 88, 0)); r["Bad"] = B(d ? new Tint(255, 150, 140) : new Tint(176, 32, 20)); r["Good"] = B(d ? new Tint(150, 226, 130) : new Tint(34, 118, 30));
         }
     }
@@ -37,6 +39,9 @@ namespace FrutigerAero.Ui
     public class GlassWindow : Window
     {
         protected Settings Look = new Settings(); public bool ForceSolid;
+        /// <summary>Glass only this far down, for windows that contain controls drawn by Windows itself: those need a solid ground. 0 means everywhere.</summary>
+        public double GlassTop;
+        protected void RefreshGlass() => ApplyGlass();
         public GlassWindow() { FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = 13; UseLayoutRounding = true; SetResourceReference(ForegroundProperty, "Text"); TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal); SourceInitialized += (s, e) => ApplyGlass(); }
         public void SetLook(Settings s) { Look = s; Tokens.Apply(Application.Current.Resources, s); ApplyGlass(); }
         void ApplyGlass()
@@ -44,7 +49,7 @@ namespace FrutigerAero.Ui
             bool glass = !ForceSolid && Look.Transparency && Compatibility.GlassSupported && !Native.IsHighContrast() && Native.GetSystemMetrics(0x1000) == 0; Background = glass ? Brushes.Transparent : (Brush)Application.Current.Resources["Solid"];
             var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return; HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = glass ? Colors.Transparent : ((SolidColorBrush)Application.Current.Resources["Solid"]).Color;
             Native.SetDwm(h, Native.DWMWA_USE_IMMERSIVE_DARK_MODE, Look.DarkApps ? 1 : 0); Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 2); Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, Tint.Parse(Look.AccentHex).Mix(Tint.White, .55).ColorRef);
-            int m = glass ? -1 : 0; var mg = new Native.MARGINS { L = m, R = m, T = m, B = m }; Native.DwmExtendFrameIntoClientArea(h, ref mg); Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, glass ? Native.BackdropAcrylic : Native.BackdropNone);
+            int m = glass ? -1 : 0; var mg = GlassTop > 0 && glass ? new Native.MARGINS { T = (int)Math.Ceiling(GlassTop * VisualTreeHelper.GetDpi(this).DpiScaleY) } : new Native.MARGINS { L = m, R = m, T = m, B = m }; Native.DwmExtendFrameIntoClientArea(h, ref mg); Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, glass ? Native.BackdropAcrylic : Native.BackdropNone);
         }
     }
 

@@ -278,7 +278,7 @@ namespace FrutigerAero
         /// <summary>Clears the crash guard and applies the saved settings again.</summary>
         public EngineResult Repair(Action<string> progress = null)
         {
-            var st = State; st.AgentDisabledOnBuild = ""; Json.Save(_p.StateFile, st); File.Delete(_p.AgentMarker);
+            var st = State; st.AgentDisabledOnBuild = ""; Json.Save(_p.StateFile, st); File.Delete(_p.AgentMarker); File.Delete(Path.Combine(_p.Data, "unstyled.json"));
             return Apply(LoadSettings(), progress);
         }
 
@@ -286,7 +286,8 @@ namespace FrutigerAero
         public void Purge()
         {
             if (LoadBaseline() != null) return;
-            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args"), Path.Combine(_p.Data, "taskbar.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
+            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "unstyled.json"), Path.Combine(_p.Data, "control.args"), Path.Combine(_p.Data, "explorer.window"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args"), Path.Combine(_p.Data, "taskbar.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
+            if (Directory.Exists(_p.Data)) foreach (var f in Directory.GetFiles(_p.Data, "*.args")) File.Delete(f); // starts that were handed over but never read
             // Notes are something the user wrote: the file stays when there are any.
             var gadgets = Gadgets.GadgetLayout.FileOf(_p); if (!Gadgets.GadgetLayout.Load(_p).HasNotes) foreach (var x in new[] { gadgets, gadgets + ".bak", gadgets + ".tmp" }) File.Delete(x);
             if (Directory.Exists(_p.BackupDir)) Directory.Delete(_p.BackupDir, true);

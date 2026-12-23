@@ -22,6 +22,7 @@ namespace FrutigerAero
         public const string RunValue = "FrutigerAeroAgent";
         public const string ShellClsid = @"Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\";
         public const string ClassicMenu = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32";
+        public const string OpenVerb = "FrutigerAero.Open";
         public const string SchemeName = "FrutigerAero";
 
         public static readonly Dictionary<string, string> CursorFiles = new Dictionary<string, string>
@@ -48,6 +49,9 @@ namespace FrutigerAero
             ["txtfile"] = "file_text.ico", ["inifile"] = "file_config.ico", ["inffile"] = "file_config.ico", ["batfile"] = "file_script.ico",
             ["cmdfile"] = "file_script.ico", ["dllfile"] = "file_library.ico", ["sysfile"] = "file_library.ico", ["regfile"] = "file_config.ico",
             ["CompressedFolder"] = "file_archive.ico", ["ArchiveFolder"] = "file_archive.ico",
+            ["jpegfile"] = "file_image.ico", ["pjpegfile"] = "file_image.ico", ["pngfile"] = "file_image.ico", ["giffile"] = "file_image.ico", ["TIFImage.Document"] = "file_image.ico", ["PhotoViewer.FileAssoc.Tiff"] = "file_image.ico",
+            ["dbfile"] = "file_config.ico", ["pnffile"] = "file_config.ico", ["CSSfile"] = "file_config.ico", ["xmlfile"] = "file_config.ico", ["comfile"] = "application.ico", ["Windows.VhdFile"] = "drive.ico", ["Windows.IsoFile"] = "drive_disc.ico",
+            ["LibraryFolder"] = "documents.ico", ["SearchFolder"] = "search.ico", ["accountpicturefile"] = "user.ico", ["Unknown"] = "file.ico",
         };
 
         public const string Computer = "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", UserFiles = "{59031A47-3F72-44A7-89C5-5595FE6B30EE}",
@@ -157,6 +161,18 @@ namespace FrutigerAero
             if (s.OpenToThisPC != Choice.Keep) Add("Explorer", Advanced, "LaunchTo", D(s.OpenToThisPC == Choice.On ? 1u : 2u));
 
             if (s.AeroShake != Choice.Keep) Add("Explorer", Advanced, "DisallowShaking", D(s.AeroShake == Choice.On ? 0u : 1u));
+            if (s.AeroExplorer)
+            {
+                // The same per-user entries other file managers use: a verb of our own becomes the default one for folders. "Open" of Windows stays in place.
+                var exe = "\"" + System.IO.Path.Combine(p.Install, "AeroExplorer.exe") + "\"";
+                void Folders(string cls, string arg)
+                {
+                    var shell = @"Software\Classes\" + cls + @"\shell"; Add("Explorer", shell, "", RegValue.Sz(OpenVerb)); Add("Explorer", shell + "\\" + OpenVerb, "", RegValue.Sz("Open in Aero Explorer"));
+                    Add("Explorer", shell + "\\" + OpenVerb, "Icon", RegValue.Sz(System.IO.Path.Combine(p.Icons, "folder.ico"))); Add("Explorer", shell + "\\" + OpenVerb + @"\command", "", RegValue.Sz(exe + " \"" + arg + "\""));
+                }
+                Folders("Directory", "%V."); Folders("Drive", "%V."); foreach (var id in new[] { Computer, UserFiles, Network, Recycle }) Folders(@"CLSID\" + id, "::" + id);
+                const string winE = @"Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command"; Add("Explorer", winE, "", RegValue.Sz(exe)); Add("Explorer", winE, "DelegateExecute", RegValue.Sz(""));
+            }
             if (s.SearchInExplorer)
             {
                 var exe = System.IO.Path.Combine(p.Install, "AeroSearch.exe");

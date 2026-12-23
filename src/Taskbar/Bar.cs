@@ -171,7 +171,7 @@ namespace AeroTaskbar
         {
             var w = Windows(b); if (w.Count == 0) { _preview.Close(true); Launch(b.Group); return; } if (w.Count > 1) { _preview.Toggle(b); return; } _preview.Close(true); if (w[0].Handle == _active && !Desk.IsIconic(w[0].Handle)) Desk.Minimize(w[0].Handle); else Desk.Activate(w[0].Handle);
         }
-        void Launch(Group g) { if (g.App != null) ShellImage.Open("explorer.exe", g.App.Id == "Microsoft.Windows.Explorer" ? "" : "\"shell:AppsFolder\\" + g.App.Id + "\""); else { var x = g.Windows.FirstOrDefault()?.Exe; if (x != null) ShellImage.Open(x); } }
+        void Launch(Group g) { if (g.App != null && g.App.Id == "Microsoft.Windows.Explorer") ShellImage.Folder(); else if (g.App != null) ShellImage.Open("explorer.exe", "\"shell:AppsFolder\\" + g.App.Id + "\""); else { var x = g.Windows.FirstOrDefault()?.Exe; if (x != null) ShellImage.Open(x); } }
 
         // --- menus -----------------------------------------------------------------------------------------------------
         ContextMenu _menu; ContextMenu Menu(FrameworkElement at) { _preview.Close(true); _menu = new ContextMenu { PlacementTarget = at, Placement = PlacementMode.Top, StaysOpen = false }; _menu.Opened += (s, e) => { if (PresentationSource.FromVisual((ContextMenu)s) is HwndSource h) { SetForegroundWindow(h.Handle); ((ContextMenu)s).Focus(); } }; return _menu; }

@@ -31,6 +31,14 @@ namespace FrutigerAero.Ui
         {
             var d = Dispatcher.CurrentDispatcher; Queue.Add(() => { var i = Get(parsingName, size, thumbnail); if (i != null) d.BeginInvoke(DispatcherPriority.Background, new Action(() => done(i))); });
         }
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHDefExtractIconW(string f, int i, uint fl, out IntPtr large, IntPtr small, uint size);
+        static readonly Dictionary<string, ImageSource> Stock = new Dictionary<string, ImageSource>();
+        /// <summary>One of the older icons that Windows still ships, read from where it is.</summary>
+        public static ImageSource FromWindows(string library, int id, int size)
+        {
+            var key = library + id + "/" + size; if (Stock.TryGetValue(key, out var s)) return s; var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); var f = Path.Combine(win, "SystemResources", library + ".mun"); if (!File.Exists(f)) f = Path.Combine(win, "System32", library);
+            if (SHDefExtractIconW(f, -id, 0, out var h, IntPtr.Zero, (uint)size) == 0 && h != IntPtr.Zero) try { s = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(h, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); } finally { DestroyIcon(h); } return Stock[key] = s;
+        }
         /// <summary>Where the glossy program icons are, or null while they are switched off.</summary>
         public static ProductPaths Glossy;
         static readonly Dictionary<string, ImageSource> GlossyCache = new Dictionary<string, ImageSource>();
@@ -97,6 +105,11 @@ namespace FrutigerAero.Ui
             try { Process.Start(new ProcessStartInfo(target, args) { UseShellExecute = true, Verb = verb ?? "" })?.Dispose(); return true; }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { MessageBox.Show("This could not be opened: " + e.Message, "Frutiger Aero", MessageBoxButton.OK, MessageBoxImage.Information); return false; }
         }
-        public static void Reveal(string path) => Open("explorer.exe", "/select,\"" + path + "\"");
+        /// <summary>Aero Explorer, while the user has it switched on; otherwise null and the File Explorer of Windows is used.</summary>
+        public static string Explorer;
+        public static void Use(ProductPaths p, Settings s) { Glossy = s.AppIcons ? p : null; var x = Path.Combine(p.Install, "AeroExplorer.exe"); Explorer = s.AeroExplorer && File.Exists(x) ? x : null; }
+        /// <summary>Opens a folder, a place such as "shell:Personal", or a new window when there is no place.</summary>
+        public static void Folder(string place = "") { Native.PassFocusOn(); Open(Explorer ?? "explorer.exe", place.Length == 0 ? "" : "\"" + place + "\""); }
+        public static void Reveal(string path) { Native.PassFocusOn(); Open(Explorer ?? "explorer.exe", "/select,\"" + path + "\""); }
     }
 }

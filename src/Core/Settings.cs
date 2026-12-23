@@ -62,6 +62,8 @@ namespace FrutigerAero
         [DataMember] public string TaskViewButton = Choice.Keep;
         [DataMember] public bool AeroStart = true;
         // Explorer
+        /// <summary>Folders open in Aero Explorer instead of the File Explorer of Windows.</summary>
+        [DataMember] public bool AeroExplorer = true;
         [DataMember] public bool DriveIcons = true;
         [DataMember] public bool FileTypeIcons = true;
         [DataMember] public bool ClassicContextMenu = false;
@@ -80,6 +82,14 @@ namespace FrutigerAero
         [DataMember] public bool Gadgets = false;
         [DataMember] public bool Sidebar = false;
         [DataMember] public bool AeroFlip = true;
+        // Other programs
+        /// <summary>Loads the Aero controls and icons into File Explorer and classic programs. Off until the user asks for it, because it runs inside those programs.</summary>
+        [DataMember] public bool StylePrograms = false;
+        /// <summary>Classic programs the user added to the built-in list.</summary>
+        [DataMember] public List<string> StyledApps = new List<string>();
+        /// <summary>Glass window frames drawn around apps that bring their own flat title bar, such as Discord.</summary>
+        [DataMember] public bool AppFrames = false;
+        [DataMember] public List<string> FramedApps = new List<string> { "Discord", "Slack", "Teams", "ms-teams", "Spotify", "WhatsApp", "Signal", "Telegram", "Obsidian", "Notion", "Code", "GitHubDesktop", "Claude", "ChatGPT", "steamwebhelper" };
         // System
         [DataMember] public bool Sounds = true;
         [DataMember] public string Animations = Choice.AnimFull;
@@ -117,13 +127,15 @@ namespace FrutigerAero
             OpenToThisPC = OneOf(OpenToThisPC, Choice.Keep, Choice.On, Choice.Off);
             AeroShake = OneOf(AeroShake, Choice.Keep, Choice.On, Choice.Off);
             if (ExcludedApps == null) ExcludedApps = new List<string>();
+            if (StyledApps == null) StyledApps = new List<string>();
+            if (FramedApps == null) FramedApps = new Settings().FramedApps;
             if (SearchFolders == null) SearchFolders = new List<string>();
             if (SearchSkip == null) SearchSkip = new Settings().SearchSkip;
             return this;
         }
         static string OneOf(string v, params string[] allowed) => allowed.Contains(v) ? v : allowed[0];
 
-        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroTaskbar || AppIcons || AeroStart || AeroSearch || Gadgets || AeroFlip;
+        public bool NeedsAgent => FrameStyle != Choice.FrameOff || BorderGlow || Corners != Choice.CornerDefault || TaskbarSheen || AeroTaskbar || AppIcons || AeroStart || AeroSearch || Gadgets || AeroFlip || StylePrograms || AppFrames;
     }
 
     public static class Profiles
@@ -160,7 +172,7 @@ namespace FrutigerAero
                     break;
                 case Modern:
                     s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
-                    s.TaskbarTone = Choice.BarLight; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
+                    s.TaskbarTone = Choice.BarLight; s.AeroExplorer = false; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
                     break;
                 case Frutiger: break;
                 case Custom: break;

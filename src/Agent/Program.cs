@@ -67,7 +67,7 @@ namespace FrutigerAero.Agent
         }
 
         readonly ThemeEngine _engine; readonly Log _log; readonly Sink _sink; readonly EventWaitHandle _reload, _stop; readonly RegisteredWaitHandle _w1, _w2; readonly SynchronizationContext _ui;
-        FrameStyler _frames; TaskbarSheen _sheen; readonly System.Windows.Forms.Timer _settle = new System.Windows.Forms.Timer { Interval = 1500 };
+        FrameStyler _frames; TaskbarSheen _sheen; ProgramStyler _styler; readonly System.Windows.Forms.Timer _settle = new System.Windows.Forms.Timer { Interval = 1500 };
 
         public Host(ThemeEngine engine, Log log)
         {
@@ -94,6 +94,7 @@ namespace FrutigerAero.Agent
             bool frames = !_contrast && (s.FrameStyle != Choice.FrameOff || s.BorderGlow || s.Corners != Choice.CornerDefault), sheen = !_contrast && s.TaskbarSheen;
             if (frames) (_frames ?? (_frames = new FrameStyler())).Configure(s, _battery); else { _frames?.Dispose(); _frames = null; }
             if (sheen) (_sheen ?? (_sheen = new TaskbarSheen())).Configure(s); else { _sheen?.Dispose(); _sheen = null; }
+            if (s.StylePrograms && !_contrast) (_styler ?? (_styler = new ProgramStyler(_engine.Paths, _log))).Configure(s); else { _styler?.Dispose(); _styler = null; }
             for (int i = 0; i < Keys.Length; i++)
             {
                 var k = Keys[i]; Win.UnregisterHotKey(_sink.Handle, i + 1);
@@ -102,6 +103,7 @@ namespace FrutigerAero.Agent
             if (!_winKey.Enable(s.WindowsKey && s.AeroStart && !_contrast)) _log.Warn("The Windows key could not be reserved, so it opens the Windows Start menu.");
             _shortcuts.Enable(s.AppIcons);
             if (s.AeroTaskbar && !_contrast) { if (!Companion.IsRunning(Companion.Taskbar)) Open(Companion.Taskbar); } else Companion.Close(Companion.Taskbar, 0);
+            if (s.AppFrames && !_contrast) { if (!Companion.IsRunning(Companion.Frames)) Open(Companion.Frames); } else Companion.Close(Companion.Frames, 0);
             if (s.Gadgets) { if (!Companion.IsRunning(Companion.Gadgets)) Open(Companion.Gadgets); } else Companion.Close(Companion.Gadgets, 0);
             _log.Info($"Configured: profile={s.Profile} frames={(frames ? s.FrameStyle : "off")} windows={_frames?.Count ?? 0} taskbars={_sheen?.Count ?? 0} battery={_battery} contrast={_contrast}");
             Win.TrimMemory();
@@ -120,7 +122,7 @@ namespace FrutigerAero.Agent
             if (disposing)
             {
                 SystemEvents.DisplaySettingsChanged -= Later; SystemEvents.PowerModeChanged -= Power; SystemEvents.UserPreferenceChanged -= Prefs;
-                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
+                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
             }
             base.Dispose(disposing);
         }

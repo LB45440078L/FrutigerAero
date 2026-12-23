@@ -12,7 +12,8 @@ namespace AssetForge
         public static readonly int[] Sizes = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
         public static Dictionary<string, Action<D>> All = new Dictionary<string, Action<D>>
         {
-            ["app"] = d => AppOrb(d, 128, 126, 112), ["folder"] = d => Folder(d, null), ["folder_open"] = FolderOpen,
+            ["app"] = d => AppOrb(d, 128, 126, 112), ["folder"] = d => Folder(d, null), ["folder_open"] = d => Folder(d, null), ["folder_network"] = d => Folder(d, x => Globe(x, 164, 158, 58)),
+            ["user"] = d => Person(d, 128, 138, 1.5), ["cloud"] = Cloud, ["pin"] = Pin,
             ["documents"] = d => Folder(d, x => Sheet(x, 128, 96, 78, 98)), ["downloads"] = d => Folder(d, DownArrow), ["music"] = d => Folder(d, x => Note(x, 150, 134, 1.02)),
             ["pictures"] = d => Folder(d, x => Photo(x, 106, 108, 106, 78)), ["videos"] = d => Folder(d, x => Film(x, 108, 104, 100, 84)), ["desktop"] = d => Folder(d, x => Monitor(x, 100, 98, 116, 78, true)),
             ["user_folder"] = d => Folder(d, x => Person(x, 158, 140, .86)),
@@ -54,7 +55,15 @@ namespace AssetForge
             d.Line(new Pen(L(90, "#0A4C82", 0, "#07375F", 1), 5), El(128, 126, 111, 111)); d.Line(new Pen(L(90, "#FFFFFF@.9", 0, "#BFF6FF@.25", .6, "#E8FFFF@.85", 1), 4), El(128, 126, 106, 106));
             d.Pop(); d.Pop();
         }
+        /// <summary>The glass folder of the program icon sheet, so that every folder in the theme is the same one.</summary>
+        public static ImageSource GlassFolder;
+        public static void LoadFolder(string ico) { if (!System.IO.File.Exists(ico)) return; using (var f = System.IO.File.OpenRead(ico)) foreach (var x in new System.Windows.Media.Imaging.IconBitmapDecoder(f, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames) if (GlassFolder == null || x.PixelWidth > ((System.Windows.Media.Imaging.BitmapSource)GlassFolder).PixelWidth) GlassFolder = x; }
         static void Folder(D d, Action<D> emblem)
+        {
+            if (GlassFolder == null) DrawnFolder(d); else d.DrawImage(GlassFolder, new Rect(0, 0, 256, 256));
+            if (emblem == null) return; d.PushTransform(new ScaleTransform(.92, .92, 236, 226)); emblem(d); d.Pop();
+        }
+        static void DrawnFolder(D d)
         {
             d.Shadow(128, 224, 116, 17, .5);
             d.Fill(L(90, "#F6C95B", 0, "#D58F1D", 1), G("M22,58 Q22,44 36,44 L92,44 Q101,44 106,52 L114,64 L212,64 Q226,64 226,78 L226,200 L22,200 Z"));
@@ -64,14 +73,16 @@ namespace AssetForge
             d.Fill(L(90, "#FFEFA6", 0, "#FFD35A", .42, "#F5B22C", .68, "#FFCF58", 1), f);
             d.Fill(L(90, "#FFFFFF@.85", 0, "#FFFFFF@.12", 1), And(f, G("M0,96 L256,96 L256,138 C176,164 80,140 0,170 Z")));
             d.Line(new Pen(L(90, "#FFFDEB", 0, "#FFE28A", 1), 3), G("M13,112 Q12,101 23,101 L233,101 Q244,101 243,112 L235,205 Q233,217 222,217 L34,217 Q23,217 21,205 Z")); d.Line(Pn("#A9670A", 2.5, .8), f);
-            emblem?.Invoke(d);
         }
-        static void FolderOpen(D d)
+        static void Cloud(D d)
         {
-            d.Shadow(128, 224, 118, 17, .5); d.Fill(L(90, "#F6C95B", 0, "#D58F1D", 1), G("M22,58 Q22,44 36,44 L92,44 Q101,44 106,52 L114,64 L212,64 Q226,64 226,78 L226,206 L22,206 Z"));
-            d.Fill(L(90, "#FFFFFF", 0, "#CFE6F2", 1), G("M42,76 L206,76 L206,180 L42,180 Z")); d.Fill(S("#7FB9D6"), G("M60,94 h96 v5 h-96 Z M60,108 h124 v5 h-124 Z"));
-            var f = G("M4,142 Q2,128 16,128 L240,128 Q254,128 252,142 L236,208 Q232,220 220,220 L36,220 Q24,220 20,208 Z"); d.Fill(L(90, "#FFEFA6", 0, "#FFD35A", .42, "#F5B22C", .7, "#FFCF58", 1), f);
-            d.Fill(L(90, "#FFFFFF@.85", 0, "#FFFFFF@.1", 1), And(f, G("M0,126 L256,126 L256,156 C176,176 80,158 0,182 Z"))); d.Line(Pn("#FFFDEB", 3, .9), G("M7,142 Q6,131 16,131 L240,131 Q250,131 249,142")); d.Line(Pn("#A9670A", 2.5, .8), f);
+            d.Shadow(128, 214, 100, 14); var c = G("M66,196 C28,196 12,172 14,148 C16,124 34,110 54,110 C58,72 88,50 122,52 C152,54 172,72 180,96 C214,92 242,112 242,146 C242,176 220,196 190,196 Z");
+            d.Fill(L(90, "#EAF9FF", 0, "#8FD6F5", .5, "#3FA9DE", .5, "#8ADCF7", 1), c); d.Fill(L(90, "#FFFFFF@.9", 0, "#FFFFFF@.15", 1), And(c, G("M0,40 L256,40 L256,122 C180,150 90,104 0,142 Z"))); d.Line(Pn("#1B6E9E", 5), c);
+        }
+        static void Pin(D d)
+        {
+            d.PushTransform(new RotateTransform(38, 128, 128)); d.Fill(L(0, "#F4F8FA", 0, "#8FA3AF", 1), G("M117,160 L139,160 L131,246 L125,246 Z")); var h = G("M70,10 L186,10 L176,36 L170,94 L212,134 L212,164 L44,164 L44,134 L86,94 L80,36 Z");
+            d.Fill(L(0, "#BDEBFF", 0, "#3FA9E0", .45, "#1A78B4", .55, "#5FC4EE", 1), h); d.Line(Pn("#0F4F7C", 5), h); d.Pop();
         }
         static void Sheet(D d, double x, double y, double w, double h)
         {

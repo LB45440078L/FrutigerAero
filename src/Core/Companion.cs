@@ -8,8 +8,8 @@ namespace FrutigerAero
     /// <summary>Names and control of the small programs that accompany the theme.</summary>
     public static class Companion
     {
-        public const string Start = "Start", Search = "Search", Gadgets = "Gadgets", Flip = "Flip", Taskbar = "Taskbar";
-        public static readonly string[] All = { Start, Search, Gadgets, Flip, Taskbar };
+        public const string Start = "Start", Search = "Search", Gadgets = "Gadgets", Flip = "Flip", Taskbar = "Taskbar", Explorer = "Explorer", Frames = "Frames";
+        public static readonly string[] All = { Start, Search, Gadgets, Flip, Taskbar, Explorer, Frames };
         public static string Mutex(string id) => @"Local\FrutigerAero." + id;
         public static string Toggle(string id) => @"Local\FrutigerAero." + id + ".Toggle";
         public static string Exit(string id) => @"Local\FrutigerAero." + id + ".Exit";

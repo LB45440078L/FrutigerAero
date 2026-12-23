@@ -13,7 +13,7 @@ namespace FrutigerAero.Agent
         sealed class Styled { public bool NativeCaption, OwnGlass; public int OriginalBackdrop; public bool? Active; }
 
         // Security prompts keep their authentic look. Shell surfaces draw their own frames.
-        static readonly HashSet<string> NeverTouch = new HashSet<string> { "consent", "credentialuibroker", "logonui", "lockapp", "sechealthui", "securityhealthsystray", "smartscreen", "startmenuexperiencehost", "searchhost", "shellexperiencehost", "textinputhost", "aerostart", "aerotaskbar" };
+        static readonly HashSet<string> NeverTouch = new HashSet<string> { "consent", "credentialuibroker", "logonui", "lockapp", "sechealthui", "securityhealthsystray", "smartscreen", "startmenuexperiencehost", "searchhost", "shellexperiencehost", "textinputhost", "aerostart", "aerotaskbar", "aeroframes" };
         static readonly HashSet<string> SkipClasses = new HashSet<string> { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow", "ForegroundStaging" };
 
         readonly Dictionary<IntPtr, Styled> _windows = new Dictionary<IntPtr, Styled>();

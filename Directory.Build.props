@@ -3,7 +3,7 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Frutiger Aero</Product>
     <Company>Frutiger Aero Project</Company>
     <Copyright>Original artwork and code. Not affiliated with Microsoft.</Copyright>

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroFrames</AssemblyName><RootNamespace>AeroFrames</RootNamespace><ApplicationIcon>..\..\assets\Icons\app.ico</ApplicationIcon><Description>Aero Frames</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Drawing"/></ItemGroup>
+</Project>
