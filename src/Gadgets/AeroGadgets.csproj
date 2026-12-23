@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>disable</ImplicitUsings><AssemblyName>AeroGadgets</AssemblyName><RootNamespace>AeroGadgets</RootNamespace><ApplicationIcon>..\..\assets\Icons\gadgets.ico</ApplicationIcon><Description>Aero Gadgets</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Net.Http"/></ItemGroup>
+</Project>

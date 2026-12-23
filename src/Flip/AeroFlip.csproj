@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroFlip</AssemblyName><RootNamespace>AeroFlip</RootNamespace><ApplicationIcon>..\..\assets\Icons\flip.ico</ApplicationIcon><Description>Aero Flip</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/></ItemGroup>
+</Project>

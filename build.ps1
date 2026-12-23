@@ -34,12 +34,12 @@ if ($Assets) {
     foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
 }
 Write-Host 'Compile'
-foreach ($p in 'App', 'AeroStart', 'Agent', 'Ctl', 'Screensaver') { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
+foreach ($p in 'App', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Agent', 'Ctl', 'Screensaver') { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
 if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet @('test', "$root\tests", '-c', 'Release', '-v', 'q') }
 
 Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null
-foreach ($p in 'App', 'AeroStart', 'Agent', 'Ctl', 'Screensaver') { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
+foreach ($p in 'App', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Agent', 'Ctl', 'Screensaver') { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
 Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
 try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }

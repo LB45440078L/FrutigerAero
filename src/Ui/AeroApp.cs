@@ -52,10 +52,13 @@ namespace FrutigerAero.Ui
                 quit.Reset(); c.Settings = c.Engine.LoadSettings();
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; LoadTheme(app); Tokens.Apply(app.Resources, c.Settings);
                 app.DispatcherUnhandledException += (s, x) => { c.Engine.Log.Error(title, x.Exception); x.Handled = true; app.Shutdown(1); };
-                var activate = create(c);
-                ThreadPool.RegisterWaitForSingleObject(toggle, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => activate(TakeArgs(handover)))), null, -1, false);
-                ThreadPool.RegisterWaitForSingleObject(quit, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => app.Shutdown())), null, -1, true);
-                using (Follow(c, app)) { activate(args); return app.Run(); }
+                app.Startup += (s, x) => // inside the message loop, so that errors are logged and background results find their way back
+                {
+                    var activate = create(c);
+                    ThreadPool.RegisterWaitForSingleObject(toggle, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => activate(TakeArgs(handover)))), null, -1, false);
+                    ThreadPool.RegisterWaitForSingleObject(quit, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => app.Shutdown())), null, -1, true); activate(args);
+                };
+                using (Follow(c, app)) return app.Run();
             }
         }
 

@@ -20,8 +20,22 @@ namespace AssetForge
             ["drive"] = d => Drive(d, null), ["drive_system"] = d => Drive(d, x => AppOrb(x, 92, 92, 47)), ["drive_network"] = d => Drive(d, x => Globe(x, 92, 90, 48)), ["drive_usb"] = Usb, ["drive_disc"] = Disc,
             ["file"] = d => Page(d, null), ["file_text"] = d => Page(d, x => Lines(x, 78, 96, 100, 6)), ["file_config"] = d => Page(d, x => Gear(x, 128, 150, 44, "#8FA9BA", "#4C6A7E")), ["file_script"] = d => Page(d, ScriptBox),
             ["file_library"] = d => Page(d, x => { Gear(x, 112, 136, 34, "#8FD0EE", "#1F7FB4"); Gear(x, 156, 176, 25, "#A9E08A", "#3E9A3A"); }), ["file_archive"] = d => Page(d, Zip), ["file_image"] = d => Page(d, x => Photo(x, 76, 108, 104, 80)),
-            ["file_audio"] = d => Page(d, x => Note(x, 128, 144, 1)), ["file_video"] = d => Page(d, x => Film(x, 78, 106, 100, 84)), ["application"] = AppWindow, ["restore"] = Restore, ["wallpaper"] = d => { d.Shadow(128, 222, 110, 18); Photo(d, 26, 46, 204, 160); }, ["search"] = Magnifier,
+            ["file_audio"] = d => Page(d, x => Note(x, 128, 144, 1)), ["file_video"] = d => Page(d, x => Film(x, 78, 106, 100, 84)), ["application"] = AppWindow, ["restore"] = Restore, ["wallpaper"] = d => { d.Shadow(128, 222, 110, 18); Photo(d, 26, 46, 204, 160); }, ["search"] = Magnifier, ["gadgets"] = Gadgets, ["flip"] = Flip,
         };
+
+        /// <summary>Two small panes and a clock: the sidebar of the period.</summary>
+        static void Gadgets(D d)
+        {
+            d.Shadow(128, 226, 104, 16); Pane(d, 30, 30, 118, 86, "#CFF2FF", "#4FB6E3", "#1C7FB2"); Pane(d, 30, 128, 118, 86, "#E6F9C8", "#8CCB4E", "#4C8F22"); d.Line(Pn("#FFFFFF", 9, .95), G("M52,96 L78,72 L98,86 L126,56")); foreach (var y in new[] { 152, 172, 192 }) d.Line(Pn("#FFFFFF", 8, .9), G("M52," + y + " L" + (y == 192 ? 98 : 126) + "," + y));
+            d.Fill(L(90, "#FFFFFF", 0, "#B9CAD4", .5, "#7F95A2", .5, "#EEF4F7", 1), El(172, 138, 66, 66)); d.Line(Pn("#3A5464", 4), El(172, 138, 66, 66)); d.Fill(L(90, "#FFFFFF", 0, "#DDEAF1", 1), El(172, 138, 53, 53)); for (int i = 0; i < 12; i++) { d.PushTransform(new RotateTransform(i * 30, 172, 138)); d.Line(Pn("#3A5464", i % 3 == 0 ? 6 : 3), G("M172,91 L172,97")); d.Pop(); }
+            d.Line(Pn("#1B3242", 9), G("M172,138 L172,104")); d.Line(Pn("#1B3242", 7), G("M172,138 L198,152")); d.Fill(S("#E2562C"), El(172, 138, 7, 7)); d.Fill(L(90, "#FFFFFF@0.85", 0, "#FFFFFF@0.08", 1), And(El(172, 138, 51, 51), El(172, 98, 58, 38)));
+        }
+        static void Pane(D d, double x, double y, double w, double h, string a, string b, string c) { d.Fill(L(90, a, 0, b, .5, c, .5, b, 1), RR(x, y, w, h, 14)); d.Line(Pn(c, 5), RR(x, y, w, h, 14)); d.Line(Pn("#FFFFFF", 3, .7), RR(x + 5, y + 5, w - 10, h - 10, 10)); }
+        /// <summary>A stack of windows seen from the side.</summary>
+        static void Flip(D d)
+        {
+            d.Shadow(128, 222, 112, 16); for (int i = 0; i < 3; i++) { double x = 116 - i * 44, y = 26 + i * 24; var o = G(FormattableString.Invariant($"M{x},{y} L{x + 104},{y + 22} L{x + 104},{y + 128} L{x},{y + 150} Z")); d.Fill(L(90, "#E4F8FF@0.96", 0, "#8FD6F2@0.94", .3, "#3AA0D0@0.95", 1), o); d.Line(Pn("#17668F", 5), o); d.Fill(L(90, "#FFFFFF", 0, "#DCEEF6", 1), G(FormattableString.Invariant($"M{x + 9},{y + 34} L{x + 95},{y + 48} L{x + 95},{y + 118} L{x + 9},{y + 134} Z"))); d.Line(Pn("#FFFFFF", 3, .8), G(FormattableString.Invariant($"M{x + 7},{y + 10} L{x + 97},{y + 29}"))); }
+        }
 
         // --- shared parts ---------------------------------------------------------------------------------------
         /// <summary>The product mark: a glass drop of water and sky holding a leaf.</summary>

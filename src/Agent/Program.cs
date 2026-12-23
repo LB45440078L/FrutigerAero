@@ -60,9 +60,9 @@ namespace FrutigerAero.Agent
     {
         sealed class Sink : NativeWindow, IDisposable
         {
-            readonly Action _taskbarCreated, _hotkey, _ending; readonly int _tb = (int)Win.RegisterWindowMessageW("TaskbarCreated");
-            public Sink(Action taskbarCreated, Action hotkey, Action ending) { _taskbarCreated = taskbarCreated; _hotkey = hotkey; _ending = ending; CreateHandle(new CreateParams { Caption = "Frutiger Aero agent", Style = unchecked((int)0x80000000), ExStyle = 0x80 }); }
-            protected override void WndProc(ref Message m) { if (m.Msg == _tb) _taskbarCreated(); else if (m.Msg == 0x312) _hotkey(); else if (m.Msg == 0x16 && m.WParam != IntPtr.Zero) _ending(); base.WndProc(ref m); }
+            readonly Action _taskbarCreated, _ending; readonly Action<int> _hotkey; readonly int _tb = (int)Win.RegisterWindowMessageW("TaskbarCreated");
+            public Sink(Action taskbarCreated, Action<int> hotkey, Action ending) { _taskbarCreated = taskbarCreated; _hotkey = hotkey; _ending = ending; CreateHandle(new CreateParams { Caption = "Frutiger Aero agent", Style = unchecked((int)0x80000000), ExStyle = 0x80 }); }
+            protected override void WndProc(ref Message m) { if (m.Msg == _tb) _taskbarCreated(); else if (m.Msg == 0x312) _hotkey((int)m.WParam); else if (m.Msg == 0x16 && m.WParam != IntPtr.Zero) _ending(); base.WndProc(ref m); }
             public void Dispose() => DestroyHandle();
         }
 
@@ -72,7 +72,7 @@ namespace FrutigerAero.Agent
         public Host(ThemeEngine engine, Log log)
         {
             _engine = engine; _log = log; if (SynchronizationContext.Current == null) SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext()); _ui = SynchronizationContext.Current;
-            _sink = new Sink(() => _settle.Start(), OpenStart, () => CrashGuard.Leave(engine));
+            _sink = new Sink(() => _settle.Start(), id => Open(Keys[id - 1].Item1), () => CrashGuard.Leave(engine));
             _settle.Tick += (s, e) => { _settle.Stop(); Configure(); };
             _reload = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.ReloadEvent); _stop = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.StopEvent);
             _w1 = ThreadPool.RegisterWaitForSingleObject(_reload, (o, t) => _ui.Post(_ => Configure(), null), null, -1, false);
@@ -91,19 +91,30 @@ namespace FrutigerAero.Agent
             bool frames = !_contrast && (s.FrameStyle != Choice.FrameOff || s.BorderGlow || s.Corners != Choice.CornerDefault), sheen = !_contrast && s.TaskbarSheen;
             if (frames) (_frames ?? (_frames = new FrameStyler())).Configure(s, _battery); else { _frames?.Dispose(); _frames = null; }
             if (sheen) (_sheen ?? (_sheen = new TaskbarSheen())).Configure(s); else { _sheen?.Dispose(); _sheen = null; }
-            Win.UnregisterHotKey(_sink.Handle, 1);
-            if (s.AeroStart && !Win.RegisterHotKey(_sink.Handle, 1, 0x4000 | 2 | 1, 0x20)) _log.Warn("Ctrl+Alt+Space is used by another program, so Aero Start opens from its shortcut only."); // no-repeat, control, alt
+            for (int i = 0; i < Keys.Length; i++)
+            {
+                var k = Keys[i]; Win.UnregisterHotKey(_sink.Handle, i + 1);
+                if (k.Item2(s) && !Win.RegisterHotKey(_sink.Handle, i + 1, 0x4000 | k.Item3, k.Item4)) _log.Warn(k.Item5 + " is used by another program, so Aero " + k.Item1 + " opens from its shortcut only.");
+            }
+            if (s.Gadgets) { if (!Companion.IsRunning(Companion.Gadgets)) Open(Companion.Gadgets); } else Companion.Close(Companion.Gadgets, 0);
             _log.Info($"Configured: profile={s.Profile} frames={(frames ? s.FrameStyle : "off")} windows={_frames?.Count ?? 0} taskbars={_sheen?.Count ?? 0} battery={_battery} contrast={_contrast}");
             Win.TrimMemory();
         }
-        void OpenStart() { try { Process.Start(new ProcessStartInfo(_engine.Paths.StartExe) { UseShellExecute = true })?.Dispose(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { _log.Error("Aero Start", e); } }
+        /// <summary>Program, setting that turns it on, modifiers (1 Alt, 2 Ctrl, 8 Windows), key, and how the shortcut is called.</summary>
+        static readonly Tuple<string, Func<Settings, bool>, uint, uint, string>[] Keys =
+        {
+            Tuple.Create(Companion.Start, (Func<Settings, bool>)(s => s.AeroStart), 3u, 0x20u, "Ctrl+Alt+Space"),
+            Tuple.Create(Companion.Search, (Func<Settings, bool>)(s => s.AeroSearch), 3u, 0x46u, "Ctrl+Alt+F"),
+            Tuple.Create(Companion.Flip, (Func<Settings, bool>)(s => s.AeroFlip), 10u, 0x09u, "Ctrl+Windows+Tab"),
+        };
+        void Open(string id) { try { Companion.Open(_engine.Paths, id); } catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { _log.Error("Aero " + id, e); } }
 
         protected override void Dispose(bool disposing)
         {
             if (disposing)
             {
                 SystemEvents.DisplaySettingsChanged -= Later; SystemEvents.PowerModeChanged -= Power; SystemEvents.UserPreferenceChanged -= Prefs;
-                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); Win.UnregisterHotKey(_sink.Handle, 1); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
+                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
             }
             base.Dispose(disposing);
         }
