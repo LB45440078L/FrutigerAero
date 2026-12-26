@@ -93,6 +93,8 @@ namespace FrutigerAero
         [DataMember] public List<string> StyledApps = new List<string>();
         /// <summary>Glass window frames drawn around apps that bring their own flat title bar, such as Discord.</summary>
         [DataMember] public bool AppFrames = false;
+        /// <summary>Puts the Frutiger Aero theme in the folder of Vencord, for people who already use that modified Discord.</summary>
+        [DataMember] public bool VencordTheme = false;
         [DataMember] public List<string> FramedApps = new List<string> { "Discord", "Slack", "Teams", "ms-teams", "Spotify", "WhatsApp", "Signal", "Telegram", "Obsidian", "Notion", "Code", "GitHubDesktop", "Claude", "ChatGPT", "steamwebhelper" };
         // System
         [DataMember] public bool Sounds = true;

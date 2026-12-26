@@ -22,6 +22,21 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.5.0
+
+Run on 26 December 2026.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 232 tests, 9 of them new for the Vencord theme | 232 pass |
+| Vencord theme, names | Every class name and variable it uses exists in the style sheets of Discord of that day | Pass |
+| Vencord theme, look | Mock-up of a Discord window with those style sheets, light and dark, drawn by Edge | Pass, picture below. The real window was not photographed, because it shows private messages |
+| Vencord theme, contrast | Eight kinds of text on ten surfaces and on three panes over the darkest and lightest background | At least 4.5 to 1 |
+| Vencord theme, removal | By the settings and by the recovery script; an edited file | Removed; the edited file stays |
+| Frame around the real Discord | Position on one display, not moving | 7 pixels at the sides and below, 30 above |
+
+![Mock-up of Discord with the theme, light and dark](images/vencord.png)
+
 ## Version 1.4.0
 
 Run on 26 December 2026 from the build folder with separate data, in windows that stay behind all others, operated through the accessibility interface. The package was then installed over 1.3.0 on the real desktop: 17 to 20 seconds, settings kept, screen saver removed, and the pinned Microsoft Store button opened Aero Store and grouped its window. Frames around the real Discord were not checked, because Discord was not open.

@@ -7,6 +7,7 @@ Turns the Windows 11 desktop into a bright, glassy environment in the spirit of 
 - Your original settings are saved to disk before the first change. Uninstalling restores them.
 - Opens folders in Aero Explorer, and brings the common settings of Windows together in a Windows 7 style Control Panel.
 - Has its own Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal and Store in the style of Windows Vista. The Windows versions stay installed.
+- Includes an optional theme for people who already use Vencord, a modified Discord.
 - Finds files by name while you type (Aero Search), and brings back desktop gadgets, a sidebar and a 3D window switcher.
 - All wallpapers, icons, pointers and sounds are original work made for this project.
 

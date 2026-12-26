@@ -1,0 +1,295 @@
+/**
+ * @name Frutiger Aero
+ * @author Frutiger Aero Project
+ * @description Glass, gloss and aurora in the style of Windows Vista and Windows 7. Follows the light or dark look you chose in Discord.
+ * @version 1.0.0
+ */
+
+/*
+ * How this file works
+ * - Everything is drawn with CSS. No fonts, pictures or other files are loaded, from this PC or from the internet.
+ * - Colours go through the variables Discord itself uses. Areas are found by the readable part of their class name, because the
+ *   part after the last underscore changes with Discord's updates.
+ * - Discord's own high contrast mode and the contrast themes of Windows switch the whole theme off.
+ *
+ * Your own colours: change the values in this first block, save, and Discord shows them at once.
+ */
+:root {
+    --fa-accent: #1E9BD7;        /* glow, selection, scroll bars */
+    --fa-button: #1272AE;        /* main buttons; white text needs a colour this dark or darker */
+    --fa-button-hsl: 203.077 81.25% 37.647%;   /* the same colour, for the places where Discord makes it see-through */
+    --fa-leaf: #7CC243;          /* the green in the background */
+    --fa-font: "Segoe UI", "Segoe UI Variable Text", "gg sans", "Noto Sans", sans-serif;
+}
+
+/* ---------- Colours: light ---------- */
+.theme-light:not(.high-contrast-mode, .high-contrast-mode *) {
+    --fa-text: #123A52;
+    --fa-chat: rgb(250 253 255 / .93);
+    --fa-pane: rgb(236 247 253 / .80);
+    --fa-line: rgb(18 96 140 / .28);
+    --fa-edge: rgb(255 255 255 / .85);
+    --fa-sky: radial-gradient(circle at 12% 88%, rgb(255 255 255 / .55) 0 34px, rgb(255 255 255 / .16) 35px 60px, transparent 61px),
+        radial-gradient(circle at 4% 62%, rgb(255 255 255 / .40) 0 16px, transparent 17px),
+        radial-gradient(70% 45% at 85% 105%, color-mix(in srgb, var(--fa-leaf) 60%, transparent), transparent),
+        radial-gradient(60% 40% at 20% -5%, rgb(255 255 255 / .85), transparent),
+        linear-gradient(165deg, #8FD0F2 0%, #C4E9F9 45%, #A9E2DC 100%);
+    --fa-glass: linear-gradient(rgb(255 255 255 / .78) 0%, rgb(255 255 255 / .42) 49%, rgb(150 210 238 / .42) 50%, rgb(206 237 250 / .62) 100%);
+    --fa-sheen: linear-gradient(rgb(255 255 255 / .75), rgb(214 238 250 / .55));
+    --fa-raised: linear-gradient(#FFFFFF 0%, #EEF7FC 49%, #D9ECF7 50%, #EAF6FC 100%);
+    --fa-raised-hot: linear-gradient(#F4FBFF 0%, #D6EFFC 49%, #B4E0F7 50%, #CDEBFA 100%);
+    --fa-raised-line: #7FA9C0;
+    --fa-select: linear-gradient(rgb(255 255 255 / .85), rgb(150 214 245 / .75));
+    --fa-select-line: rgb(30 130 190 / .55);
+    --fa-hot: linear-gradient(rgb(255 255 255 / .70), rgb(190 230 248 / .55));
+    --fa-menu: rgb(250 253 255 / .96);
+    --fa-track: rgb(18 96 140 / .10);
+
+    --background-base-lowest: #D3EBF8;
+    --background-base-lower: #F5FBFF;
+    --background-base-low: #E6F4FC;
+    --background-surface-high: #FFFFFF;
+    --background-surface-higher: #F8FCFF;
+    --background-surface-highest: #EEF8FE;
+    --background-code: #E6F4FC;
+    --background-scrim: rgb(8 48 74 / .55);
+    --background-mod-muted: rgb(30 130 190 / .06);
+    --background-mod-subtle: rgb(30 130 190 / .11);
+    --background-mod-normal: rgb(30 130 190 / .17);
+    --background-mod-strong: rgb(30 130 190 / .24);
+    --chat-background: #F9FDFF;
+    --chat-background-default: #FFFFFF;
+    --channel-background-default: #F5FBFF;
+    --modal-background: #F8FCFF;
+    --modal-footer-background: #E6F4FC;
+    --card-background-default: #FFFFFF;
+    --embed-background: #F1F9FE;
+
+    --text-strong: #06283D;
+    --text-default: #123A52;
+    --text-subtle: #2C5268;
+    --text-muted: #3F6073;
+    --text-link: #0A5C9C;
+    --text-brand: #0C639C;
+    --chat-text-muted: #3F6073;
+    --channels-default: #2F566C;
+    --icon-strong: #06283D;
+    --icon-default: #17435C;
+    --icon-subtle: #2C5268;
+    --icon-muted: #46697C;
+    --channel-icon: #46697C;
+    --interactive-text-default: #2C5268;
+    --interactive-text-hover: #0B3550;
+    --interactive-text-active: #06283D;
+    --interactive-icon-default: #2C5268;
+    --interactive-icon-hover: #0B3550;
+    --interactive-icon-active: #06283D;
+    --input-background-default: rgb(255 255 255 / .92);
+    --input-text-default: #123A52;
+    --input-placeholder-text-default: #4A6B7D;
+    --channel-text-area-placeholder: #4A6B7D;
+    --control-secondary-background-default: #E6F2F9;
+    --control-secondary-background-hover: #CFEAF8;
+    --control-secondary-background-active: #B4DDF2;
+    --control-secondary-text-default: #0B3550;
+    --control-secondary-text-hover: #06283D;
+    --control-secondary-text-active: #06283D;
+    --mention-foreground: #0A5486;
+    --mention-background: rgb(30 155 215 / .18);
+    --tabs-indicator-default: #1272AE;
+    --scrollbar-thin-thumb: #6FA9C6;
+    --scrollbar-auto-thumb: #6FA9C6;
+}
+
+/* ---------- Colours: dark (also Discord's darker variants) ---------- */
+.theme-dark:not(.high-contrast-mode, .high-contrast-mode *) {
+    --fa-text: #DCEFFA;
+    --fa-chat: rgb(7 32 47 / .90);
+    --fa-pane: rgb(6 30 45 / .74);
+    --fa-line: rgb(150 215 245 / .20);
+    --fa-edge: rgb(190 235 255 / .26);
+    --fa-sky: radial-gradient(circle at 12% 88%, rgb(140 220 255 / .14) 0 34px, rgb(140 220 255 / .05) 35px 60px, transparent 61px),
+        radial-gradient(circle at 4% 62%, rgb(140 220 255 / .10) 0 16px, transparent 17px),
+        radial-gradient(75% 45% at 88% 105%, color-mix(in srgb, var(--fa-leaf) 26%, transparent), transparent),
+        radial-gradient(60% 45% at 15% -5%, color-mix(in srgb, var(--fa-accent) 50%, transparent), transparent),
+        linear-gradient(165deg, #06283F 0%, #07384E 50%, #08433F 100%);
+    --fa-glass: linear-gradient(rgb(255 255 255 / .20) 0%, rgb(255 255 255 / .09) 49%, rgb(0 0 0 / .18) 50%, rgb(90 190 230 / .12) 100%);
+    --fa-sheen: linear-gradient(rgb(255 255 255 / .15), rgb(120 200 235 / .05));
+    --fa-raised: linear-gradient(#2F5B73 0%, #224B62 49%, #163C52 50%, #1F4A61 100%);
+    --fa-raised-hot: linear-gradient(#3F7896 0%, #2D6582 49%, #1C5370 50%, #2A6A88 100%);
+    --fa-raised-line: #06202F;
+    --fa-select: linear-gradient(rgb(120 205 245 / .34), rgb(40 140 190 / .34));
+    --fa-select-line: rgb(120 205 245 / .55);
+    --fa-hot: linear-gradient(rgb(150 215 245 / .18), rgb(60 150 195 / .16));
+    --fa-menu: rgb(12 44 62 / .96);
+    --fa-track: rgb(150 215 245 / .08);
+
+    --background-base-lowest: #06202F;
+    --background-base-lower: #0A2A3D;
+    --background-base-low: #0F3449;
+    --background-surface-high: #11384E;
+    --background-surface-higher: #143F57;
+    --background-surface-highest: #194861;
+    --background-code: #06202F;
+    --background-scrim: rgb(1 12 19 / .70);
+    --background-mod-muted: rgb(150 215 245 / .05);
+    --background-mod-subtle: rgb(150 215 245 / .10);
+    --background-mod-normal: rgb(150 215 245 / .15);
+    --background-mod-strong: rgb(150 215 245 / .22);
+    --chat-background: #08263A;
+    --chat-background-default: #0F3449;
+    --channel-background-default: #0A2A3D;
+    --modal-background: #0F3449;
+    --modal-footer-background: #0A2A3D;
+    --card-background-default: #11384E;
+    --embed-background: #0F3449;
+
+    --text-strong: #FFFFFF;
+    --text-default: #DCEFFA;
+    --text-subtle: #BFDCEB;
+    --text-muted: #A6C6D8;
+    --text-link: #82CEFF;
+    --text-brand: #82D2FA;
+    --chat-text-muted: #A6C6D8;
+    --channels-default: #B4D2E2;
+    --icon-strong: #FFFFFF;
+    --icon-default: #DCEFFA;
+    --icon-subtle: #BFDCEB;
+    --icon-muted: #9CBFD2;
+    --channel-icon: #9CBFD2;
+    --interactive-text-default: #BFDCEB;
+    --interactive-text-hover: #EAF7FE;
+    --interactive-text-active: #FFFFFF;
+    --interactive-icon-default: #BFDCEB;
+    --interactive-icon-hover: #EAF7FE;
+    --interactive-icon-active: #FFFFFF;
+    --input-background-default: rgb(3 20 31 / .60);
+    --input-text-default: #DCEFFA;
+    --input-placeholder-text-default: #98BACC;
+    --channel-text-area-placeholder: #98BACC;
+    --control-secondary-background-default: #1D4860;
+    --control-secondary-background-hover: #27617F;
+    --control-secondary-background-active: #143A50;
+    --control-secondary-text-default: #EAF7FE;
+    --control-secondary-text-hover: #FFFFFF;
+    --control-secondary-text-active: #FFFFFF;
+    --mention-foreground: #C4E9FF;
+    --mention-background: rgb(30 155 215 / .30);
+    --tabs-indicator-default: #6CC8F5;
+    --scrollbar-thin-thumb: #3F7F9E;
+    --scrollbar-auto-thumb: #3F7F9E;
+}
+
+/* ---------- Colours that are the same in both ---------- */
+:is(.theme-light, .theme-dark):not(.high-contrast-mode, .high-contrast-mode *) {
+    --app-frame-border: var(--fa-line);
+    --border-subtle: var(--fa-line);
+    --input-border-default: var(--fa-line);
+    --card-border-default: var(--fa-line);
+    --interactive-background-hover: color-mix(in srgb, var(--fa-accent) 14%, transparent);
+    --interactive-background-active: color-mix(in srgb, var(--fa-accent) 22%, transparent);
+    --interactive-background-selected: color-mix(in srgb, var(--fa-accent) 26%, transparent);
+    --message-background-hover: color-mix(in srgb, var(--fa-accent) 7%, transparent);
+    --background-brand: var(--fa-button);
+    --control-primary-background-default: var(--fa-button);
+    --control-primary-background-hover: color-mix(in srgb, var(--fa-button) 88%, #000);
+    --control-primary-background-active: color-mix(in srgb, var(--fa-button) 74%, #000);
+    --control-primary-text-default: #FFFFFF;
+    --checkbox-background-selected-default: var(--fa-button);
+    --checkbox-background-selected-hover: color-mix(in srgb, var(--fa-button) 86%, #000);
+    --radio-background-selected-default: var(--fa-button);
+    --switch-background-selected-default: var(--fa-button);
+    --switch-background-selected-hover: color-mix(in srgb, var(--fa-button) 86%, #000);
+    --brand-500: var(--fa-button);
+    --brand-560: color-mix(in srgb, var(--fa-button) 88%, #000);
+    --brand-600: color-mix(in srgb, var(--fa-button) 74%, #000);
+    --brand-500-hsl: var(--fa-button-hsl);
+    --scrollbar-auto-track: var(--fa-track);
+    --font-primary: var(--fa-font);
+    --radius-xs: 3px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+}
+
+/* ---------- Surfaces ---------- */
+@media (forced-colors: none) {
+:root:not(.high-contrast-mode, .enable-forced-colors) {
+
+    /* The sky behind everything; the panes below let it through. */
+    & #app-mount { background: var(--fa-sky); }
+    & [class*="sidebar_"]:has(> [class*="sidebarList_"], > [class*="guilds_"]) { background: none; }
+    & [class*="sidebar_"]:has(> [class*="guilds_"])::after { display: none; }
+
+    /* Title bar: the two-part gloss of an Aero window. */
+    & [class*="base_"] > [class*="bar_"] {
+        background: var(--fa-glass);
+        box-shadow: inset 0 1px 0 var(--fa-edge), inset 0 -1px 0 var(--fa-line);
+    }
+    & [class*="winButton_"] { width: 30px; height: 20px; margin-inline: 0; border: 1px solid var(--fa-line); border-radius: 3px; background: var(--fa-glass); box-shadow: inset 0 1px 0 var(--fa-edge); }
+    & [class*="winButtons_"] { gap: 2px; padding-inline-end: 6px; }
+    & [class*="winButtonMinMax_"]:hover { background: var(--fa-raised-hot); box-shadow: 0 0 7px var(--fa-accent); }
+    & [class*="winButtonClose_"] { width: 44px; color: #FFFFFF; border-color: #6B1A10; background: linear-gradient(#D98A7C 0%, #C04A38 49%, #A02414 50%, #C2452E 100%); }
+    & [class*="winButtonClose_"]:hover { color: #FFFFFF; background: linear-gradient(#E8877A 0%, #D43E2C 49%, #B81705 50%, #E2532F 100%); box-shadow: 0 0 8px #FF6A4A; }
+
+    /* Server list: icons under a glass highlight. */
+    & [class*="guilds_"] :is([class*="scroller_"], [class*="scrollerBase_"], ul) { background: transparent; }
+    & foreignObject > [class*="wrapper_"] { position: relative; }
+    & foreignObject > [class*="wrapper_"]::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(255 255 255 / .42) 0%, rgb(255 255 255 / .12) 48%, transparent 49%, rgb(255 255 255 / .10) 100%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+    & [class*="childWrapperNoHoverBg_"] { background: var(--fa-raised); }
+
+    /* Channel list and the panel with your name. */
+    & [class*="sidebarList_"] { background: var(--fa-pane); box-shadow: inset 1px 1px 0 var(--fa-edge); }
+    & [class*="sidebarList_"] :is([class*="privateChannels_"], nav[class*="container_"], [class*="scroller_"]) { background: transparent; }
+    & [class*="panels_"] { background: var(--fa-sheen), var(--background-base-low); border-color: var(--fa-line); box-shadow: inset 0 1px 0 var(--fa-edge), 0 2px 8px rgb(0 20 35 / .22); }
+    & :is([class*="interactive_"], [class*="link_"][class*="container_"]):hover { background: var(--fa-hot); box-shadow: inset 0 0 0 1px var(--fa-line); }
+    & [class*="interactiveSelected_"], & [class*="interactiveSelected_"]:hover { background: var(--fa-select); box-shadow: inset 0 0 0 1px var(--fa-select-line), inset 0 1px 0 1px var(--fa-edge); }
+
+    /* Conversation: nearly solid, because this is where people read. */
+    & [class*="chat_"] { background: none; }
+    & [class*="chatContent_"], & [class*="chat_"] > [class*="content_"] > [class*="container_"] { background: var(--fa-chat); }
+    & section[class*="title_"][class*="container_"] { background: var(--fa-sheen), var(--fa-pane); box-shadow: inset 0 1px 0 var(--fa-edge); border-bottom: 1px solid var(--fa-line); }
+    & section[class*="title_"] [class*="children_"]::after { background: none; }
+    & [class*="membersWrap_"], & [class*="members_"], & [class*="member_"] { background: transparent; }
+    & [class*="formWithLoadedChatInput_"]::before { background: none; }
+    & [class*="channelTextArea_"] { background: var(--chat-background-default); border-color: var(--fa-line); box-shadow: inset 0 1px 3px rgb(0 30 50 / .22), 0 1px 0 var(--fa-edge); }
+    & [class*="channelTextArea_"]:focus-within { border-color: var(--fa-accent); box-shadow: inset 0 1px 3px rgb(0 30 50 / .16), 0 0 6px color-mix(in srgb, var(--fa-accent) 70%, transparent); }
+    & [class*="channelTextArea_"] [class*="themedBackground_"] { background: transparent; }
+    & [class*="embedFull_"] { background: var(--embed-background); box-shadow: inset 0 1px 0 var(--fa-edge); }
+
+    /* Main and secondary buttons: glossy, as in Windows Vista. The colour stays Discord's, so red still means danger. */
+    & :is([class*="lookFilled_"]:is([class*="colorBrand_"], [class*="colorRed_"], [class*="colorGreen_"]), button[class*="primary_"], button[class*="critical-primary_"]) {
+        background-image: linear-gradient(rgb(255 255 255 / .16) 0%, rgb(255 255 255 / .05) 49%, rgb(0 0 0 / .14) 50%, rgb(0 0 0 / .02) 100%);
+        border-color: rgb(0 25 45 / .55);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / .26), 0 1px 2px rgb(0 20 35 / .30);
+        text-shadow: 0 1px 1px rgb(0 20 35 / .55);
+    }
+    & :is([class*="lookFilled_"][class*="colorPrimary_"], button[class*="secondary_"]):not([class*="critical"], [class*="overlay"]) {
+        background-image: var(--fa-raised);
+        border-color: var(--fa-raised-line);
+        box-shadow: inset 0 0 0 1px var(--fa-edge);
+    }
+    & :is([class*="lookFilled_"][class*="colorPrimary_"], button[class*="secondary_"]):not([class*="critical"], [class*="overlay"], :disabled, [aria-disabled="true"]):hover { background-image: var(--fa-raised-hot); border-color: var(--fa-accent); }
+    & :is([class*="numberBadge_"], [class*="mention_"][class*="base_"]) { background-image: linear-gradient(rgb(255 255 255 / .20), transparent 50%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22); }
+
+    /* Menus, windows inside Discord, and tips. */
+    & [class*="menu_"][role="menu"], & [class*="submenu_"] { background: var(--fa-menu); border: 1px solid var(--fa-line); box-shadow: inset 0 0 0 1px var(--fa-edge), 0 6px 18px rgb(0 20 35 / .40); }
+    & [role="menuitem"][class*="colorDefault_"][class*="focused_"] { background: var(--fa-select); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--fa-select-line); }
+    & [role="menuitem"][class*="colorDefault_"][class*="focused_"] :is([class*="caret_"], [class*="checkbox_"], [class*="radioSelection_"], [class*="subtext_"]) { color: var(--text-strong); }
+    & [role="dialog"] [class*="container_"]:has(> [class*="headerGradient_"]) { box-shadow: inset 0 1px 0 var(--fa-edge), 0 12px 40px rgb(0 20 35 / .55); }
+    & [class*="tooltip_"] { border-radius: 4px; box-shadow: inset 0 1px 0 var(--fa-edge), 0 3px 10px rgb(0 20 35 / .35); }
+
+    /* Scroll bars with a rounded, shaded thumb. */
+    & ::-webkit-scrollbar-thumb { background-image: linear-gradient(90deg, rgb(255 255 255 / .45), rgb(255 255 255 / .08) 50%, rgb(0 0 0 / .14) 51%, rgb(255 255 255 / .12)); }
+    & ::-webkit-scrollbar-thumb:hover { background-color: var(--fa-accent); }
+
+    /* Keyboard focus stays easy to see on glass. */
+    &.keyboard-mode :is(button, a, [role="button"], [role="menuitem"], [role="tab"], [role="treeitem"]):focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+
+    /* On in 100 ms, off in 320 ms, like the rest of the Frutiger Aero project. Discord drops "full-motion" when you ask for less movement. */
+    @media (prefers-reduced-motion: no-preference) {
+        &.full-motion :is([class*="winButton_"], [class*="interactive_"], [class*="lookFilled_"], [class*="channelTextArea_"]) { transition: background-color .32s ease-out, box-shadow .32s ease-out, border-color .32s ease-out; }
+        &.full-motion :is([class*="winButton_"], [class*="interactive_"], [class*="lookFilled_"]):hover { transition-duration: .1s; }
+    }
+}
+}

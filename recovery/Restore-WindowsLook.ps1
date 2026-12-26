@@ -138,6 +138,15 @@ if ($b.Facets.Terminal) {
         if ($now -ne $was) { [IO.File]::WriteAllText($t.Name, $now) }
     }
 }
+# The theme for Vencord is removed only while its checksum still matches; a file you edited is yours.
+$vencord = Join-Path $env:APPDATA 'Vencord\themes\FrutigerAero.theme.css'
+if (Test-Path -LiteralPath $vencord) {
+    $css = [IO.File]::ReadAllText($vencord); $m = [regex]::Match($css, '(?s)^(.*)/\* Written by Frutiger Aero\. [^\n]*? ([0-9a-f]{64}) \*/\s*$')
+    if ($m.Success) {
+        $h = [Security.Cryptography.SHA256]::Create(); $sum = [BitConverter]::ToString($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($m.Groups[1].Value))).Replace('-', '').ToLowerInvariant(); $h.Dispose()
+        if ($sum -eq $m.Groups[2].Value) { Remove-Item -LiteralPath $vencord }
+    }
+}
 $theme = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Themes\FrutigerAero.theme'; if (Test-Path -LiteralPath $theme) { Remove-Item -LiteralPath $theme }
 [void][FA.N]::SpiPtr(0x57, 0, [IntPtr]::Zero, 0)
 $r = [IntPtr]::Zero

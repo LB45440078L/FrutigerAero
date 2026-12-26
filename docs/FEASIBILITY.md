@@ -33,7 +33,7 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Buttons, scroll bars, lists and icons in classic programs | Documented hook (`SetWindowsHookEx`), but redirecting functions inside another program is unsupported | Built, optional, off by default |
 | Glass frames around Electron and similar apps | Own window behind the app, no contact with its code | Built, optional, off by default |
 | Opening Aero programs instead of the Windows ones everywhere | Needs a debugger entry that hijacks program starts, as malware does | Rejected. Only our own menus are redirected |
-| Changing the inside of Discord | Needs a modified client, which its terms forbid | Rejected |
+| Changing the inside of Discord | Needs a modified client, which its terms forbid | Not done by this product. For people who already use Vencord there is an optional theme file, off by default |
 | Restyling the Settings app of Windows | The app refuses outside code | Not possible |
 | Faster folder opening in Explorer | Explorer decides this itself. No setting was found and verified | Not built |
 | Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Optional administrator step for the whole PC, not verified |

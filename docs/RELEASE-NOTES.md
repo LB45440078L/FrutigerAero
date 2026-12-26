@@ -1,5 +1,18 @@
 # Release notes
 
+## 1.5.0 (26 December 2026)
+
+**New**
+
+- **A Frutiger Aero theme for Vencord,** for people who already use this modified Discord: glass panes over a blue and green sky, glossy buttons, Vista window buttons and scroll bars, in light and dark. It uses your accent colour. Off by default, under **Other programs** in the settings.
+
+**Know before you use it**
+
+- The switch puts the file `FrutigerAero.theme.css` in the themes folder of Vencord. You then turn the theme on in Discord under **Settings > Vencord > Themes**.
+- The terms of Discord do not allow modified apps. Frutiger Aero does not install, change or update Discord or Vencord.
+- Turning the switch off, or removing Frutiger Aero, deletes the file. A file you edited stays.
+- Updates of Discord can rename parts of its window. Those parts then look as before until the theme is adapted.
+
 ## 1.4.0 (26 December 2026)
 
 **New**

@@ -63,7 +63,8 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 
 ## Outstanding
 
-- Check frames around the real Discord on both displays, and update while an Aero program is open.
+- Check frames around the real Discord on a second display and while it moves, and update while an Aero program is open.
+- See the Vencord theme in the real Discord, also calls, forums, settings and pop-ups.
 - Install a program with the real winget from the Store.
 - Also untested: Terminal glass, the administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
