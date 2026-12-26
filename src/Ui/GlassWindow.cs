@@ -17,6 +17,8 @@ namespace FrutigerAero.Ui
     {
         static Color W(Tint t, double a = 1) => Color.FromArgb((byte)(a * 255), t.R, t.G, t.B);
         static SolidColorBrush B(Tint t, double a = 1) { var b = new SolidColorBrush(W(t, a)); b.Freeze(); return b; }
+        /// <summary>The same from left to right.</summary>
+        static LinearGradientBrush Across(object[] s) { var b = V(s).Clone(); b.StartPoint = new Point(0, .5); b.EndPoint = new Point(1, .5); b.Freeze(); return b; }
         static LinearGradientBrush V(params object[] s) { var g = new GradientStopCollection(); for (int i = 0; i < s.Length; i += 2) g.Add(new GradientStop((Color)s[i], Convert.ToDouble(s[i + 1]))); var b = new LinearGradientBrush(g, 90); b.Freeze(); return b; }
         public static void Apply(ResourceDictionary r, Settings s)
         {
@@ -30,13 +32,16 @@ namespace FrutigerAero.Ui
             r["BtnDown"] = d ? V(W(a.Mix(k, .7)), 0, W(a.Mix(k, .5)), 1) : V(W(a.Mix(w, .6)), 0, W(a.Mix(w, .78)), 1); r["BtnLine"] = B(d ? new Tint(84, 112, 128) : new Tint(134, 160, 174)); r["Inner"] = B(w, d ? .14 : .85); r["Gloss"] = V(W(w, d ? .16 : .72), 0, W(w, d ? .04 : .18), .48, W(w, 0), .5); r["GlossSoft"] = V(W(w, .42), 0, W(w, .14), .48, W(w, 0), .5);
             var p = a.DarkenForWhiteText(4.6); r["Primary"] = V(W(p.Mix(w, .1)), 0, W(p), .5, W(p.Mix(Tint.Black, .14)), .5, W(p.Mix(w, .04)), 1); r["PrimaryLine"] = B(p.Mix(Tint.Black, .35));
             r["Green"] = V(C("#C4F29A"), 0, C("#6CCB45"), .49, C("#3FAE2A"), .5, C("#83DB57"), 1); r["GreenLine"] = B(new Tint(44, 120, 32)); r["Track"] = d ? V(C("#0E1920"), 0, C("#22333F"), 1) : V(C("#BCCBD4"), 0, C("#E7EFF3"), 1); r["Knob"] = V(C("#FFFFFF"), 0, C("#D3E1E9"), .5, C("#AFC5D1"), .5, C("#E3EEF4"), 1);
-            r["NavSel"] = d ? V(W(a.Mix(k, .3), .9), 0, W(a.Mix(k, .55), .9), 1) : V(W(a.Mix(w, .9), .95), 0, W(a.Mix(w, .66), .95), 1); r["NavLine"] = B(d ? a.Mix(w, .2) : a.Mix(w, .32)); r["ScrollTrack"] = B(d ? new Tint(18, 30, 38) : new Tint(228, 238, 243), .8); r["ScrollThumb"] = d ? V(C("#567485"), 0, C("#3B5667"), 1) : V(C("#FFFFFF"), 0, C("#C3D9E4"), 1);
+            r["NavSel"] = d ? V(W(a.Mix(k, .3), .9), 0, W(a.Mix(k, .55), .9), 1) : V(W(a.Mix(w, .9), .95), 0, W(a.Mix(w, .66), .95), 1); r["NavLine"] = B(d ? a.Mix(w, .2) : a.Mix(w, .32));
+            object[] track = d ? new object[] { C("#16242D"), 0, C("#1F313C"), 1 } : new object[] { C("#E3E8EC"), 0, C("#F2F5F7"), .3, C("#F6F8FA"), 1 }, thumb = d ? new object[] { C("#5E7D8F"), 0, C("#4A6778"), .49, C("#38515F"), .5, C("#456070"), 1 } : new object[] { C("#F8FAFB"), 0, C("#E8EDF1"), .49, C("#CFD9E0"), .5, C("#DCE5EA"), 1 }, hot = d ? new object[] { W(a.Mix(w, .25), 1), 0, W(a.Mix(k, .1), 1), .49, W(a.Mix(k, .35), 1), .5, W(a.Mix(k, .15), 1), 1 } : new object[] { C("#E9F8FF"), 0, C("#CDEEFC"), .49, C("#9FDBF6"), .5, C("#BDE8FA"), 1 };
+            r["ScrollTrack"] = Across(track); r["ScrollTrackH"] = V(track); r["ScrollThumb"] = Across(thumb); r["ScrollThumbH"] = V(thumb); r["ScrollThumbHot"] = Across(hot); r["ScrollThumbHHot"] = V(hot);
             // Over live glass this is a light wash; without glass the same brush sits on a solid colour and still looks intended.
             double g = s.GlassIntensity / 100.0; r["Wash"] = d ? V(W(a.Mix(k, .55), .55), 0, W(a.Mix(k, .8), .62), 1) : V(W(a.Mix(w, .58), .30 + .3 * g), 0, W(a.Mix(w, .72), .42), .4, W(a.Mix(w, .5), .34 + .2 * g), 1); r["Solid"] = B(d ? new Tint(27, 42, 53) : a.Mix(w, .74));
             r["LinkText"] = B(d ? new Tint(122, 196, 255) : new Tint(0, 92, 184)); r["LinkHot"] = B(d ? new Tint(176, 222, 255) : new Tint(18, 118, 214)); r["HeadText"] = B(d ? new Tint(160, 214, 255) : new Tint(0, 51, 153)); r["CheckMark"] = B(d ? new Tint(150, 220, 255) : new Tint(46, 70, 150));
             r["TaskPane"] = d ? V(C("#1E3242"), 0, C("#17262F"), 1) : V(C("#F4F9FE"), 0, C("#E3EEF9"), .5, C("#D6E6F5"), 1); r["TaskLine"] = B(d ? new Tint(58, 88, 108) : new Tint(176, 202, 226)); r["Page"] = B(d ? new Tint(20, 32, 41) : w);
             r["Hover"] = d ? V(W(a.Mix(k, .45), .75), 0, W(a.Mix(k, .62), .75), 1) : V(C("#F9FCFF"), 0, C("#E9F4FD"), 1); r["HoverLine"] = B(d ? a.Mix(k, .2) : new Tint(184, 214, 251)); r["Header"] = d ? V(C("#24384A"), 0, C("#1C2D3A"), 1) : V(C("#FFFFFF"), 0, C("#FFFFFF"), .45, C("#F5F8FB"), .46, C("#EFF4F9"), 1);
             r["MenuBar"] = d ? V(C("#2A3F4F"), 0, C("#1E303D"), 1) : V(C("#FDFEFF"), 0, C("#E9EFF8"), .45, C("#DAE4F2"), .46, C("#E2EAF6"), 1); r["CommandBar"] = d ? V(C("#2C4456"), 0, C("#1F3341"), .5, C("#1A2C39"), .5, C("#24394A"), 1) : V(C("#FAFCFF"), 0, C("#EAF2FB"), .5, C("#DCE7F5"), .5, C("#E4EEF9"), 1);
+            r["Photo"] = d ? V(C("#1B2A34"), 0, C("#0F1A21"), 1) : V(C("#EEF5FC"), 0, C("#F8FBFE"), .5, C("#E4EEF8"), 1);
             r["KeyFace"] = d ? V(C("#4A6678"), 0, C("#38505F"), .5, C("#2C414F"), .5, C("#3C5666"), 1) : V(C("#FFFFFF"), 0, C("#FBFDFE"), .49, C("#EDF4F8"), .5, C("#F8FBFD"), 1);
             r["Warn"] = B(d ? new Tint(255, 204, 110) : new Tint(150, 88, 0)); r["Bad"] = B(d ? new Tint(255, 150, 140) : new Tint(176, 32, 20)); r["Good"] = B(d ? new Tint(150, 226, 130) : new Tint(34, 118, 30));
         }

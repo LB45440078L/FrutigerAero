@@ -78,7 +78,7 @@ namespace FrutigerAero.CalculatorApp
         readonly List<Tuple<int, TextBlock>> _bases = new List<Tuple<int, TextBlock>>();
         UIElement Programmer()
         {
-            var g = Pad(new[] { "A B MC MR MS M+ M-", "C1 D back CE C neg mod", "E1 F 7 8 9 / and", "lsh rsh 4 5 6 * or", "( ) 1 2 3 - xor", "not = 0 < _ + _" }, new Dictionary<string, string> { ["back"] = "←", ["neg"] = "±", ["mod"] = "Mod", ["C1"] = "C", ["E1"] = "E", ["not"] = "Not" }, Tone);
+            var g = Pad(new[] { "A B MC MR MS M+ M-", "C1 D back CE C neg mod", "E1 F 7 8 9 / and", "lsh rsh 4 5 6 * or", "( ) 1 2 3 - xor", "not _ 0 < _ + =" }, new Dictionary<string, string> { ["back"] = "←", ["neg"] = "±", ["mod"] = "Mod", ["C1"] = "C", ["E1"] = "E", ["not"] = "Not" }, Tone);
             void Digit(string from, string to) { var old = _by[from]; int c = Grid.GetColumn(old), r = Grid.GetRow(old); g.Children.Remove(old); _by.Remove(from); var b = Key1(to == "C" ? "hexC" : to, to, ""); Grid.SetColumn(b, c); Grid.SetRow(b, r); g.Children.Add(b); } Digit("C1", "C"); Digit("E1", "E");
             var list = new Grid { Margin = new Thickness(0, 0, 5, 8) }; list.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); list.ColumnDefinitions.Add(new ColumnDefinition()); int n = 0; foreach (var x in new[] { Tuple.Create("Hex", 16), Tuple.Create("Dec", 10), Tuple.Create("Oct", 8), Tuple.Create("Bin", 2) })
             {

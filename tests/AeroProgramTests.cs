@@ -73,4 +73,33 @@ namespace FrutigerAero.Tests
         [Fact] public void Messages_without_a_table_give_nothing() { Assert.Empty(WingetTable.Parse("No package found matching input criteria.")); Assert.Empty(WingetTable.Parse(null)); Assert.Empty(WingetTable.Parse("----------------------------")); }
         [Fact] public void Details_are_read() { var d = WingetTable.Details("Found VLC [VideoLAN.VLC]\nVersion: 3.0.21\nDescription:\n  A free player.\n  Plays most files.\nHomepage: https://www.videolan.org/vlc/\n"); Assert.Equal("3.0.21", d[0].Value); Assert.Equal("A free player.\nPlays most files.", d[1].Value); Assert.Equal("https://www.videolan.org/vlc/", d[2].Value); }
     }
+
+    public sealed class TextFileTests
+    {
+        static byte[] B(string s, Encoding e, bool pre = false) => (pre ? e.GetPreamble() : new byte[0]).Concat(e.GetBytes(s)).ToArray();
+        [Fact] public void Every_file_is_written_back_byte_for_byte()
+        {
+            const string t = "Grüße\r\nПривет 日本\r\n"; foreach (var b in new[] { B(t, new UTF8Encoding(false)), B(t, new UTF8Encoding(true), true), B(t, Encoding.Unicode, true), B(t, Encoding.BigEndianUnicode, true), B("a\nb\n", Encoding.ASCII), B("a\rb\r", Encoding.ASCII), B("a\r\nb\nc\rd", Encoding.ASCII), new byte[] { 0x63, 0x61, 0x66, 0xE9 }, new byte[0], new byte[] { 0xFF, 0xFE }, B("no end", Encoding.ASCII) }) Assert.Equal(b, TextFile.Parse(b).Bytes());
+        }
+        [Fact] public void Line_ends_and_encoding_are_recognised() { Assert.Equal(TextFile.Lf, TextFile.Parse(B("a\nb", Encoding.ASCII)).LineEnd); Assert.Equal(TextFile.Mixed, TextFile.Parse(B("a\nb\r\n", Encoding.ASCII)).LineEnd); Assert.Equal("ANSI", TextFile.Parse(new byte[] { 0xE9, 0x20 }).Encoding); Assert.Equal("UTF-8", TextFile.Parse(B("é", Encoding.UTF8)).Encoding); }
+        [Fact] public void New_lines_take_the_form_of_the_file() { var f = TextFile.Parse(B("a\nb", Encoding.ASCII)); f.Text = "a\nnew\r\nb"; Assert.Equal("a\nnew\nb", Encoding.ASCII.GetString(f.Bytes())); f.LineEnd = TextFile.Crlf; Assert.Equal("a\r\nnew\r\nb", Encoding.ASCII.GetString(f.Bytes())); }
+        [Fact] public void Characters_that_would_be_lost_are_noticed() { Assert.False(TextFile.Holds("日本", "ANSI")); Assert.True(TextFile.Holds("日本", "UTF-8")); Assert.True(TextFile.Holds("plain", "ANSI")); }
+        [Fact] public void Saving_replaces_the_file_and_leaves_nothing_behind()
+        {
+            var d = Path.Combine(Path.GetTempPath(), "fa-text-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); try { var p = Path.Combine(d, "a.txt"); File.WriteAllText(p, new string('x', 5000)); var f = TextFile.Read(p); f.Text = "short"; f.Write(p); Assert.Equal("short", File.ReadAllText(p)); File.SetAttributes(p, FileAttributes.Hidden); f.Text = "hid"; f.Write(p); Assert.Equal("hid", File.ReadAllText(p)); File.SetAttributes(p, FileAttributes.ReadOnly); Assert.Throws<UnauthorizedAccessException>(() => f.Write(p)); File.SetAttributes(p, FileAttributes.Normal); Assert.Single(Directory.GetFiles(d)); } finally { Directory.Delete(d, true); }
+        }
+        [Theory] [InlineData("cat Cat concat", "cat", 1, false, false, false, 4)] [InlineData("cat Cat concat", "cat", 1, true, false, false, 11)] [InlineData("cat Cat concat", "cat", 5, false, false, true, 0)] [InlineData("cat Cat concat", "cat", 4, false, true, false, 0)] [InlineData("abc", "x", 0, false, false, false, -1)] [InlineData("aaa", "aa", 0, false, false, false, 0)]
+        public void Finding_goes_both_ways(string t, string w, int from, bool match, bool up, bool words, int want) => Assert.Equal(want, TextFile.Find(t, w, from, match, up, true, words));
+    }
+
+    public sealed class TaskDataTests
+    {
+        [Fact] public void This_test_itself_is_found_with_sensible_figures()
+        {
+            var d = new TaskData(); d.Read(); var clock = System.Diagnostics.Stopwatch.StartNew(); double x = 0; while (clock.ElapsedMilliseconds < 400) x += Math.Sqrt(x + 1); var l = d.Read(); var me = System.Diagnostics.Process.GetCurrentProcess(); var r = l.Single(p => p.Id == me.Id);
+            Assert.Equal(Path.GetFileName(me.MainModule.FileName), r.Name, true); Assert.Equal(me.MainModule.FileName, r.Path, true); Assert.Equal(Environment.UserName, r.User, true); Assert.InRange(r.Cpu, 0.1, 100); Assert.InRange(r.Memory, 1 << 20, 4L << 30); Assert.Equal(me.SessionId, r.Session); Assert.InRange(d.Cpu, 0.1, 100); Assert.Equal(Environment.ProcessorCount, d.Cores.Length); Assert.All(d.Cores, c => Assert.InRange(c, 0, 100)); Assert.Equal(l.Count, l.Select(p => p.Id).Distinct().Count());
+        }
+        [Fact] public void What_Windows_needs_is_known() { Assert.True(TaskData.Critical(4)); Assert.False(TaskData.Critical(System.Diagnostics.Process.GetCurrentProcess().Id)); }
+        [Fact] public void A_tree_leaves_out_reused_numbers() { TaskRow R(int id, int parent, long made) => new TaskRow { Id = id, Parent = parent, Created = made }; var t = TaskData.Tree(new[] { R(10, 1, 5), R(11, 10, 6), R(12, 11, 7), R(13, 10, 2), R(14, 99, 8) }, 10); Assert.Equal(new[] { 12, 11, 10 }, t.Select(x => x.Id)); }
+    }
 }
