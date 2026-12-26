@@ -20,6 +20,9 @@ namespace AeroGadgets
 {
     static class Win
     {
+        [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; } [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p); [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+        /// <summary>Whether other windows lie over a window at its middle and towards its four corners.</summary>
+        public static bool Covered(IntPtr h) { if (!Native.GetWindowRect(h, out var r)) return false; foreach (var q in new[] { new[] { .45, .5 }, new[] { .25, .3 }, new[] { .65, .3 }, new[] { .25, .7 }, new[] { .65, .7 } }) if (GetAncestor(WindowFromPoint(new PT { X = r.Left + (int)(r.Width * q[0]), Y = r.Top + (int)(r.Height * q[1]) }), 2) == h) return false; return true; }
         [StructLayout(LayoutKind.Sequential)] public struct WINDOWPOS { public IntPtr hwnd, after; public int x, y, cx, cy, flags; }
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, int flags); [DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int i); [DllImport("user32.dll")] public static extern int SetWindowLongW(IntPtr h, int i, int v);
         public delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time); [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint a, uint b, IntPtr m, WinEvent p, uint pid, uint tid, uint flags); [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);
@@ -79,6 +82,7 @@ namespace AeroGadgets
     public sealed class GadgetWindow : Window
     {
         const double Pad = 6, Tools = 24; readonly GadgetHost _h; public readonly GadgetType Type; public readonly GadgetData Data; public Gadget Gadget { get; private set; } readonly Border _body = new Border(); readonly StackPanel _tools = new StackPanel { Width = 20, Margin = new Thickness(4, 6, 0, 0), Opacity = 0, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top }; readonly DispatcherTimer _tick = new DispatcherTimer(); public bool Dragging { get; private set; } Point _grab; bool _down;
+        DateTime _drawn; // nobody sees a gadget that lies under other windows, so it moves only every ten seconds there: some of those windows are glass
         public static double Wide(int scale) => Gadget.W * scale / 100 + Pad * 2 + Tools;
 
         public GadgetWindow(GadgetHost h, GadgetType t, GadgetData d)
@@ -89,7 +93,7 @@ namespace AeroGadgets
             MouseEnter += (s, e) => Fade(_tools, 1); MouseLeave += (s, e) => { if (!IsKeyboardFocusWithin) Fade(_tools, 0); }; IsKeyboardFocusWithinChanged += (s, e) => Fade(_tools, IsKeyboardFocusWithin || IsMouseOver ? 1 : 0); ContextMenu = new ContextMenu(); ContextMenuOpening += (s, e) => { if (e.OriginalSource is DependencyObject o && Inside<TextBox>(o)) return; ContextMenu = Menu(); };
             MouseLeftButtonDown += (s, e) => { _down = true; _grab = e.GetPosition(this); CaptureMouse(); }; MouseMove += Move; MouseLeftButtonUp += (s, e) => Release(); LostMouseCapture += (s, e) => Release();
             // One faulty gadget must not take the others with it.
-            _tick.Tick += (s, e) => { if (!_body.IsVisible) return; try { Gadget.Tick(); } catch (Exception x) when (!(x is OutOfMemoryException)) { _tick.Stop(); _h.C.Engine.Log.Error(Type.Name + " gadget stopped", x); } }; SourceInitialized += (s, e) => { Win.Tool(this); HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(Hook); Layer(); }; Rebuild(); Inside();
+            _tick.Tick += (s, e) => { if (!_body.IsVisible || DateTime.UtcNow - _drawn < TimeSpan.FromSeconds(10) && Gadget.Every < TimeSpan.FromSeconds(10) && Win.Covered(new WindowInteropHelper(this).Handle)) return; _drawn = DateTime.UtcNow; try { Gadget.Tick(); } catch (Exception x) when (!(x is OutOfMemoryException)) { _tick.Stop(); _h.C.Engine.Log.Error(Type.Name + " gadget stopped", x); } }; SourceInitialized += (s, e) => { Win.Tool(this); HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(Hook); Layer(); }; Rebuild(); Inside();
         }
         static bool Inside<T>(DependencyObject o) where T : DependencyObject { for (; o != null; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o)) if (o is T) return true; return false; }
         static void Fade(UIElement e, double to) => e.BeginAnimation(OpacityProperty, SystemParameters.ClientAreaAnimation ? new DoubleAnimation(to, TimeSpan.FromMilliseconds(160)) : new DoubleAnimation(to, TimeSpan.Zero));

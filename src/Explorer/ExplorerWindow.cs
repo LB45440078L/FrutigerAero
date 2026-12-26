@@ -89,9 +89,15 @@ namespace FrutigerAero.Explorer
         void History() { if (_now == null) return; var m = Menu(_recent); foreach (var q in _now.Pane.Forward) { var place = q; Parts.Item(m, q.Name.Replace("_", "__"), () => _now.Pane.Go(place)); } if (_now.Pane.Current != null) Parts.Item(m, _now.Pane.Current.Name.Replace("_", "__"), null, true); foreach (var q in _now.Pane.Back.Reverse().Take(15)) { var place = q; Parts.Item(m, q.Name.Replace("_", "__"), () => _now.Pane.Go(place)); } m.IsOpen = true; }
         void EditAddress() { _edit.Text = _now?.Pane.Current?.File ?? _now?.Pane.Current?.Name; _crumbs.Visibility = Visibility.Collapsed; _edit.Visibility = Visibility.Visible; _edit.Focus(); _edit.SelectAll(); }
         void EndEdit() { _edit.Visibility = Visibility.Collapsed; _crumbs.Visibility = Visibility.Visible; }
+        /// <summary>A command prompt in the folder on show, as when "cmd" is typed into the address bar of Windows.</summary>
+        void Prompt()
+        {
+            var f = _now.Pane.Current?.File; if (f == null || !Directory.Exists(f)) f = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); var own = StandIns.Path(_c.Settings, _c.Paths, "Microsoft.WindowsTerminal_");
+            Native.PassFocusOn(); if (own != null) ShellImage.Open(own, "\"" + (f.EndsWith("\\") ? f + "." : f) + "\""); else try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe") { WorkingDirectory = f, UseShellExecute = true })?.Dispose(); } catch (System.ComponentModel.Win32Exception) { }
+        }
         void GoTo(string t)
         {
-            t = Environment.ExpandEnvironmentVariables((t ?? "").Trim().Trim('"')); if (t.Length == 0) return; if (t.Length == 2 && t[1] == ':') t += "\\"; if (File.Exists(t)) { ShellImage.Open(t); return; }
+            t = Environment.ExpandEnvironmentVariables((t ?? "").Trim().Trim('"')); if (t.Length == 0) return; if (t.Length == 2 && t[1] == ':') t += "\\"; if (new[] { "cmd", "powershell", "wt", "terminal" }.Contains(t.ToLowerInvariant())) { Prompt(); return; } if (File.Exists(t)) { ShellImage.Open(t); return; }
             var p = Place.From(t) ?? Place.From("shell:" + t); if (p != null && p.Folder) _now.Pane.Go(p); else MessageBox.Show(this, "\"" + t + "\" was not found. Check the spelling and try again.", "File Explorer", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         /// <summary>The Windows search, shown in the same view, so that results can be sorted, copied and opened like any folder.</summary>
@@ -133,7 +139,7 @@ namespace FrutigerAero.Explorer
             var mod = Keyboard.Modifiers; bool ctrl = mod == ModifierKeys.Control, alt = mod == ModifierKeys.Alt;
             if (alt && k == Key.Left) _now.Pane.GoBack(); else if (alt && k == Key.Right) _now.Pane.GoForward(); else if (alt && k == Key.Up) _now.Pane.GoUp(); else if (k == Key.F5 && mod == 0) _now.Pane.Reload();
             else if (ctrl && k == Key.L || alt && k == Key.D || k == Key.F4 && mod == 0) EditAddress(); else if (ctrl && (k == Key.E || k == Key.F) || k == Key.F3 && mod == 0) { _find.Focus(); _find.SelectAll(); }
-            else if (ctrl && k == Key.T) AddTab(Place.From(Home)); else if (ctrl && k == Key.W) CloseTab(_now); else if (ctrl && k == Key.N) Program.Open(_c, _now.Pane.Current?.Id, null);
+            else if (mod == (ModifierKeys.Control | ModifierKeys.Shift) && k == Key.T) Prompt(); else if (ctrl && k == Key.T) AddTab(Place.From(Home)); else if (ctrl && k == Key.W) CloseTab(_now); else if (ctrl && k == Key.N) Program.Open(_c, _now.Pane.Current?.Id, null);
             else if (k == Key.Tab && (mod & ModifierKeys.Control) != 0 && _tabs.Count > 1) _tabs[(_tabs.IndexOf(_now) + ((mod & ModifierKeys.Shift) != 0 ? _tabs.Count - 1 : 1)) % _tabs.Count].Button.IsChecked = true; else return false; return true;
         }
 

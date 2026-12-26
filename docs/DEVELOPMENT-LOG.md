@@ -63,7 +63,8 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 
 ## Outstanding
 
-- Install 1.3.0 on the real desktop: Aero Explorer as default, Windows+E, styling the real File Explorer and desktop, frames around real apps, dragging a frame with the mouse. The PC was locked during the last tests, so mouse, keyboard and real glass were not checked for the new programs.
+- Install 1.4.0 on the real desktop: frames around the real Discord on both displays, Aero programs opened from the taskbar and grouped under its buttons, updating while an Aero program is open.
+- Install a program with the real winget from the Store.
 - Also untested: Terminal glass, the administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
 - Test sign-out, restart, battery mode, and a real Windows update.

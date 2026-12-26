@@ -29,10 +29,24 @@ When transparency is off or unavailable, every level has a solid colour.
 
 - Windows use the system corner setting. In the app, corners are small on controls and slightly larger on cards and panels.
 - Text uses Segoe UI from Windows. No font is shipped.
-- Motion is short and can be reduced or switched off in one place.
+- Every window has the same title bar: icon and title on a soft white glow, and three glass buttons that hang from the top edge. Close is red.
+- On/off choices, tabs, tables, menus and scroll bars follow Windows Vista. All are defined once, in `src/Ui/Theme.xaml`.
 - On/off choices are check boxes with a blue tick, and places to go are blue links, as in the Control Panel of Windows 7.
 - Folder windows and the Control Panel share one glass strip: round buttons, breadcrumb, search (`src/Ui/Chrome`).
 
+## Motion
+
+All movement goes through `src/Ui/Motion.cs`.
+
+| What | Time |
+|---|---|
+| Answer to the pointer (highlight on) | 100 ms |
+| Highlight off | 320 ms |
+| New page, panel or menu: fades in and slides 8 to 14 pixels | 200 ms |
+| Leaving | 110 ms |
+
+Things arrive fast and settle gently, and leave faster than they came. Nothing moves when Windows is set to show no animations. The times follow the research summarised by the [Nielsen Norman Group](https://www.nngroup.com/articles/animation-duration/) and Microsoft's [guidelines for animations](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-animations).
+
 ## Artwork
 
-36 icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows.
+96 program icons, 36 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows.

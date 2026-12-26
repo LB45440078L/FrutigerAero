@@ -32,6 +32,7 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Common Windows settings in an older look | Official APIs for display, sound, power, mouse and keyboard | Built as Aero Control Panel |
 | Buttons, scroll bars, lists and icons in classic programs | Documented hook (`SetWindowsHookEx`), but redirecting functions inside another program is unsupported | Built, optional, off by default |
 | Glass frames around Electron and similar apps | Own window behind the app, no contact with its code | Built, optional, off by default |
+| Opening Aero programs instead of the Windows ones everywhere | Needs a debugger entry that hijacks program starts, as malware does | Rejected. Only our own menus are redirected |
 | Changing the inside of Discord | Needs a modified client, which its terms forbid | Rejected |
 | Restyling the Settings app of Windows | The app refuses outside code | Not possible |
 | Faster folder opening in Explorer | Explorer decides this itself. No setting was found and verified | Not built |

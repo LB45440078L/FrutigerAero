@@ -386,9 +386,10 @@ namespace FrutigerAero
             // Through the shell, so the long-lived agent does not inherit the caller's console or pipes.
             Process.Start(new ProcessStartInfo(p.AgentExe) { UseShellExecute = true, WorkingDirectory = p.Install })?.Dispose();
         }
-        public static void Stop(Log log)
+        /// <param name="programs">Also closes Notepad, Paint and the others, because their files are about to be replaced or removed.</param>
+        public static void Stop(Log log, bool programs = false)
         {
-            foreach (var id in Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
+            foreach (var id in programs ? Companion.All.Concat(Companion.Programs) : Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
             if (!Signal(StopEvent)) return;
             for (int i = 0; i < 50 && IsRunning; i++) Thread.Sleep(100);
             if (IsRunning) log.Warn("The agent did not stop within 5 seconds.");

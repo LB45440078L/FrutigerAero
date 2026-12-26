@@ -133,10 +133,12 @@ namespace AeroTaskbar
         List<Group> Groups()
         {
             var l = new List<Group>(); var by = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase); App Of(string id) => _apps.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase)); foreach (var id in _order) if (!by.ContainsKey(id)) { var g = new Group { Key = id, Pinned = true, App = Of(id) }; g.Name = g.App?.Name; by[id] = g; l.Add(g); }
-            foreach (var w in Desk.Windows()) { var k = Desk.KeyOf(w, _apps, _order); if (!by.TryGetValue(k, out var g)) { by[k] = g = new Group { Key = k, App = Of(k) }; g.Name = g.App?.Name; l.Add(g); } g.Windows.Add(w); if (g.Name == null) g.Name = Describe(w); }
+            foreach (var w in Desk.Windows()) { var k = Stand(w) ?? Desk.KeyOf(w, _apps, _order); if (!by.TryGetValue(k, out var g)) { by[k] = g = new Group { Key = k, App = Of(k) }; g.Name = g.App?.Name; l.Add(g); } g.Windows.Add(w); if (g.Name == null) g.Name = Describe(w); }
             if (_apps.Count > 0 && l.Any(g => g.App == null && g.Windows.Count > 0) && DateTime.UtcNow - _appsAt > TimeSpan.FromMinutes(10)) LoadApps(); // something installed since
             return l.Where(g => g.Windows.Count > 0 || g.App != null).ToList();
         }
+        /// <summary>A window of our Notepad belongs to the button of the Notepad it stands in for.</summary>
+        string Stand(OpenWindow w) { var r = StandIns.Ours(w.Exe); if (r == null) return null; return _apps.Where(a => StandIns.For(a.Id, a.Target) == r && StandIns.Path(_c.Settings, _c.Paths, a.Id, a.Target) != null).OrderByDescending(a => _order.Contains(a.Id)).FirstOrDefault()?.Id; }
         static string Describe(OpenWindow w) { try { if (w.Exe != null) { var d = FileVersionInfo.GetVersionInfo(w.Exe).FileDescription; if (!string.IsNullOrWhiteSpace(d)) return d; } } catch (IOException) { } return w.Title; }
         void Refresh() { if (!_leaving) Show(Groups()); }
         void Show(List<Group> groups)
@@ -170,13 +172,13 @@ namespace AeroTaskbar
         {
             var w = Windows(b); if (w.Count == 0) { _preview.Close(true); Launch(b.Group); return; } if (w.Count > 1) { _preview.Toggle(b); return; } _preview.Close(true); if (w[0].Handle == _active && !Desk.IsIconic(w[0].Handle)) Desk.Minimize(w[0].Handle); else Desk.Activate(w[0].Handle);
         }
-        void Launch(Group g) { if (g.App != null && g.App.Id == "Microsoft.Windows.Explorer") ShellImage.Folder(); else if (g.App != null) ShellImage.Open("explorer.exe", "\"shell:AppsFolder\\" + g.App.Id + "\""); else { var x = g.Windows.FirstOrDefault()?.Exe; if (x != null) ShellImage.Open(x); } }
+        void Launch(Group g, bool windows = false) { var own = g.App == null || windows ? null : StandIns.Path(_c.Settings, _c.Paths, g.App.Id, g.App.Target); if (own != null) { Native.PassFocusOn(); ShellImage.Open(own); } else if (g.App != null && g.App.Id == "Microsoft.Windows.Explorer") ShellImage.Folder(); else if (g.App != null) ShellImage.Open("explorer.exe", "\"shell:AppsFolder\\" + g.App.Id + "\""); else { var x = g.Windows.FirstOrDefault()?.Exe; if (x != null) ShellImage.Open(x); } }
 
         // --- menus -----------------------------------------------------------------------------------------------------
         ContextMenu _menu; ContextMenu Menu(FrameworkElement at) { _preview.Close(true); _menu = new ContextMenu { PlacementTarget = at, Placement = PlacementMode.Top, StaysOpen = false }; _menu.Opened += (s, e) => { if (PresentationSource.FromVisual((ContextMenu)s) is HwndSource h) { SetForegroundWindow(h.Handle); ((ContextMenu)s).Focus(); } }; return _menu; }
         void TaskMenu(TaskButton b)
         {
-            var m = Menu(b); var g = b.Group; var w = Windows(b); Parts.Item(m, g.Name ?? "Open", () => Launch(g)).FontWeight = FontWeights.SemiBold; Parts.Item(m, "Recent items and pinning...", () => JumpList(g)).ToolTip = "Opens the menu that Windows keeps for this program."; if (w.Count > 0) { m.Items.Add(new Separator()); Parts.Item(m, w.Count > 1 ? "Close all " + w.Count + " windows" : "Close window", () => { foreach (var x in w) Desk.Close(x.Handle); }); } m.IsOpen = true;
+            var m = Menu(b); var g = b.Group; var w = Windows(b); Parts.Item(m, g.Name ?? "Open", () => Launch(g)).FontWeight = FontWeights.SemiBold; if (g.App != null && StandIns.Path(_c.Settings, _c.Paths, g.App.Id, g.App.Target) != null) Parts.Item(m, "Open the Windows version", () => Launch(g, true)); Parts.Item(m, "Recent items and pinning...", () => JumpList(g)).ToolTip = "Opens the menu that Windows keeps for this program."; if (w.Count > 0) { m.Items.Add(new Separator()); Parts.Item(m, w.Count > 1 ? "Close all " + w.Count + " windows" : "Close window", () => { foreach (var x in w) Desk.Close(x.Handle); }); } m.IsOpen = true;
         }
         /// <summary>The Windows jump list, through its documented shortcut Windows+Alt+number. Programs further along are reached on the Windows taskbar itself, shown for a few seconds.</summary>
         void JumpList(Group g)
@@ -186,7 +188,7 @@ namespace AeroTaskbar
         }
         void BarMenu()
         {
-            var m = Menu(this); m.Placement = PlacementMode.MousePoint; Parts.Item(m, "Show the desktop", ShowDesktop); m.Items.Add(new Separator()); Parts.Item(m, "Task Manager", () => ShellImage.Open("taskmgr.exe")); Parts.Item(m, "Windows taskbar settings", () => ShellImage.Open("ms-settings:taskbar")); Parts.Item(m, "Frutiger Aero settings", () => ShellImage.Open(_c.Paths.AppExe)); m.IsOpen = true;
+            var m = Menu(this); m.Placement = PlacementMode.MousePoint; Parts.Item(m, "Show the desktop", ShowDesktop); m.Items.Add(new Separator()); Parts.Item(m, "Task Manager", () => { var tm = Path.Combine(Environment.SystemDirectory, "taskmgr.exe"); Native.PassFocusOn(); ShellImage.Open(StandIns.Path(_c.Settings, _c.Paths, null, tm) ?? tm); }); Parts.Item(m, "Windows taskbar settings", () => ShellImage.Open("ms-settings:taskbar")); Parts.Item(m, "Frutiger Aero settings", () => ShellImage.Open(_c.Paths.AppExe)); m.IsOpen = true;
         }
         public static void ShowDesktop() { try { dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); s.ToggleDesktop(); } catch (COMException) { } }
 

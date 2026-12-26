@@ -104,6 +104,7 @@ namespace FrutigerAero.Agent
             _shortcuts.Enable(s.AppIcons);
             if (s.AeroTaskbar && !_contrast) { if (!Companion.IsRunning(Companion.Taskbar)) Open(Companion.Taskbar); } else Companion.Close(Companion.Taskbar, 0);
             if (s.AppFrames && !_contrast) { if (!Companion.IsRunning(Companion.Frames)) Open(Companion.Frames); } else Companion.Close(Companion.Frames, 0);
+            if (s.AeroStart && !Companion.IsRunning(Companion.Start)) Open(Companion.Start, "--ready"); // waits unseen, so that the menu opens at once
             if (s.Gadgets) { if (!Companion.IsRunning(Companion.Gadgets)) Open(Companion.Gadgets); } else Companion.Close(Companion.Gadgets, 0);
             _log.Info($"Configured: profile={s.Profile} frames={(frames ? s.FrameStyle : "off")} windows={_frames?.Count ?? 0} taskbars={_sheen?.Count ?? 0} battery={_battery} contrast={_contrast}");
             Win.TrimMemory();
@@ -115,7 +116,7 @@ namespace FrutigerAero.Agent
             Tuple.Create(Companion.Search, (Func<Settings, bool>)(s => s.AeroSearch), 3u, 0x46u, "Ctrl+Alt+F"),
             Tuple.Create(Companion.Flip, (Func<Settings, bool>)(s => s.AeroFlip), 10u, 0x09u, "Ctrl+Windows+Tab"),
         };
-        void Open(string id) { try { Companion.Open(_engine.Paths, id); } catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { _log.Error("Aero " + id, e); } }
+        void Open(string id, string args = "") { try { Companion.Open(_engine.Paths, id, args); } catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { _log.Error("Aero " + id, e); } }
 
         protected override void Dispose(bool disposing)
         {

@@ -30,6 +30,10 @@ Every look puts a few gadgets on the desktop. Vista Glass docks them in a sideba
 | Ctrl+Alt+F | Aero Search |
 | Ctrl+Windows+Tab | Aero Flip |
 
+## Default programs
+
+To open text files and pictures in Aero Notepad and Aero Photo Viewer, go to **Aero programs** in the Aero Control Panel and press **Choose default programs**. Windows lets only you make that choice.
+
 ## Searching
 
 | Type | To find |

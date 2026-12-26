@@ -33,7 +33,7 @@ namespace FrutigerAero
                     { var src = Path.Combine(e.Paths.Install, f); if (File.Exists(src)) File.Copy(src, Path.Combine(e.Paths.Data, f), true); }
                     return Print(r, o);
                 case "installer-apply": return InstallerApply(rest, e, o);
-                case "stop-agent": AgentControl.Stop(e.Log); return AgentControl.IsRunning ? 1 : 0;
+                case "stop-agent": AgentControl.Stop(e.Log, true); return AgentControl.IsRunning ? 1 : 0;
                 default: o(Usage); return cmd == "help" ? 0 : 1;
             }
         }

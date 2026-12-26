@@ -35,7 +35,7 @@ if ($Assets) {
     foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('apps', "$root\assets\Icons\Apps"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
 }
 Write-Host 'Compile'
-$projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Agent', 'Ctl', 'Screensaver'
+$projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Calculator', 'Notepad', 'Paint', 'Photos', 'Snip', 'Tasks', 'Terminal', 'Store', 'Agent', 'Ctl', 'Screensaver'
 foreach ($p in $projects) { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
 # AeroSkin.dll is the only native part. It needs the C++ build tools of Visual Studio 2022, which -GetTools does not download.
 $native = "$root\build\native"; New-Item -ItemType Directory -Force $native | Out-Null; Invoke-Tool 'AeroSkin (C++)' "$root\src\Skin\build.cmd" @($native)

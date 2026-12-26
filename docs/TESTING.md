@@ -22,9 +22,31 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.4.0
+
+Run on 26 December 2026 from the build folder with separate data, in windows that stay behind all others, operated through the accessibility interface. **The 1.4.0 package has not been installed yet.**
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 220 tests | 220 pass |
+| Calculator | Sums, root, second window in the same process | Pass, 125 MB |
+| Notepad | Line ends, saving, question before losing text, rescue when told to end | Pass, 133 MB |
+| Paint | Open, rotate, save, undo, question before losing a picture. Drawing with the mouse was not tested | Pass, 136 MB |
+| Photo Viewer | Next, wrap around, damaged file, file stays free for others | Pass, 138 MB |
+| Snipping Tool | Selection sheet over all displays, cancel. The test used a drawn stand-in for the screen | Pass, 185 MB |
+| Task Manager | Lists, ends one test process after asking | Pass, 172 MB, 1.5 to 4 % of one core |
+| Terminal | Command, accents, 20,000 lines in 2 to 4 s, tabs, no shell left behind | Pass, 160 MB |
+| Store | Search, asks before installing, cancel, failed hash check. With a stand-in for winget that installs nothing | Pass, 185 MB |
+| Aero Start | Ready in the background; opens in 26 to 39 ms, 257 ms the first time; closes in 16 to 23 ms | Pass, 114 MB |
+| Gadgets | 25 s beside the installed 1.3 | 1.9 % of one core, 1.3 used 3.9 % |
+| Frames | Around a test window: moving 0 pixels off, resizing 16 at worst, 0 afterwards | Pass. Real Discord not tried |
+| Aero Explorer, Control Panel | Tests of 1.3 repeated | Pass |
+
+Explorer and Control Panel tests can fail when several programs are tested at once and compete for the processor. They pass alone.
+
 ## Version 1.3.0
 
-The programs were started from the build folder with separate data, while the PC was locked. They were operated through the accessibility interface, not with mouse and keyboard. **The 1.3.0 package has not been installed yet.**
+The programs were started from the build folder with separate data, while the PC was locked. They were operated through the accessibility interface, not with mouse and keyboard. The owner installed the package later the same day.
 
 | Area | Test | Result |
 |---|---|---|
@@ -123,6 +145,11 @@ Window pictures were taken over a wallpaper-filled test window, so no private co
 ![Other programs](images/other-programs.png)
 ![Frame around an app](images/app-frame.png)
 ![Gadgets page](images/settings-gadgets.png)
+
+**Aero programs.** The data shown is made up.
+![Calculator, Paint, Terminal, Task Manager, Photo Viewer and Snipping Tool](images/programs.png)
+![Store](images/store.png)
+![Choosing the programs](images/aero-programs.png)
 
 **Setup**
 ![Setup](images/setup.png)

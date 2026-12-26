@@ -33,7 +33,7 @@ namespace FrutigerAero.Explorer
 
         public static void Open(AeroContext c, string folder, string select)
         {
-            _idle?.Stop(); var w = new ExplorerWindow(c, folder ?? ExplorerWindow.Home, select); w.Closed += (s, e) => { if (Application.Current.Windows.OfType<ExplorerWindow>().All(x => x == w)) _idle?.Start(); }; w.Show(); _shown = true; AeroApp.Front(w);
+            _idle?.Stop(); var w = new ExplorerWindow(c, folder ?? ExplorerWindow.Home, select); w.Closed += (s, e) => { if (Application.Current.Windows.OfType<ExplorerWindow>().All(x => x == w)) _idle?.Start(); }; AeroProgram.Cascade(w); w.Show(); _shown = true; AeroApp.Front(w);
         }
     }
 }

@@ -1,5 +1,33 @@
 # Release notes
 
+## 1.4.0 (26 December 2026)
+
+**New**
+
+- **Eight Aero programs:** Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal and Store. Aero Start and the Aero taskbar open them in place of the Windows versions. Right-click an entry to open the Windows version once, or choose for each program on the page **Aero programs**.
+- **Vista title bars** with glass buttons on every window of the theme, and Vista scroll bars, tabs, tables and menus.
+- **66 more program icons,** 96 in all.
+- **Terminal from a folder:** type `cmd` or `powershell` in the address bar of Aero Explorer, or press Ctrl+Shift+T.
+
+**Fixed**
+
+- **Frames around Discord and other apps were out of place** on a display with another scale than the one the PC started with. The programs of the theme did not know the scale of each display. This also affected the taskbar, gadgets and Start.
+- The frame now joins the app without a gap and moves with it.
+- New Aero Explorer windows no longer open exactly on top of each other.
+
+**Smoother**
+
+- Aero Start waits in the background and opens in about 0.03 seconds. It uses 114 MB after use, where 1.3 used up to 362 MB.
+- Gadgets need about half the processor time, and nearly rest while other windows cover them.
+- One set of rules for all movement. Turning off animations in Windows turns off all of it.
+
+**Know before you upgrade**
+
+- The programs of Windows stay installed and unchanged. Ctrl+Shift+Esc, Windows+number and links in other programs still open them.
+- The Store installs programs from the package list of Windows (winget), after you confirm each one. It does not replace your Microsoft account, purchases or games.
+- An update closes open Aero programs. Unsaved text and pictures are put in **Documents\Rescued by Frutiger Aero**. Programs running in Aero Terminal end.
+- What is inside Discord and other modern apps does not change, only the frame around them.
+
 ## 1.3.0 (23 December 2026)
 
 **New**

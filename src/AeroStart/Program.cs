@@ -64,10 +64,19 @@ namespace AeroStart
             var right = new StackPanel { Margin = new Thickness(4, 12, 12, 0) }; right.Children.Add(new Border { Width = 62, Height = 62, CornerRadius = new CornerRadius(7), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8), BorderThickness = new Thickness(1), BorderBrush = Brushes.White, Background = new LinearGradientBrush(Color.FromArgb(150, 255, 255, 255), Color.FromArgb(50, 255, 255, 255), 90), Padding = new Thickness(4), Child = UserPicture() });
             string prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); Place(right, Environment.UserName, () => ShellImage.Folder(prof)); Place(right, "Documents", () => ShellImage.Folder("shell:Personal")); Place(right, "Pictures", () => ShellImage.Folder("shell:My Pictures")); Place(right, "Music", () => ShellImage.Folder("shell:My Music")); Place(right, "Downloads", () => ShellImage.Folder("shell:Downloads")); Sep(right); Place(right, "This PC", () => ShellImage.Folder("shell:MyComputerFolder")); Place(right, "Network", () => ShellImage.Folder("shell:NetworkPlacesFolder")); Sep(right); Place(right, "Control Panel", () => { Native.PassFocusOn(); Shell.Run(p.AppExe, "/page Control"); }); Place(right, "Personalise", () => { Native.PassFocusOn(); Shell.Run(p.AppExe, "/page Home"); }); Place(right, "Windows Settings", () => Shell.Run("ms-settings:")); Place(right, "Run...", () => Shell.Run("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}")); Grid.SetColumn(right, 1); g.Children.Add(right);
             var power = new Button { Content = "Power  \u25B8", Margin = new Thickness(4, 4, 12, 11), MinHeight = 32 }; var m = new ContextMenu { Placement = PlacementMode.Top, PlacementTarget = power }; void Cmd(string t, Action a) { var i = new MenuItem { Header = t }; i.Click += (o, e) => { Hide(); a(); }; m.Items.Add(i); } Cmd("Lock", () => Shell.LockWorkStation()); Cmd("Sign out", () => Shell.Run("shutdown.exe", "/l")); Cmd("Sleep", () => Shell.SetSuspendState(false, false, false)); Cmd("Restart", () => Shell.Run("shutdown.exe", "/r /t 0")); Cmd("Shut down", () => Shell.Run("shutdown.exe", "/s /hybrid /t 0")); power.Click += (o, e) => m.IsOpen = true; Grid.SetColumn(power, 1); Grid.SetRow(power, 1); g.Children.Add(power);
-            Content = g; _q.TextChanged += (o, e) => Fill(); PreviewKeyDown += Keys; _list.PreviewMouseLeftButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem i) Launch((AppItem)i.DataContext); }; _list.PreviewMouseRightButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem i) RowMenu((AppItem)i.DataContext); };
+            Content = g; _q.TextChanged += (o, e) => { if (_q.Text.Length > 0) LoadFiles(); Fill(); }; PreviewKeyDown += Keys; _list.PreviewMouseLeftButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem i) Launch((AppItem)i.DataContext); }; _list.PreviewMouseRightButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem i) RowMenu((AppItem)i.DataContext); };
             Deactivated += (o, e) => { if (!Pinned && !m.IsOpen && !_menu) Hide(); };
-            Fill(); var t = new Thread(() => { List<AppItem> a; try { a = Shell.Apps(); } catch (Exception e) when (e is COMException || e is InvalidCastException) { return; } Dispatcher.BeginInvoke(new Action(() => { _apps = a; Seed(); Fill(); })); }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
+            IsVisibleChanged += (o, e) => { _rest.Stop(); if (!IsVisible) _rest.Start(); }; _rest.Tick += (o, e) => { if (_service != null && _service.Building) return; _rest.Stop(); if (_service == null) return; _files = null; _service.Dispose(); _service = null; System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); }; // the menu stays ready, the file index does not stay in memory
+            c.SettingsChanged += () => { if (!_c.Settings.AeroStart && !IsVisible) Application.Current.Shutdown(); else Fill(); }; Fill(); LoadApps();
         }
+        readonly DispatcherTimer _rest = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) }; DateTime _appsAt;
+        /// <summary>Reads the installed programs again when the list is older than a minute. The menu opens with the list it has.</summary>
+        void LoadApps()
+        {
+            if (DateTime.UtcNow - _appsAt < TimeSpan.FromMinutes(1)) return; _appsAt = DateTime.UtcNow; var t = new Thread(() => { List<AppItem> a; try { a = Shell.Apps(); } catch (Exception e) when (e is COMException || e is InvalidCastException) { return; } Dispatcher.BeginInvoke(new Action(() => { if (a.Select(x => x.Id + x.Name).SequenceEqual(_apps.Select(x => x.Id + x.Name))) return; _apps = a; Seed(); Fill(); })); }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
+        }
+        /// <summary>Our own Notepad is not listed next to the Notepad of Windows when it opens in its place anyway.</summary>
+        IEnumerable<AppItem> Listed { get { var active = new HashSet<string>(_apps.Select(a => StandIns.Path(_c.Settings, _p, a.Id)).Where(x => x != null).Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase); return _apps.Where(a => !(StandIns.Ours(a.Id) is StandIns.Rule r && active.Contains(r.Exe))); } }
         static UIElement UserPicture() { return new Image { Source = Art.Icon(new ProductPaths().Icons, "user_folder", 64) }; }
         void Seed()
         {
@@ -77,7 +86,7 @@ namespace AeroStart
         void Fill()
         {
             var q = _q.Text.Trim(); int run = ++_run; IEnumerable<AppItem> r;
-            if (q.Length > 0) r = _apps.Where(a => a.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0).OrderByDescending(a => a.Name.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).ThenByDescending(a => Count(a.Id)).ThenBy(a => a.Name); else if (_showAll) r = _apps; else { var pin = _d.Pinned.Select(id => _apps.FirstOrDefault(a => a.Id == id)).Where(a => a != null).ToList(); r = pin.Concat(_apps.Where(a => Count(a.Id) > 0 && !pin.Contains(a)).OrderByDescending(a => Count(a.Id)).Take(Math.Max(0, 11 - pin.Count))); }
+            if (q.Length > 0) r = Listed.Where(a => a.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0).OrderByDescending(a => a.Name.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).ThenByDescending(a => Count(a.Id)).ThenBy(a => a.Name); else if (_showAll) r = Listed; else { var pin = _d.Pinned.Select(id => _apps.FirstOrDefault(a => a.Id == id)).Where(a => a != null).ToList(); r = pin.Concat(_apps.Where(a => Count(a.Id) > 0 && !pin.Contains(a)).OrderByDescending(a => Count(a.Id)).Take(Math.Max(0, 11 - pin.Count))); }
             var l = r.ToList(); _all.Content = _showAll ? "\u25C2  Back" : "All programs  \u25B8"; _all.Visibility = q.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
             if (q.Length < 2 || _files == null) { Show(l, q.Length > 0); return; }
             var files = _files; System.Threading.Tasks.Task.Run(() => files.Search(FrutigerAero.Search.Query.Parse(q), 8)).ContinueWith(t => // the list is replaced once, so nothing jumps
@@ -93,18 +102,18 @@ namespace AeroStart
         void LoadFiles()
         {
             if (!_c.Settings.SearchFilesInStart) { _files = null; return; }
-            var v = new FrutigerAero.Search.SearchService(_p, _c.Settings, _c.Engine.Log); v.Changed += () => Dispatcher.BeginInvoke(new Action(() => { bool first = _files == null; _files = v.Index ?? _files; if (first && _q.Text.Length > 1) Fill(); })); v.Start(TimeSpan.FromHours(4), false);
+            if (_service != null) return; var v = _service = new FrutigerAero.Search.SearchService(_p, _c.Settings, _c.Engine.Log); v.Changed += () => { if (v.Index == _files) return; Dispatcher.BeginInvoke(new Action(() => { if (v != _service) return; bool first = _files == null; _files = v.Index ?? _files; if (first && _q.Text.Length > 1) Fill(); })); }; v.Start(TimeSpan.FromHours(4), false);
         }
-        int Count(string id) => _d.Launches.TryGetValue(id, out var n) ? n : 0;
-        void Launch(AppItem a)
+        FrutigerAero.Search.SearchService _service; int Count(string id) => _d.Launches.TryGetValue(id, out var n) ? n : 0;
+        void Launch(AppItem a, bool windows = false)
         {
             if (a == null || a.IsHeading) return; Hide(); if (a.Path != null) { Shell.Run(a.Path); return; } if (a.More) { Companion.Open(_p, Companion.Search, "/find \"" + _q.Text.Trim().Replace("\"", "") + "\""); return; }
-            _d.Launches[a.Id] = Count(a.Id) + 1; Json.Save(_file, _d); Shell.Run("explorer.exe", "\"shell:AppsFolder\\" + a.Id + "\""); }
+            _d.Launches[a.Id] = Count(a.Id) + 1; Json.Save(_file, _d); var own = windows ? null : StandIns.Path(_c.Settings, _p, a.Id); if (own != null) { Native.PassFocusOn(); Shell.Run(own); } else Shell.Run("explorer.exe", "\"shell:AppsFolder\\" + a.Id + "\""); }
         void RowMenu(AppItem a)
         {
             if (a.IsHeading || a.More) return; var m = new ContextMenu(); Parts.Item(m, "Open", () => Launch(a)).FontWeight = FontWeights.SemiBold;
             if (a.Path != null) { Parts.Item(m, "Open folder", () => { Hide(); ShellImage.Reveal(a.Path); }); }
-            else { bool on = _d.Pinned.Contains(a.Id); Parts.Item(m, on ? "Unpin from Aero Start" : "Pin to Aero Start", () => { if (on) _d.Pinned.Remove(a.Id); else _d.Pinned.Add(a.Id); Json.Save(_file, _d); Fill(); }); }
+            else { if (StandIns.Path(_c.Settings, _p, a.Id) != null) Parts.Item(m, "Open the Windows version", () => Launch(a, true)); bool on = _d.Pinned.Contains(a.Id); Parts.Item(m, on ? "Unpin from Aero Start" : "Pin to Aero Start", () => { if (on) _d.Pinned.Remove(a.Id); else _d.Pinned.Add(a.Id); Json.Save(_file, _d); Fill(); }); }
             m.Closed += (o, e) => _menu = false; _menu = true; m.IsOpen = true;
         }
         bool _menu;
@@ -125,9 +134,9 @@ namespace AeroStart
 
         public void Toggle()
         {
-            if (IsVisible) { Hide(); return; } LoadFiles(); _q.Clear(); _showAll = false; Fill(); var wa = SystemParameters.WorkArea; bool bar = _c.Settings.AeroTaskbar && Companion.IsRunning(Companion.Taskbar), left = bar ? _c.Settings.TaskbarAlign != Choice.Center : Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\" + Planner.Advanced, "TaskbarAl", 1) is int i && i == 0;
-            Height = Math.Min(622, wa.Height - 20); int gap = bar ? 2 : 10; Left = left ? wa.Left + gap : wa.Left + (wa.Width - Width) / 2; Top = wa.Bottom - Height - gap; // the orb sits right below, as in Windows 7
-            Show(); Activate(); _q.Focus(); Keyboard.Focus(_q);
+            if (IsVisible) { Hide(); return; } LoadApps(); _q.Clear(); _showAll = false; Fill(); var wa = Screens.Work; bool bar = _c.Settings.AeroTaskbar && Companion.IsRunning(Companion.Taskbar), left = bar ? _c.Settings.TaskbarAlign != Choice.Center : Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\" + Planner.Advanced, "TaskbarAl", 1) is int i && i == 0;
+            double high = Math.Min(622, wa.Height - 20); int gap = bar ? 2 : 10; Screens.Place(this, new Rect(left ? wa.Left + gap : wa.Left + (wa.Width - 480) / 2, wa.Bottom - high - gap, 480, high)); // the orb sits right below, as in Windows 7
+            Motion.Enter((FrameworkElement)Content, 0, 14); Show(); if (!AeroApp.Quiet) Activate(); _q.Focus(); Keyboard.Focus(_q);
         }
     }
 
@@ -136,7 +145,7 @@ namespace AeroStart
         [STAThread]
         static int Main(string[] args) => AeroApp.Run(Companion.Start, "Aero Start", args, c =>
         {
-            var w = new StartWindow(c) { Pinned = args.Contains("--stay") }; c.ExitWhenIdle(w, TimeSpan.FromMinutes(3)); return a => w.Toggle();
+            var w = new StartWindow(c) { Pinned = args.Contains("--stay") }; if (!c.Settings.AeroStart) c.ExitWhenIdle(w, TimeSpan.FromMinutes(3)); return a => { if (!a.Contains("--ready")) w.Toggle(); };
         });
     }
 }

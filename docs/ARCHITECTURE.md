@@ -7,6 +7,7 @@
 | Aero taskbar | `src/Taskbar` | Glass taskbar over the Windows one, with a guard process |
 | Aero Control Panel | `src/App` | Theme settings, common Windows settings, and the commands the installer runs |
 | Aero Explorer | `src/Explorer` | Window, tabs, address bar and search around the folder view of Windows (`IExplorerBrowser`) |
+| Aero programs | `src/Calculator`, `Notepad`, `Paint`, `Photos`, `Snip`, `Tasks`, `Terminal`, `Store` | One small program each. Their logic is in `src/Core`, where it is tested without a window |
 | Aero Frames | `src/Frames` | Glass frames around apps with a title bar of their own |
 | Drawing library | `src/Skin` | `AeroSkin.dll`, C++: draws classic controls and exchanges icons inside one process |
 | Shared interface | `src/Ui` | Theme, glass window, menus, icons, and the common life cycle of the programs below |
@@ -44,6 +45,15 @@
 
 `assets/Icons/icons.map` lists which icon is replaced by which. Icons of Windows are read from where they are; none is copied into the product.
 
+## Aero programs in place of the Windows ones
+
+- `src/Core/StandIns.cs` lists which program stands in for which app. Only Aero Start, the Aero taskbar and Aero Explorer ask it. No file, association or registry redirection of Windows is changed.
+- `AeroProgram.Run` hosts them: all windows of a program share one process, which waits two minutes after the last window closes.
+- Turning the theme off leaves them open. An update signals them to end; Notepad and Paint first save unsaved work to Documents.
+- The installer registers Notepad and Photo Viewer as candidates under Default apps. Only the user can make them the default.
+- Terminal runs shells through ConPTY, the documented pseudo console. `VtScreen` interprets their output.
+- Store starts `winget.exe` with the source fixed to `winget`. Package names are checked against a strict pattern, and the hash check of winget is never turned off.
+
 ## The file index
 
 - Names, sizes and dates sit in flat arrays, about 60 bytes for each item. A parent always comes before its children, so folder questions need one pass.
@@ -54,10 +64,11 @@
 
 ## Network
 
-Only `src/Gadgets/Online.cs` uses the network, through one function. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
+Only `src/Gadgets/Online.cs` uses the network itself, through one function. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
 
-## Three findings worth keeping
+## Findings worth keeping
 
+- **Display scale:** a manifest that depends on `OutputType` in `Directory.Build.props` is silently left out, because that property is not known yet. It now sits in `Directory.Build.targets`, and a test reads the finished programs.
 - **Aero taskbar:** the Windows taskbar gets alpha 0 and lets clicks through, and a window property records its earlier style. A second `AeroTaskbar.exe /guard` waits for the first to end, or to hang for about 20 seconds, and undoes both. The recovery script does the same without any product file. Program order comes from the Windows taskbar through UI Automation, so Windows+1 to 9 match.
 - **Shortcuts:** `backup/shortcuts.json` holds each complete original file. A shortcut that its program or the user has changed since is not overwritten.
 - **Shared icons:** the elevated step keeps icons and originals in `ProgramData\FrutigerAero`, writable by administrators only, and refuses a folder of that name made by anyone else.

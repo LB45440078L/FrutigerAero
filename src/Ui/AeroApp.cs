@@ -36,6 +36,13 @@ namespace FrutigerAero.Ui
     {
         /// <summary>For interface tests: windows open behind all others and never take the focus, so that whoever uses the PC is not disturbed.</summary>
         public static readonly bool Quiet = Environment.GetEnvironmentVariable("FRUTIGER_AERO_QUIET") == "1";
+        /// <summary>True from the moment the program has to end: nobody may be asked anything any more.</summary>
+        public static bool Ending { get; private set; }
+        /// <summary>Raised before the program is closed from outside (an update, or signing out), to put unsaved work in a safe place.</summary>
+        public static event Action Rescue;
+        static void End() { if (Ending) return; Ending = true; foreach (Action a in Rescue?.GetInvocationList() ?? new Delegate[0]) try { a(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is NotSupportedException || e is System.Runtime.InteropServices.ExternalException) { } }
+        /// <summary>A free file name in Documents for work that was not saved.</summary>
+        public static string RescueFile(string name, string ending) { var d = Quiet ? Path.Combine(Environment.GetEnvironmentVariable("FRUTIGER_AERO_DATA") ?? Path.GetTempPath(), "Rescued") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Rescued by Frutiger Aero"); Directory.CreateDirectory(d); var b = string.Concat(Path.GetFileNameWithoutExtension(name ?? "Untitled").Split(Path.GetInvalidFileNameChars())); for (int i = 1; ; i++) { var f = Path.Combine(d, b + (i > 1 ? " (" + i + ")" : "") + ending); if (!File.Exists(f)) return f; } }
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         /// <summary>Shows a window in front, wherever it was before.</summary>
         public static void Front(Window w)
@@ -62,12 +69,13 @@ namespace FrutigerAero.Ui
                 }
                 quit.Reset(); c.Settings = Read(c.Engine); ShellImage.Use(c.Paths, c.Settings);
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; LoadTheme(app); Tokens.Apply(app.Resources, c.Settings);
-                app.DispatcherUnhandledException += (s, x) => { c.Engine.Log.Error(title, x.Exception); x.Handled = true; app.Shutdown(1); };
+                app.SessionEnding += (s, x) => End();
+                app.DispatcherUnhandledException += (s, x) => { c.Engine.Log.Error(title, x.Exception); x.Handled = true; End(); app.Shutdown(1); };
                 app.Startup += (s, x) => // inside the message loop, so that errors are logged and background results find their way back
                 {
                     var activate = create(c);
                     ThreadPool.RegisterWaitForSingleObject(toggle, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { foreach (var x in TakeArgs(c.Paths.Data, handover)) activate(x); })), null, -1, false);
-                    ThreadPool.RegisterWaitForSingleObject(quit, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => app.Shutdown())), null, -1, true); activate(args);
+                    ThreadPool.RegisterWaitForSingleObject(quit, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { End(); app.Shutdown(); })), null, -1, true); activate(args);
                 };
                 using (Follow(c, app)) return app.Run();
             }

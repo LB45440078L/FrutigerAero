@@ -31,7 +31,7 @@ namespace FrutigerAero.Ui
             });
         }
         /// <summary>A second window does not hide the first one exactly.</summary>
-        static void Cascade(Window w)
+        public static void Cascade(Window w)
         {
             var last = Application.Current.Windows.OfType<GlassWindow>().LastOrDefault(x => x != w && x.IsVisible && x.WindowState == WindowState.Normal); if (last == null || w.WindowStartupLocation == WindowStartupLocation.Manual || w.IsVisible) return;
             w.WindowStartupLocation = WindowStartupLocation.Manual; var a = Screens.Work; double x = last.Left + 28, y = last.Top + 28; if (x + w.Width > a.Right || y + w.Height > a.Bottom) { x = a.Left + 40; y = a.Top + 40; } w.Left = x; w.Top = y;

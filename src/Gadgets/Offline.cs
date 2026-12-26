@@ -44,15 +44,26 @@ namespace AeroGadgets
         public override FrameworkElement Build() { _c = new Canvas2 { Width = W, Height = H, Paint = Draw }; return _c; }
         DateTime Now => Data["sample"] == "1" ? new DateTime(2026, 6, 21, 10, 9, 36) : TimeZoneInfo.ConvertTime(DateTime.UtcNow, TimeZoneInfo.Utc, Zone);
         public override void Tick() { var n = Now; int k = Seconds ? n.Second : n.Minute; if (k == _last) return; _last = k; _c.Redraw(); AutomationProperties.SetName(_c, "Clock, " + n.ToString("t")); }
+        DrawingGroup _face; string _faceOf;
+        /// <summary>The face changes once a day, the hands every second. Only the hands are made again.</summary>
         void Draw(DrawingContext d)
         {
-            var n = Now; int f = Data.Int("face", 0) & 3; double c = 74, r = 68; bool dark = f == 3; Brush ink = dark ? Brushes.White : new SolidColorBrush(Color.FromRgb(22, 44, 58)); var rim = f == 0 ? Pen2.V("#F4FCFF", 0, "#8FD0EA", .45, "#2E86AE", .5, "#A9E2F4", 1) : f == 1 ? Pen2.V("#FFFFFF", 0, "#C9D6DE", .5, "#8FA3AF", .5, "#EEF4F7", 1) : f == 2 ? Pen2.V("#E6F9C8", 0, "#8CCB4E", .45, "#4C8F22", .5, "#B9E98A", 1) : Pen2.V("#7E97A6", 0, "#2B3F4C", .5, "#0E1A22", .5, "#5C7585", 1);
+            var n = Now; var k = n.Date.Ticks + "|" + Data["face"] + "|" + Data["label"]; if (_face == null || k != _faceOf) { _faceOf = k; _face = new DrawingGroup(); using (var x = _face.Open()) Face(x, n); _face.Freeze(); } d.DrawDrawing(_face); Hands(d, n);
+        }
+        void Face(DrawingContext d, DateTime n)
+        {
+            int f = Data.Int("face", 0) & 3; double c = 74, r = 68; bool dark = f == 3; Brush ink = dark ? Brushes.White : new SolidColorBrush(Color.FromRgb(22, 44, 58)); var rim = Rim(f);
             d.DrawEllipse(rim, Pen2.P("#90203848", 1), new Point(c, c), r, r); var face = f == 0 ? Pen2.V("#D9F4FC", 0, "#A6E0F3", .5, "#7CCDE9", .51, "#CDF1FB", 1) : f == 1 ? Pen2.V("#FFFFFF", 0, "#EDF2F5", 1) : f == 2 ? Pen2.V("#F7FEEA", 0, "#D9F3B4", .5, "#C3E890", .51, "#ECFBD3", 1) : Pen2.V("#1D3344", 0, "#0A1822", 1); d.DrawEllipse(face, Pen2.P("#70304858", 1), new Point(c, c), 58, 58);
             if (f == 2) for (int i = 0; i < 2; i++) { d.PushTransform(new RotateTransform(i * 180 - 35, c, c)); var leaf = Geometry.Parse("M74,74 C54,60 44,42 50,26 C70,30 82,50 74,74 Z"); d.DrawGeometry(new SolidColorBrush(Color.FromArgb(70, 70, 150, 40)), null, leaf); d.DrawGeometry(null, Pen2.P("#50FFFFFF", 1.2), Geometry.Parse("M74,74 C66,58 58,42 51,28")); d.Pop(); }
             if (f == 0) foreach (var b in new[] { new[] { 104, 104, 7.0 }, new[] { 94, 116, 4.0 }, new[] { 46, 108, 5.0 } }) { d.DrawEllipse(Pen2.R("#90FFFFFF", 0, "#20FFFFFF", .7, "#80FFFFFF", 1), null, new Point(b[0], b[1]), b[2], b[2]); }
             d.DrawGeometry(dark ? Pen2.V("#70FFFFFF", 0, "#10FFFFFF", 1) : Pen2.V("#D8FFFFFF", 0, "#30FFFFFF", 1), null, Pen2.Upper(c, c, 57, .72)); // below the numbers and hands, which stay sharp
             for (int i = 0; i < 60; i++) { bool h = i % 5 == 0; if (!h && f == 0) continue; d.DrawLine(new Pen(ink, h ? 2 : .8), Pen2.On(c, c, i * 6, h ? 50 : 53), Pen2.On(c, c, i * 6, 55)); } if (f == 1 || f == 3) for (int i = 1; i <= 12; i++) { var p = Pen2.On(c, c, i * 30, 41); Pen2.Text(d, i.ToString(), p.X, p.Y, 13, ink, FontWeights.SemiBold); } else foreach (var i in new[] { 12, 3, 6, 9 }) { var p = Pen2.On(c, c, i * 30, 40); Pen2.Text(d, i.ToString(), p.X, p.Y, 15, ink, FontWeights.Light); }
             if (Data["label"] is string l && l.Length > 0) Pen2.Text(d, l, c, c + 20, 10, ink, FontWeights.SemiBold); else Pen2.Text(d, n.ToString("ddd d", CultureInfo.CurrentCulture), c, c + 20, 10, ink, FontWeights.Normal);
+        }
+        static Brush Rim(int f) => f == 0 ? Pen2.V("#F4FCFF", 0, "#8FD0EA", .45, "#2E86AE", .5, "#A9E2F4", 1) : f == 1 ? Pen2.V("#FFFFFF", 0, "#C9D6DE", .5, "#8FA3AF", .5, "#EEF4F7", 1) : f == 2 ? Pen2.V("#E6F9C8", 0, "#8CCB4E", .45, "#4C8F22", .5, "#B9E98A", 1) : Pen2.V("#7E97A6", 0, "#2B3F4C", .5, "#0E1A22", .5, "#5C7585", 1);
+        void Hands(DrawingContext d, DateTime n)
+        {
+            int f = Data.Int("face", 0) & 3; double c = 74; bool dark = f == 3; Brush ink = dark ? Brushes.White : new SolidColorBrush(Color.FromRgb(22, 44, 58)), rim = Rim(f);
             void Hand(double deg, double len, double back, double w, Brush b) { d.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb(50, 0, 0, 0)), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Offset(Pen2.On(c, c, deg + 180, back)), Offset(Pen2.On(c, c, deg, len))); d.DrawLine(new Pen(b, w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Pen2.On(c, c, deg + 180, back), Pen2.On(c, c, deg, len)); }
             Hand(n.Hour % 12 * 30 + n.Minute * .5, 29, 5, 4.4, ink); Hand(n.Minute * 6 + n.Second * .1, 45, 7, 3, ink); if (Seconds) Hand(n.Second * 6, 49, 12, 1.2, new SolidColorBrush(dark ? Color.FromRgb(120, 214, 255) : Color.FromRgb(214, 70, 34))); d.DrawEllipse(rim, Pen2.P("#A0203040", 1), new Point(c, c), 4, 4);
         }

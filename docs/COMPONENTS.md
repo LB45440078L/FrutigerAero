@@ -10,7 +10,7 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Glass title bars | Done | DWM acrylic backdrop | Apps that draw their own title bar (browsers, Office, Terminal) keep it. Windows turns blur off for inactive windows, so those get a pale tint | Pass |
 | Mica, tint or stock title bars | Done | Same | Mica is nearly white over light wallpapers | Pass |
 | Borders and corners | Done | DWM attributes | Windows offers three corner sizes only | Pass |
-| Caption buttons | Not possible | | Shape and glow need a system theme file | |
+| Caption buttons | Own windows only | Drawn by the theme | In other programs, shape and glow need a system theme file | Pass |
 | Taskbar colour | Done | Accent on dark system mode | Quick Settings and notifications follow the dark mode | Pass, changes without restarting Explorer |
 | Aero taskbar | Alternative | Own window over the Windows taskbar, which is made transparent and keeps running | Main display only. No badges or progress bars. Windows+T shows the Windows taskbar | Pass live: buttons, previews, menus, jump list, system panels, forced crash |
 | Taskbar gloss | Done | Click-through overlay | Only while the Aero taskbar is off, and on other displays | Pass |
@@ -21,14 +21,15 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Window switcher | Alternative | Aero Flip, Ctrl+Windows+Tab | Shows still pictures, not live windows. Minimised windows appear as a card | Pass with 5 windows |
 | Shake to minimise | Done | Explorer value | May need signing out and in | Registry only |
 | System, drive and file type icons | Done | `DefaultIcon` | File types that belong to a modern app keep that app's icon. Here that is .txt and .ini, which belong to Notepad | Pass for This PC, Recycle Bin, Network, drive C, .bat and .zip. No change for .txt and .ini |
-| Program icons (29) | Done | Icon of the shortcut; the original file is kept | Store apps keep their own icon in the Windows menus | Pass on copies of 44 real shortcuts: 14 changed, all restored exactly |
+| Program icons (96) | Done | Icon of the shortcut; the original file is kept | Store apps keep their own icon in the Windows menus | Pass on copies of 44 real shortcuts: 14 changed, all restored exactly |
 | Shared shortcuts and ordinary folders | Optional | Needs an administrator: shared `.lnk` files and `Shell Icons` for the whole PC | Whether this Windows build uses the folder value is not verified | Refusal without rights tested. The step itself has not been run |
 | File Explorer and Notepad toolbars | Done | DWM acrylic backdrop | The file list and text area stay solid: glass there makes text unreadable | Pass, seen in both |
 | Terminal and consoles | Done | Terminal fragment file, one settings line, console values | Colours chosen in Terminal win | File tests pass. Not seen live |
 | Full right-click menus | Done | Per-user COM override | Needs one Explorer restart | Pass, compared with the modern menu |
 | Aero Explorer | Alternative | `IExplorerBrowser` in an own window | The File Explorer of Windows still opens from programs that start it directly. Folders with a preview picture keep the Windows 11 folder | Pass as a normal window: open, search, back, breadcrumb, select, several windows. Not yet used as the default for folders |
+| Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal, Store | Alternative | Own programs, opened by Aero Start and the Aero taskbar | The Windows versions still open from Ctrl+Shift+Esc, Windows+number and other programs. Paint has no layers. Store shows no ratings or pictures. Terminal has no split panes | Pass in interface tests of each program, in background windows. The Store was tested with a stand-in for winget that installs nothing. Opening them from the taskbar is not tried live |
 | Buttons, scroll bars, lists, progress bars, folder icons in classic programs | Optional | `AeroSkin.dll` inside the program | Off by default. 64-bit programs only. Dark programs keep their look | Pass in Aero Explorer and in test programs of our own. Not tried in the real File Explorer |
-| Frames of Discord, Spotify, VS Code and similar | Optional | Glass window behind the app | Off by default. Hidden when maximised or at the top edge. The inside is unchanged | Pass around a test window. Not tried with the real apps |
+| Frames of Discord, Spotify, VS Code and similar | Optional | Glass window behind the app | Off by default. Hidden when maximised or at the top edge. The inside is unchanged | Pass around a test window: 0 pixels off while moving, up to 16 for a moment while resizing, 0 afterwards. Not tried with the real apps |
 | Notifications, Quick Settings, widgets | Colour only | Accent and mode | Layout needs injection | Not inspected |
 | Pointers (15) | Done | Control Panel cursors | | Every size loads in automated tests. Not photographed |
 | Sounds (16) | Done | Sound scheme | UAC sound is never changed | Values and files checked. Not listened to |
