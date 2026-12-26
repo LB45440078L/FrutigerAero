@@ -24,7 +24,7 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 
 ## Version 1.4.0
 
-Run on 26 December 2026 from the build folder with separate data, in windows that stay behind all others, operated through the accessibility interface. **The 1.4.0 package has not been installed yet.**
+Run on 26 December 2026 from the build folder with separate data, in windows that stay behind all others, operated through the accessibility interface. The package was then installed over 1.3.0 on the real desktop: 17 to 20 seconds, settings kept, screen saver removed, and the pinned Microsoft Store button opened Aero Store and grouped its window. Frames around the real Discord were not checked, because Discord was not open.
 
 | Area | Test | Result |
 |---|---|---|

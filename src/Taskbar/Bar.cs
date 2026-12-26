@@ -132,13 +132,17 @@ namespace AeroTaskbar
         // --- buttons ---------------------------------------------------------------------------------------------------
         List<Group> Groups()
         {
-            var l = new List<Group>(); var by = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase); App Of(string id) => _apps.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase)); foreach (var id in _order) if (!by.ContainsKey(id)) { var g = new Group { Key = id, Pinned = true, App = Of(id) }; g.Name = g.App?.Name; by[id] = g; l.Add(g); }
+            var l = new List<Group>(); var by = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase); App Of(string id) => _apps.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase)); foreach (var id in _order) if (!by.ContainsKey(id) && !Twin(Of(id))) { var g = new Group { Key = id, Pinned = true, App = Of(id) }; g.Name = g.App?.Name; by[id] = g; l.Add(g); }
             foreach (var w in Desk.Windows()) { var k = Stand(w) ?? Desk.KeyOf(w, _apps, _order); if (!by.TryGetValue(k, out var g)) { by[k] = g = new Group { Key = k, App = Of(k) }; g.Name = g.App?.Name; l.Add(g); } g.Windows.Add(w); if (g.Name == null) g.Name = Describe(w); }
             if (_apps.Count > 0 && l.Any(g => g.App == null && g.Windows.Count > 0) && DateTime.UtcNow - _appsAt > TimeSpan.FromMinutes(10)) LoadApps(); // something installed since
             return l.Where(g => g.Windows.Count > 0 || g.App != null).ToList();
         }
-        /// <summary>A window of our Notepad belongs to the button of the Notepad it stands in for.</summary>
-        string Stand(OpenWindow w) { var r = StandIns.Ours(w.Exe); if (r == null || r.Args != null && !_apps.Any(a => _order.Contains(a.Id) && StandIns.For(a.Id) == r)) return null; return _apps.Where(a => StandIns.For(a.Id, a.Target) == r && StandIns.Path(_c.Settings, _c.Paths, a.Id, a.Target) != null).OrderByDescending(a => _order.Contains(a.Id)).ThenBy(a => a.Id.StartsWith("{", StringComparison.Ordinal)).FirstOrDefault()?.Id; }
+        /// <summary>A window of our Notepad belongs to the button of the Notepad it stands in for, or to its own button when that one is not on the taskbar.</summary>
+        string Stand(OpenWindow w) { var r = StandIns.Ours(w.Exe); return r == null ? null : Pinned(r) ?? _apps.FirstOrDefault(a => Ours(a) == r)?.Id; }
+        static StandIns.Rule Ours(App a) => a == null ? null : StandIns.Ours(a.Target) ?? StandIns.Ours(a.Id);
+        string Pinned(StandIns.Rule r) => _apps.Where(a => _order.Contains(a.Id, StringComparer.OrdinalIgnoreCase) && StandIns.For(a.Id, a.Target) == r && StandIns.Path(_c.Settings, _c.Paths, a.Id, a.Target) != null).OrderBy(a => a.Id.StartsWith("{", StringComparison.Ordinal)).FirstOrDefault()?.Id;
+        /// <summary>The taskbar of Windows lists our running program beside the one it stands in for. Here they are one button.</summary>
+        bool Twin(App a) { var r = Ours(a); return r != null && Pinned(r) != null; }
         static string Describe(OpenWindow w) { try { if (w.Exe != null) { var d = FileVersionInfo.GetVersionInfo(w.Exe).FileDescription; if (!string.IsNullOrWhiteSpace(d)) return d; } } catch (IOException) { } return w.Title; }
         void Refresh() { if (!_leaving) Show(Groups()); }
         void Show(List<Group> groups)

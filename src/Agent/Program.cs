@@ -77,7 +77,7 @@ namespace FrutigerAero.Agent
             _settle.Tick += (s, e) => { _settle.Stop(); Configure(); };
             _reload = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.ReloadEvent); _stop = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.StopEvent);
             _w1 = ThreadPool.RegisterWaitForSingleObject(_reload, (o, t) => _ui.Post(_ => Configure(), null), null, -1, false);
-            _w2 = ThreadPool.RegisterWaitForSingleObject(_stop, (o, t) => _ui.Post(_ => { log.Info("Stop requested"); ExitThread(); }, null), null, -1, true);
+            _w2 = ThreadPool.RegisterWaitForSingleObject(_stop, (o, t) => _ui.Post(_ => { log.Info("Stop requested"); CrashGuard.Leave(engine); ExitThread(); }, null), null, -1, true);
             SystemEvents.DisplaySettingsChanged += Later; SystemEvents.PowerModeChanged += Power; SystemEvents.UserPreferenceChanged += Prefs;
             log.Info("Agent started on build " + Compatibility.FullBuild); Configure();
         }
@@ -118,12 +118,14 @@ namespace FrutigerAero.Agent
         };
         void Open(string id, string args = "") { try { Companion.Open(_engine.Paths, id, args); } catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { _log.Error("Aero " + id, e); } }
 
+        bool _gone; // Application.Run disposes its context by itself, and the "using" around it does so again
         protected override void Dispose(bool disposing)
         {
-            if (disposing)
+            if (disposing && !_gone)
             {
+                _gone = true;
                 SystemEvents.DisplaySettingsChanged -= Later; SystemEvents.PowerModeChanged -= Power; SystemEvents.UserPreferenceChanged -= Prefs;
-                _w1.Unregister(null); _w2.Unregister(null); _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _reload.Dispose(); _stop.Dispose(); _log.Info("Agent stopped; window frames reset");
+                _w1.Unregister(null); _w2.Unregister(null); /* the two events are left to the end of the process: a pool thread may still be looking at them */ _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _log.Info("Agent stopped; window frames reset");
             }
             base.Dispose(disposing);
         }

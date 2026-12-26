@@ -63,7 +63,7 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 
 ## Outstanding
 
-- Install 1.4.0 on the real desktop: frames around the real Discord on both displays, Aero programs opened from the taskbar and grouped under its buttons, updating while an Aero program is open.
+- Check frames around the real Discord on both displays, and update while an Aero program is open.
 - Install a program with the real winget from the Store.
 - Also untested: Terminal glass, the administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.

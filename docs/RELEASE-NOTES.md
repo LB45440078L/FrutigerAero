@@ -14,6 +14,7 @@
 
 - **Frames around Discord and other apps were out of place** on a display with another scale than the one the PC started with. The programs of the theme did not know the scale of each display. This also affected the taskbar, gadgets and Start.
 - The frame now joins the app without a gap and moves with it.
+- The background agent ended with an error each time it was closed. Three of those within 15 minutes, for example after several updates, turned the glass effects off.
 - New Aero Explorer windows no longer open exactly on top of each other.
 
 **Changed**
