@@ -43,8 +43,8 @@ namespace AeroFrames
             {
                 int shot = Array.IndexOf(args, "/render"); if (shot >= 0) { Frame.RenderTo(c, args[shot + 1]); return a => { }; }
                 _c = c; Read(); c.SettingsChanged += () => { Read(); foreach (var f in Frames.Values.ToList()) f.Restyle(); Scan(); };
-                Fixed.Add(Win.SetWinEventHook(3, 3, IntPtr.Zero, Global, 0, 0, 2)); Fixed.Add(Win.SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, Global, 0, 0, 2)); Application.Current.Exit += (s, e) => { foreach (var h in Fixed.Concat(Hooks.Values.SelectMany(x => x))) Win.UnhookWinEvent(h); foreach (var f in Frames.Values.ToList()) f.Close(); };
-                Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) => Application.Current.Dispatcher.BeginInvoke(new Action(() => { foreach (var f in Frames.Values) f.Follow(); })); Scan(); return a => { };
+                Fixed.Add(Win.SetWinEventHook(3, 3, IntPtr.Zero, Global, 0, 0, 2)); Fixed.Add(Win.SetWinEventHook(0x8002, 0x8002, IntPtr.Zero, Global, 0, 0, 2)); Application.Current.Exit += (s, e) => { foreach (var h in Fixed.Concat(Hooks.Values.SelectMany(x => x))) Win.UnhookWinEvent(h); foreach (var f in Frames.Values.ToList()) f.Release(); };
+                Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) => Application.Current.Dispatcher.BeginInvoke(new Action(() => { foreach (var f in Frames.Values) { f.MakeRoom(); f.Follow(); } })); Scan(); return a => { };
             });
         }
         static void Read() => _apps = new HashSet<string>(_c.Settings.FramedApps.Select(a => a.Trim()).Select(a => a.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? a.Substring(0, a.Length - 4) : a).Where(a => a.Length > 0).Except(_c.Settings.ExcludedApps.Select(a => a.Replace(".exe", "")), StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
@@ -54,12 +54,12 @@ namespace AeroFrames
         {
             if (h == IntPtr.Zero || Frames.ContainsKey(h) || !Win.IsWindowVisible(h) || Win.GetWindow(h, 4) != IntPtr.Zero) return; int st = Win.GetWindowLongW(h, -16), ex = Win.GetWindowLongW(h, -20); if ((st & 0x40000000) != 0 || (ex & 0x80) != 0 || (st & 0x20000) == 0) return; // main windows only: not a child, not a tool window, can be minimised
             Native.GetWindowThreadProcessId(h, out var pid); var app = Win.NameOf(pid); if (app.Length == 0 || !_apps.Contains(app) || HasOwnFrame(h)) return;
-            if (!Hooks.ContainsKey(pid)) Hooks[pid] = new[] { Win.SetWinEventHook(0x800B, 0x800C, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x8001, 0x8003, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x16, 0x17, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x8017, 0x8018, IntPtr.Zero, Local, pid, 0, 2) };
+            if (!Hooks.ContainsKey(pid)) Hooks[pid] = new[] { Win.SetWinEventHook(0x800B, 0x800C, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x8001, 0x8003, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x0A, 0x0B, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x16, 0x17, IntPtr.Zero, Local, pid, 0, 2), Win.SetWinEventHook(0x8017, 0x8018, IntPtr.Zero, Local, pid, 0, 2) };
             Frames[h] = new Frame(_c, h, app, pid);
         }
         /// <summary>True when Windows draws the title bar, so that the agent's glass is already there.</summary>
         static bool HasOwnFrame(IntPtr h) { if (Win.IsIconic(h) || (Win.GetWindowLongW(h, -16) & 0xC00000) != 0xC00000) return false; Native.GetWindowRect(h, out var w); Win.GetClientRect(h, out var c); return w.Height - c.Height > 24 * Math.Max(96, Win.GetDpiForWindow(h)) / 96; }
-        static void Drop(IntPtr h) { if (!Frames.TryGetValue(h, out var f)) return; Frames.Remove(h); f.Close(); if (Frames.Values.All(x => x.Pid != f.Pid) && Hooks.TryGetValue(f.Pid, out var hooks)) { Hooks.Remove(f.Pid); foreach (var k in hooks) Win.UnhookWinEvent(k); } }
+        static void Drop(IntPtr h) { if (!Frames.TryGetValue(h, out var f)) return; Frames.Remove(h); f.Release(); if (Frames.Values.All(x => x.Pid != f.Pid) && Hooks.TryGetValue(f.Pid, out var hooks)) { Hooks.Remove(f.Pid); foreach (var k in hooks) Win.UnhookWinEvent(k); } }
 
         static void OnGlobal(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time)
         {
@@ -67,7 +67,7 @@ namespace AeroFrames
         }
         static void OnLocal(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time)
         {
-            if (obj != 0 || child != 0) return; if (ev == 0x8001) { Drop(h); return; } if (Frames.TryGetValue(h, out var f)) { if (ev == 0x800C) f.Name(); else f.Follow(); }
+            if (obj != 0 || child != 0) return; if (ev == 0x8001) { Drop(h); return; } if (Frames.TryGetValue(h, out var f)) { if (ev == 0x800C) f.Name(); else { if (ev == 0x0A || ev == 0x0B) f.Moving(ev == 0x0A); f.Follow(); } }
         }
     }
 }

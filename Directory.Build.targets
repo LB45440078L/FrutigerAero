@@ -1,0 +1,7 @@
+<Project>
+  <!-- Here and not in Directory.Build.props: that file is read before a project says what it builds, so the condition was never true
+       and the programs ran without per-monitor scaling up to version 1.3.0. tests/ScreenTests.cs now checks the finished files. -->
+  <PropertyGroup Condition="'$(OutputType)'=='WinExe' Or '$(OutputType)'=='Exe'">
+    <ApplicationManifest>$(MSBuildThisFileDirectory)src\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+</Project>

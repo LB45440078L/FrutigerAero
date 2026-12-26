@@ -27,7 +27,7 @@ namespace FrutigerAero.Explorer
 
         public ExplorerWindow(AeroContext c, string start, string select)
         {
-            _c = c; Title = "File Explorer"; Width = 1080; Height = 700; MinWidth = 520; MinHeight = 320; WindowStartupLocation = WindowStartupLocation.CenterScreen; GlassTop = 82; Restore(); SetLook(c.Settings);
+            _c = c; Title = "File Explorer"; HideTitle = true; Width = 1080; Height = 700; MinWidth = 520; MinHeight = 320; WindowStartupLocation = WindowStartupLocation.CenterScreen; GlassTop = 82; Restore(); SetLook(c.Settings);
             _back = Chrome.Orb(Chrome.Back, "Back (Alt+Left)", () => _now?.Pane.GoBack()); _forward = Chrome.Orb(Chrome.Forward, "Forward (Alt+Right)", () => _now?.Pane.GoForward()); _forward.Margin = new Thickness(3, 0, 0, 0);
             _recent = Chrome.Small(Chrome.Down, "Recent places", History); _refresh = Chrome.Small(Chrome.Refresh, "Refresh (F5)", () => _now?.Pane.Reload());
 
@@ -139,7 +139,7 @@ namespace FrutigerAero.Explorer
 
         // ---- size and place, kept between windows ----
         string PlaceFile => Path.Combine(_c.Paths.Data, "explorer.window");
-        void Restore() { try { var v = File.ReadAllText(PlaceFile).Split(' ').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); if (v.Length == 3 && v[0] >= MinWidth && v[1] >= MinHeight) { Width = Math.Min(v[0], SystemParameters.WorkArea.Width); Height = Math.Min(v[1], SystemParameters.WorkArea.Height); if (v[2] == 1) WindowState = WindowState.Maximized; } } catch (Exception e) when (e is IOException || e is FormatException || e is UnauthorizedAccessException) { } }
+        void Restore() { try { var v = File.ReadAllText(PlaceFile).Split(' ').Select(x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray(); if (v.Length == 3 && v[0] >= MinWidth && v[1] >= MinHeight) { Width = Math.Min(v[0], Screens.Work.Width); Height = Math.Min(v[1], Screens.Work.Height); if (v[2] == 1) WindowState = WindowState.Maximized; } } catch (Exception e) when (e is IOException || e is FormatException || e is UnauthorizedAccessException) { } }
         void Remember() { try { var r = RestoreBounds; if (!r.IsEmpty) File.WriteAllText(PlaceFile, FormattableString.Invariant($"{r.Width:0} {r.Height:0} {(WindowState == WindowState.Maximized ? 1 : 0)}")); } catch (IOException) { } }
     }
 }

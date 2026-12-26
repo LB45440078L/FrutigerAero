@@ -45,7 +45,7 @@ namespace AeroTaskbar
         {
             var w = Bar.Windows(b); if (w.Count == 0) return; Clear(); _for = b; _shown = Sign(w); var a = Tint.Parse(_c.Settings.AccentHex); var t1 = a.Mix(new Tint(0, 26, 46), .55); byte al = (byte)(_c.Settings.Transparency ? 120 : 255);
             _frame.BorderBrush = new SolidColorBrush(Color.FromArgb(170, 255, 255, 255)); _frame.CornerRadius = new CornerRadius(7); _frame.Background = new LinearGradientBrush(new GradientStopCollection { new GradientStop(Mixed(t1, .32, al), 0), new GradientStop(Mixed(t1, .1, al), .3), new GradientStop(Mixed(t1, 0, al), .3), new GradientStop(Mixed(t1, .12, al), 1) }, 90);
-            double wide = SystemParameters.PrimaryScreenWidth; bool pictures = w.Count * (ThumbW + 22) < wide - 40; _row.Orientation = pictures ? Orientation.Horizontal : Orientation.Vertical; foreach (var x in w) _row.Children.Add(Card(x, b, pictures));
+            double wide = Screens.All.Width; bool pictures = w.Count * (ThumbW + 22) < wide - 40; _row.Orientation = pictures ? Orientation.Horizontal : Orientation.Vertical; foreach (var x in w) _row.Children.Add(Card(x, b, pictures));
             if (!IsVisible) { Left = -5000; Top = -5000; Show(); Blur(new WindowInteropHelper(this).Handle); } UpdateLayout(); var at = b.TranslatePoint(new Point(b.ActualWidth / 2, 0), _bar); Left = Math.Max(4, Math.Min(wide - ActualWidth - 4, _bar.Left + at.X - ActualWidth / 2)); Top = _bar.Top - ActualHeight - 5; if (pictures) Draw(w);
         }
         static Color Mixed(Tint t, double white, byte a) { var m = t.Mix(Tint.White, white); return Color.FromArgb(a, m.R, m.G, m.B); }

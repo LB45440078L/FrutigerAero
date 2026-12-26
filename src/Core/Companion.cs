@@ -10,9 +10,12 @@ namespace FrutigerAero
     {
         public const string Start = "Start", Search = "Search", Gadgets = "Gadgets", Flip = "Flip", Taskbar = "Taskbar", Explorer = "Explorer", Frames = "Frames";
         public static readonly string[] All = { Start, Search, Gadgets, Flip, Taskbar, Explorer, Frames };
-        public static string Mutex(string id) => @"Local\FrutigerAero." + id;
-        public static string Toggle(string id) => @"Local\FrutigerAero." + id + ".Toggle";
-        public static string Exit(string id) => @"Local\FrutigerAero." + id + ".Exit";
+        /// <summary>A build that runs with its own data folder is a world of its own, so trying it never disturbs the installed programs.</summary>
+        static readonly string World = Isolated();
+        static string Isolated() { var d = Environment.GetEnvironmentVariable("FRUTIGER_AERO_DATA"); if (string.IsNullOrEmpty(d)) return ""; uint h = 2166136261; foreach (var c in d.TrimEnd('\\').ToLowerInvariant()) h = unchecked((h ^ c) * 16777619); return "." + h.ToString("x8"); }
+        public static string Mutex(string id) => @"Local\FrutigerAero" + World + "." + id;
+        public static string Toggle(string id) => Mutex(id) + ".Toggle";
+        public static string Exit(string id) => Mutex(id) + ".Exit";
 
         public static bool IsRunning(string id) { if (!System.Threading.Mutex.TryOpenExisting(Mutex(id), out var m)) return false; m.Dispose(); return true; }
         public static void Open(ProductPaths p, string id, string args = "")

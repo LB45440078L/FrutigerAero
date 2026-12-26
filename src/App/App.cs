@@ -9,8 +9,7 @@ namespace FrutigerAero.App
 {
     static class Program
     {
-        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
-        const string ShowEvent = @"Local\FrutigerAero.App.Show"; static string Handover(ThemeEngine e) => Path.Combine(e.Paths.Data, "control.args");
+        static readonly string ShowEvent = Companion.Mutex("App.Show"); static string Handover(ThemeEngine e) => Path.Combine(e.Paths.Data, "control.args");
         /// <summary>The page asked for with "/page Sound", or null.</summary>
         static string Page(string[] a) { int i = Array.IndexOf(a, "/page"); return i >= 0 && i + 1 < a.Length && MainWindow.Knows(a[i + 1]) ? a[i + 1] : null; }
         [STAThread]
@@ -20,7 +19,7 @@ namespace FrutigerAero.App
             if (a.Contains("/quiet")) return CommandRunner.Run(a.Where(x => x != "/quiet").ToArray(), engine, engine.Log.Info); // used by the installer: no window at all
             if (a.Length == 2 && a[0] == "/shared-icons") return SharedIcons.Execute(a[1] == "on", engine.Paths); // started elevated by the button on the Desktop page
             var shot = Array.IndexOf(a, "/render"); // documentation screenshots and UI tests: draws every page off screen, changes nothing
-            using (var m = new Mutex(true, @"Local\FrutigerAero.App", out var first))
+            using (var m = new Mutex(true, Companion.Mutex("App"), out var first))
             {
                 if (!first && shot < 0) { try { Directory.CreateDirectory(engine.Paths.Data); File.WriteAllText(Handover(engine), Page(a) ?? ""); } catch (IOException) { } Native.PassFocusOn(); if (EventWaitHandle.TryOpenExisting(ShowEvent, out var ev)) using (ev) ev.Set(); return 0; }
                 var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; Ui.AeroApp.LoadTheme(app);
@@ -31,7 +30,7 @@ namespace FrutigerAero.App
                 var w = new MainWindow(engine, false, Page(a) ?? "Control");
                 using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent))
                 {
-                ThreadPool.RegisterWaitForSingleObject(show, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { string page = ""; try { page = File.ReadAllText(Handover(engine)); File.Delete(Handover(engine)); } catch (IOException) { } if (page.Length > 0) w.Navigate(page); if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal; w.Activate(); SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle); })), null, -1, false);
+                ThreadPool.RegisterWaitForSingleObject(show, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { string page = ""; try { page = File.ReadAllText(Handover(engine)); File.Delete(Handover(engine)); } catch (IOException) { } if (page.Length > 0) w.Navigate(page); Ui.AeroApp.Front(w); })), null, -1, false);
                 if (a.Contains("/restore")) w.Loaded += (s, e) => w.AskRestore(); return app.Run(w); }
             }
         }

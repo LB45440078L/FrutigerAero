@@ -68,7 +68,7 @@ namespace AeroTaskbar
             if (WindowsBar.AutoHide) { _c.Engine.Log.Info("Aero taskbar: Windows hides its taskbar automatically, so it is left alone."); Application.Current.Shutdown(); return; }
             Place(); Show(); _h = new WindowInteropHelper(this).Handle; SetWindowLongW(_h, -20, GetWindowLongW(_h, -20) | 0x80 | 0x08000000); // tool window that never takes the focus
             HwndSource.FromHwnd(_h).AddHook(Message); _shellMsg = RegisterWindowMessageW("SHELLHOOK"); _createdMsg = RegisterWindowMessageW("TaskbarCreated"); RegisterShellHookWindow(_h); foreach (var ev in new uint[] { 3, 0x8017, 0x8018, 0x8003 }) _hooks.Add(SetWinEventHook(ev, ev, IntPtr.Zero, _event, 0, 0, 2));
-            WatchFocus(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += Moved; _active = Desk.Active(); Refresh(); _tray.Update(); _tick.Start(); WatchGuard(); ReadOrder(); LoadApps();
+            WatchFocus(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += Moved; DpiChanged += (s, e) => Moved(s, e); _active = Desk.Active(); Refresh(); _tray.Update(); _tick.Start(); WatchGuard(); ReadOrder(); LoadApps();
             // The Windows taskbar disappears only now that this one is drawn and guarded.
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => { if (!_leaving && WindowsBar.Hide()) { KeepAbove(); _c.Engine.Log.Info("Aero taskbar shown"); } else if (!_leaving) { _c.Engine.Log.Warn("Aero taskbar: the Windows taskbar was not found."); Application.Current.Shutdown(); } }));
         }
@@ -83,10 +83,9 @@ namespace AeroTaskbar
             if (_leaving || _guard != null && !_guard.HasExited) return; if (_guardStarts++ > 5) { Application.Current.Shutdown(); return; } // without a guard the Windows taskbar would not be safe
             _guard?.Dispose(); _guard = WindowsBar.StartGuard();
         }
-        static double Scale => Native.GetSystemMetrics(0) / Math.Max(1, SystemParameters.PrimaryScreenWidth);
         void Place()
         {
-            if (!Native.GetWindowRect(WindowsBar.Handle, out var r) || r.Width < 200) return; double k = Scale; Left = r.Left / k; Top = r.Top / k; Width = r.Width / k; Height = r.Height / k;
+            if (!Native.GetWindowRect(WindowsBar.Handle, out var r) || r.Width < 200) return; double k = Screens.Scale; Screens.Place(this, new Rect(r.Left / k, r.Top / k, r.Width / k, r.Height / k));
         }
         /// <summary>Windows raises its own taskbar now and then. It stays invisible, but this one must be the one in front.</summary>
         void KeepAbove()

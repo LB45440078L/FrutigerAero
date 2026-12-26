@@ -12,7 +12,6 @@ namespace FrutigerAero.Explorer
     /// <summary>Usage: AeroExplorer [folder] | /select,file. Without a folder it opens This PC.</summary>
     static class Program
     {
-        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         static DispatcherTimer _idle; static bool _shown;
         [STAThread]
         static int Main(string[] a)
@@ -34,7 +33,7 @@ namespace FrutigerAero.Explorer
 
         public static void Open(AeroContext c, string folder, string select)
         {
-            _idle?.Stop(); var w = new ExplorerWindow(c, folder ?? ExplorerWindow.Home, select); w.Closed += (s, e) => { if (Application.Current.Windows.OfType<ExplorerWindow>().All(x => x == w)) _idle?.Start(); }; w.Show(); _shown = true; w.Activate(); SetForegroundWindow(new WindowInteropHelper(w).Handle);
+            _idle?.Stop(); var w = new ExplorerWindow(c, folder ?? ExplorerWindow.Home, select); w.Closed += (s, e) => { if (Application.Current.Windows.OfType<ExplorerWindow>().All(x => x == w)) _idle?.Start(); }; w.Show(); _shown = true; AeroApp.Front(w);
         }
     }
 }

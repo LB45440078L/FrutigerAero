@@ -37,13 +37,14 @@ namespace AeroGadgets
         public GadgetHost(AeroContext c)
         {
             C = c; Layout = GadgetLayout.Load(c.Paths); _save.Tick += (s, e) => Flush(); Application.Current.Exit += (s, e) => { Flush(); if (_hook != IntPtr.Zero) Win.UnhookWinEvent(_hook); foreach (var g in Open) g.Gadget.Close(); };
-            if (!Layout.Initialised) { Layout.Initialised = true; var a = SystemParameters.WorkArea; double y = a.Top + 14; foreach (var k in new[] { "clock", "meter", "slides" }) { Layout.Items.Add(new GadgetData { Kind = k, X = a.Right - GadgetWindow.Wide(100) - 10, Y = y, Docked = c.Settings.Sidebar }); y += GadgetType.Of(k).Make().H + 26; } Save(); }
+            if (!Layout.Initialised) { Layout.Initialised = true; var a = Screens.Work; double y = a.Top + 14; foreach (var k in new[] { "clock", "meter", "slides" }) { Layout.Items.Add(new GadgetData { Kind = k, X = a.Right - GadgetWindow.Wide(100) - 10, Y = y, Docked = c.Settings.Sidebar }); y += GadgetType.Of(k).Make().H + 26; } Save(); }
             foreach (var d in Layout.Items.ToList()) Show(d); Bar(); c.SettingsChanged += Restyle;
-            SystemParameters.StaticPropertyChanged += (s, e) => { if (e.PropertyName == "WorkArea") Application.Current.Dispatcher.BeginInvoke(new Action(() => { _bar?.Place(); Arrange(); foreach (var w in Open) if (!w.Data.Docked) w.Inside(); })); };
+            void Moved() => Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { _bar?.Place(); Arrange(); foreach (var w in Open) if (!w.Data.Docked) w.Inside(); }));
+            SystemParameters.StaticPropertyChanged += (s, e) => { if (e.PropertyName == "WorkArea") Moved(); }; Microsoft.Win32.SystemEvents.DisplaySettingsChanged += (s, e) => Moved();
             _onFront = (h, ev, w, o, ch, t, m) => { var cls = Win.ClassOf(w); bool d = cls == "WorkerW" || cls == "Progman"; if (d != DesktopShown) { DesktopShown = d; foreach (var g in Open) g.Layer(); _bar?.Layer(DesktopShown); } }; _hook = Win.SetWinEventHook(3, 3, IntPtr.Zero, _onFront, 0, 0, 2); // Show desktop raises the desktop over ordinary windows; gadgets belong on it
         }
         void Show(GadgetData d) { var t = GadgetType.Of(d.Kind); if (t == null) return; var w = new GadgetWindow(this, t, d); Open.Add(w); w.Show(); }
-        public void Add(GadgetType t) { var a = SystemParameters.WorkArea; int n = Layout.Items.Count % 6; var d = new GadgetData { Kind = t.Id, X = a.Left + a.Width / 2 - 90 + n * 26, Y = a.Top + 70 + n * 26, Docked = _bar != null }; Layout.Items.Add(d); Show(d); Arrange(); Save(); _gallery?.Refresh(); }
+        public void Add(GadgetType t) { var a = Screens.Work; int n = Layout.Items.Count % 6; var d = new GadgetData { Kind = t.Id, X = a.Left + a.Width / 2 - 90 + n * 26, Y = a.Top + 70 + n * 26, Docked = _bar != null }; Layout.Items.Add(d); Show(d); Arrange(); Save(); _gallery?.Refresh(); }
         public void Remove(GadgetWindow w) { Layout.Items.Remove(w.Data); Open.Remove(w); w.Gadget.Close(); w.Close(); Arrange(); Save(); _gallery?.Refresh(); }
         public void Save() { _save.Stop(); _save.Start(); }
         void Flush() { _save.Stop(); try { Json.Save(GadgetLayout.FileOf(C.Paths), Layout); } catch (System.IO.IOException e) { C.Engine.Log.Error("Gadgets", e); } }
@@ -71,8 +72,8 @@ namespace AeroGadgets
 
         /// <summary>Someone who opens the gallery wants gadgets, so they also come back after signing in.</summary>
         public void TurnOn() { if (C.Settings.Gadgets) return; var s = C.Engine.LoadSettings(); s.Gadgets = true; C.Engine.SaveSettings(s); }
-        public void Gallery() { if (_gallery == null) { _gallery = new GalleryWindow(this); _gallery.Closed += (s, e) => _gallery = null; _gallery.Show(); } if (_gallery.WindowState == WindowState.Minimized) _gallery.WindowState = WindowState.Normal; _gallery.Activate(); }
-        public void Options(GadgetWindow w) { var o = new OptionsWindow(this, w); o.Show(); o.Activate(); }
+        public void Gallery() { if (_gallery == null) { _gallery = new GalleryWindow(this); _gallery.Closed += (s, e) => _gallery = null; _gallery.Show(); } if (_gallery.WindowState == WindowState.Minimized) _gallery.WindowState = WindowState.Normal; AeroApp.Front(_gallery); }
+        public void Options(GadgetWindow w) { var o = new OptionsWindow(this, w); AeroApp.Front(o); }
     }
 
     public sealed class GadgetWindow : Window
@@ -104,7 +105,7 @@ namespace AeroGadgets
         {
             _tick.Stop(); Gadget?.Close(); Gadget = Type.Make(); Gadget.Data = Data; Gadget.Paths = _h.C.Paths; Gadget.Look = _h.C.Settings; Gadget.Log = _h.C.Engine.Log; Gadget.Save = _h.Save; double k = Data.Scale / 100.0; var e = new Grid(); e.Children.Add(Shadow(Gadget.Outline)); e.Children.Add(Gadget.Build()); e.LayoutTransform = k == 1 ? null : new ScaleTransform(k, k); _body.Child = e; _body.Opacity = Data.Opacity / 100.0; AutomationProperties.SetName(this, Type.Name + " gadget"); Width = Wide(Data.Scale); Height = Gadget.H * k + Pad * 2 + 2; Gadget.Tick(); if (Gadget.Every != null) { _tick.Interval = Gadget.Every.Value; _tick.Start(); }
         }
-        public void Inside() { double x = Left, y = Top; GadgetLayout.KeepInside(ref x, ref y, Width, Height, SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight); Left = Data.X = x; Top = Data.Y = y; }
+        public void Inside() { var v = Screens.Virtual; double x = Left, y = Top; GadgetLayout.KeepInside(ref x, ref y, Width, Height, v.X, v.Y, v.Width, v.Height); Left = Data.X = x; Top = Data.Y = y; }
 
         // --- layer: behind every program, unless the user wants it in front -----------------------------------------
         IntPtr Hook(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled)
@@ -121,7 +122,7 @@ namespace AeroGadgets
         }
         void Snap(ref double x, ref double y)
         {
-            var a = SystemParameters.WorkArea; double nx = x, ny = y, bx = 9, by = 9, W0 = Width, H0 = Height, x0 = x, y0 = y; void X(double t) { if (Math.Abs(t - x0) < bx) { bx = Math.Abs(t - x0); nx = t; } } void Y(double t) { if (Math.Abs(t - y0) < by) { by = Math.Abs(t - y0); ny = t; } } X(a.Left); X(a.Right - W0); Y(a.Top); Y(a.Bottom - H0);
+            var a = Screens.Work; double nx = x, ny = y, bx = 9, by = 9, W0 = Width, H0 = Height, x0 = x, y0 = y; void X(double t) { if (Math.Abs(t - x0) < bx) { bx = Math.Abs(t - x0); nx = t; } } void Y(double t) { if (Math.Abs(t - y0) < by) { by = Math.Abs(t - y0); ny = t; } } X(a.Left); X(a.Right - W0); Y(a.Top); Y(a.Bottom - H0);
             foreach (var r in _h.Others(this)) { if (y0 < r.Bottom + 30 && y0 + H0 > r.Top - 30) { X(r.Left); X(r.Right); X(r.Left - W0); } if (x0 < r.Right + 30 && x0 + W0 > r.Left - 30) { Y(r.Top); Y(r.Bottom); Y(r.Top - H0); } } x = nx; y = ny;
         }
         void Release() { if (!_down) return; _down = false; ReleaseMouseCapture(); if (!Dragging) return; Dragging = false; Cursor = null; Inside(); _h.Dropped(this); }
@@ -152,7 +153,7 @@ namespace AeroGadgets
             var m = new ContextMenu(); Parts.Item(m, "Add gadgets...", h.Gallery); Parts.Item(m, "Close sidebar", () => { var s = h.C.Engine.LoadSettings(); s.Sidebar = false; h.C.Engine.SaveSettings(s); }); ContextMenu = m;
             SourceInitialized += (s, e) => { Win.Tool(this); HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(Hook); };
         }
-        public void Place() { var a = SystemParameters.WorkArea; Left = a.Right - Width; Top = a.Top; Height = a.Height; }
+        public void Place() { var a = Screens.Work; Left = a.Right - Width; Top = a.Top; Height = a.Height; }
         IntPtr Hook(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) { if (msg == 0x46 && !_top) { var p = Marshal.PtrToStructure<Win.WINDOWPOS>(l); if ((p.flags & 4) == 0) { p.after = Win.Bottom; Marshal.StructureToPtr(p, l, false); } } return IntPtr.Zero; }
         public void Layer(bool top) { _top = top; var h = new WindowInteropHelper(this).Handle; Win.SetWindowPos(h, top ? Win.Top : Win.NotTop, 0, 0, 0, 0, Win.Quiet); if (!top) Win.SetWindowPos(h, Win.Bottom, 0, 0, 0, 0, Win.Quiet); else foreach (var g in _h.Open) g.Layer(); }
     }
@@ -188,7 +189,7 @@ namespace AeroGadgets
     {
         public OptionsWindow(GadgetHost h, GadgetWindow w)
         {
-            Title = w.Type.Name + " options"; Width = 470; SizeToContent = SizeToContent.Height; MaxHeight = SystemParameters.WorkArea.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Icon = Art.Icon(h.C.Paths.Icons, "gadgets", 32); SetLook(h.C.Settings); var d = w.Data;
+            Title = w.Type.Name + " options"; Width = 470; SizeToContent = SizeToContent.Height; MaxHeight = Screens.Work.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Icon = Art.Icon(h.C.Paths.Icons, "gadgets", 32); SetLook(h.C.Settings); var d = w.Data;
             var root = new Grid(); root.SetResourceReference(Panel.BackgroundProperty, "Wash"); var p = new OptionsPanel(w.Changed) { Margin = new Thickness(18, 12, 18, 14) }; if (w.Gadget.Options(p)) p.Children.Add(new TextBlock { Text = "All gadgets have these", Style = Parts.Style("H2") });
             var sizes = new[] { 75, 100, 125, 150, 200 }; p.Pick("Size", sizes.Select(x => x + "%"), Math.Max(0, Array.IndexOf(sizes, d.Scale)), i => d.Scale = sizes[i]); var op = new Slider { Minimum = 20, Maximum = 100, Value = d.Opacity, TickFrequency = 5, IsSnapToTickEnabled = true, SmallChange = 5, LargeChange = 20 }; op.ValueChanged += (s, e) => { d.Opacity = (int)op.Value; w.Changed(); }; p.Row("Opacity", op); p.Switch("Always on top", d.OnTop, v => { d.OnTop = v; w.Layer(); });
             var ok = Parts.Button("Done", Close, true); ok.HorizontalAlignment = HorizontalAlignment.Right; ok.Margin = new Thickness(0, 12, 0, 0); ok.MinWidth = 90; ok.IsDefault = true; p.Children.Add(ok); root.Children.Add(Parts.Panel(p, new Thickness(12, 6, 12, 12))); Content = root; PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) Close(); }; w.Closed += (s, e) => Close();

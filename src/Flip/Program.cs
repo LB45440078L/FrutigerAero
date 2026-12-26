@@ -82,7 +82,7 @@ namespace AeroFlip
         /// <summary>Opens, or moves on to the next window when it is already open.</summary>
         public void Toggle()
         {
-            if (IsVisible) { Step(1); return; } _closing = false; Load(Desk.Windows(24)); if (_cards.Count == 0) return; Left = 0; Top = 0; Width = SystemParameters.PrimaryScreenWidth; Height = SystemParameters.PrimaryScreenHeight; _root.Opacity = 0; Show(); Activate(); Focus(); Keyboard.Focus(this); bool move = SystemParameters.ClientAreaAnimation; _root.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(move ? 180 : 0))); Arrange(false); if (_cards.Count > 1) _at = 1; Arrange(move);
+            if (IsVisible) { Step(1); return; } _closing = false; Load(Desk.Windows(24)); if (_cards.Count == 0) return; var all = Screens.All; Width = all.Width; Height = all.Height; Screens.Place(this, all); _root.Opacity = 0; Show(); Activate(); Focus(); Keyboard.Focus(this); bool move = SystemParameters.ClientAreaAnimation; _root.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(move ? 180 : 0))); Arrange(false); if (_cards.Count > 1) _at = 1; Arrange(move);
         }
         void Load(List<Card> cards)
         {

@@ -1,10 +1,14 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shell;
 
 namespace FrutigerAero.Ui
 {
@@ -35,21 +39,64 @@ namespace FrutigerAero.Ui
         }
     }
 
-    /// <summary>A window whose frame glass extends under the whole client area, using documented DWM calls.</summary>
+    /// <summary>A window made of glass, with the title bar of Windows Vista. The glass comes from documented DWM calls; snapping, shadows and window animation stay those of Windows.</summary>
     public class GlassWindow : Window
     {
         protected Settings Look = new Settings(); public bool ForceSolid;
-        /// <summary>Glass only this far down, for windows that contain controls drawn by Windows itself: those need a solid ground. 0 means everywhere.</summary>
+        /// <summary>Glass only this far down (below the title bar), for windows that contain controls drawn by Windows itself: those need a solid ground. 0 means everywhere.</summary>
         public double GlassTop;
+        /// <summary>File Explorer of the period showed no name in its title bar, because the address says it already.</summary>
+        public bool HideTitle; public bool IsDark => Look.DarkApps; internal CaptionBar Caption; public event Action LookChanged; WindowChrome _chrome; HwndSource _source; bool _pressed;
         protected void RefreshGlass() => ApplyGlass();
-        public GlassWindow() { FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = 13; UseLayoutRounding = true; SetResourceReference(ForegroundProperty, "Text"); TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal); SourceInitialized += (s, e) => ApplyGlass(); }
-        public void SetLook(Settings s) { Look = s; Tokens.Apply(Application.Current.Resources, s); ApplyGlass(); }
+        public GlassWindow() { FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = 13; UseLayoutRounding = true; SetResourceReference(ForegroundProperty, "Text"); TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal); if (AeroApp.Quiet) ShowActivated = false; }
+        public void SetLook(Settings s) { Look = s; Tokens.Apply(Application.Current.Resources, s); ApplyGlass(); LookChanged?.Invoke(); }
+        [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int i); [DllImport("user32.dll")] static extern int SetWindowLongW(IntPtr h, int i, int v); [DllImport("user32.dll")] static extern int GetSystemMetricsForDpi(int i, uint dpi); [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+        [DllImport("user32.dll")] static extern IntPtr GetSystemMenu(IntPtr h, bool revert); [DllImport("user32.dll")] static extern int TrackPopupMenuEx(IntPtr m, uint f, int x, int y, IntPtr h, IntPtr r); [DllImport("user32.dll")] static extern bool EnableMenuItem(IntPtr m, uint id, uint f); [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, int m, IntPtr w, IntPtr l);
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e); var h = new WindowInteropHelper(this).Handle; _source = HwndSource.FromHwnd(h);
+            if (WindowStyle == WindowStyle.SingleBorderWindow)
+            {
+                _chrome = new WindowChrome { CaptionHeight = CaptionBar.Strip, CornerRadius = new CornerRadius(0), GlassFrameThickness = new Thickness(-1), UseAeroCaptionButtons = false, ResizeBorderThickness = new Thickness(ResizeMode == ResizeMode.NoResize ? 0 : 7) }; WindowChrome.SetWindowChrome(this, _chrome);
+                Template = (ControlTemplate)Application.Current.FindResource("AeroWindow"); SetWindowLongW(h, -16, GetWindowLongW(h, -16) & ~0x80000); // without WS_SYSMENU Windows does not paint its own buttons on the glass; the menu itself still works
+                _source.AddHook(Messages); StateChanged += (s, a) => Edges(); DpiChanged += (s, a) => { Edges(); ApplyGlass(); }; Edges(); SetWindowPos(h, IntPtr.Zero, 0, 0, 0, 0, 0x37);
+            }
+            ApplyGlass(); if (AeroApp.Quiet) { void Back() => SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x13); Back(); ContentRendered += (s, a) => Back(); }
+        }
+        /// <summary>A maximised window reaches a few pixels beyond the screen; its content must not.</summary>
+        void Edges() { if (_source == null) return; var k = VisualTreeHelper.GetDpi(this).DpiScaleX; var d = (uint)Math.Round(k * 96); double m = WindowState == WindowState.Maximized ? (GetSystemMetricsForDpi(32, d) + GetSystemMetricsForDpi(92, d)) / k : 0; Padding = new Thickness(m); }
+        IntPtr Messages(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)
+        {
+            // The Maximise button answers as the real one, so that pointing at it still opens the snap layouts of Windows 11.
+            var b = Caption?.Buttons?.Max; if (b == null) return IntPtr.Zero; const int MaxButton = 9;
+            if (m == 0x84) { var p = new Point((short)(l.ToInt64() & 0xFFFF), (short)(l.ToInt64() >> 16 & 0xFFFF)); if (b.Button.IsVisible && new Rect(b.Button.PointToScreen(new Point(0, 0)), b.Button.PointToScreen(new Point(b.Button.ActualWidth, b.Button.ActualHeight))).Contains(p)) { done = true; if (!_over) { _over = true; b.Hover(true); } return new IntPtr(MaxButton); } Out(b); }
+            else if (m == 0x2A2 || m == 0x2A3) Out(b);
+            else if (m == 0xA1 && w.ToInt32() == MaxButton) { done = _pressed = true; b.Press(true); }
+            else if (m == 0xA2 && w.ToInt32() == MaxButton) { done = true; b.Press(false); if (_pressed) { _pressed = false; if (WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(this); else SystemCommands.MaximizeWindow(this); } }
+            else if (m == 0xA5 && w.ToInt32() == 2 || m == 0x112 && (w.ToInt32() & 0xFFF0) == 0xF100 && l.ToInt64() == 0x20) { done = true; ShowMenu(m == 0xA5); } // right click on the title bar, Alt+Space
+            return IntPtr.Zero;
+        }
+        bool _over; void Out(CaptionButtons.Item b) { if (!_over) return; _over = _pressed = false; b.Hover(false); }
+        /// <summary>The window menu of Windows: Restore, Move, Size, Close.</summary>
+        internal void ShowMenu(bool atPointer = false)
+        {
+            var h = new WindowInteropHelper(this).Handle; var menu = GetSystemMenu(h, false); if (menu == IntPtr.Zero) return; bool max = WindowState == WindowState.Maximized, fix = ResizeMode == ResizeMode.NoResize; void On(uint id, bool on) => EnableMenuItem(menu, id, on ? 0u : 1u); On(0xF120, max); On(0xF010, !max); On(0xF000, !max && !fix); On(0xF030, !max && !fix); On(0xF020, !fix);
+            var p = atPointer ? PointToScreen(Mouse.GetPosition(this)) : PointToScreen(new Point(Padding.Left, Padding.Top + CaptionBar.Strip)); int c = TrackPopupMenuEx(menu, 0x100, (int)p.X, (int)p.Y, h, IntPtr.Zero); if (c != 0) PostMessageW(h, 0x112, new IntPtr(c), IntPtr.Zero);
+        }
         void ApplyGlass()
         {
             bool glass = !ForceSolid && Look.Transparency && Compatibility.GlassSupported && !Native.IsHighContrast() && Native.GetSystemMetrics(0x1000) == 0; Background = glass ? Brushes.Transparent : (Brush)Application.Current.Resources["Solid"];
-            var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return; HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = glass ? Colors.Transparent : ((SolidColorBrush)Application.Current.Resources["Solid"]).Color;
+            var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return; bool part = GlassTop > 0 && glass; double top = GlassTop + (_chrome != null ? CaptionBar.Strip + Padding.Top : 0); if (_chrome != null) _chrome.GlassFrameThickness = part ? new Thickness(0, top, 0, 0) : glass ? new Thickness(-1) : new Thickness(0, 1, 0, 0);
+            HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = glass ? Colors.Transparent : ((SolidColorBrush)Application.Current.Resources["Solid"]).Color;
             Native.SetDwm(h, Native.DWMWA_USE_IMMERSIVE_DARK_MODE, Look.DarkApps ? 1 : 0); Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 2); Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, Tint.Parse(Look.AccentHex).Mix(Tint.White, .55).ColorRef);
-            int m = glass ? -1 : 0; var mg = GlassTop > 0 && glass ? new Native.MARGINS { T = (int)Math.Ceiling(GlassTop * VisualTreeHelper.GetDpi(this).DpiScaleY) } : new Native.MARGINS { L = m, R = m, T = m, B = m }; Native.DwmExtendFrameIntoClientArea(h, ref mg); Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, glass ? Native.BackdropAcrylic : Native.BackdropNone);
+            int m = glass ? -1 : 0; var mg = part ? new Native.MARGINS { T = (int)Math.Ceiling(top * VisualTreeHelper.GetDpi(this).DpiScaleY) } : new Native.MARGINS { L = m, R = m, T = glass ? m : _chrome != null ? 1 : 0, B = m }; Native.DwmExtendFrameIntoClientArea(h, ref mg); Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, glass ? Native.BackdropAcrylic : Native.BackdropNone);
+        }
+        /// <summary>The window as a picture, for the documentation: title bar and content without a screen.</summary>
+        public FrameworkElement Picture(FrameworkElement content, bool active = true)
+        {
+            var c = new CaptionBar(); c.Put(new CaptionButtons(() => { }, () => { }, () => { }, ResizeMode != ResizeMode.NoResize)); c.Name1.Text = HideTitle ? "" : Title; c.Picture.Source = HideTitle ? null : Icon; c.Shade(active, IsDark); var d = new DockPanel(); DockPanel.SetDock(c, Dock.Top); d.Children.Add(c); d.Children.Add(content);
+            var edge = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(150, 255, 255, 255)) }; return new Grid { Children = { d, edge } };
         }
     }
 

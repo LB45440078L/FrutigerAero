@@ -34,6 +34,14 @@ namespace FrutigerAero.Ui
     /// </summary>
     public static class AeroApp
     {
+        /// <summary>For interface tests: windows open behind all others and never take the focus, so that whoever uses the PC is not disturbed.</summary>
+        public static readonly bool Quiet = Environment.GetEnvironmentVariable("FRUTIGER_AERO_QUIET") == "1";
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        /// <summary>Shows a window in front, wherever it was before.</summary>
+        public static void Front(Window w)
+        {
+            if (!w.IsVisible) w.Show(); if (Quiet) return; if (w.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(w); w.Activate(); SetForegroundWindow(new System.Windows.Interop.WindowInteropHelper(w).Handle);
+        }
         /// <summary>For programs that contain light Windows controls and therefore stay light themselves.</summary>
         public static bool LightOnly;
         static Settings Read(ThemeEngine e) { var s = e.LoadSettings(); if (LightOnly) s.DarkApps = false; return s; }

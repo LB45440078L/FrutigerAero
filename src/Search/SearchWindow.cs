@@ -79,7 +79,7 @@ namespace AeroSearch
 
         public void Open(string scope, string text)
         {
-            SetScope(scope); if (text != null) _q.Text = text; if (!IsVisible) Show(); if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); _q.Focus(); Keyboard.Focus(_q); _q.SelectAll();
+            SetScope(scope); if (text != null) _q.Text = text; AeroApp.Front(this); _q.Focus(); Keyboard.Focus(_q); _q.SelectAll();
         }
         void SetScope(string folder)
         {
