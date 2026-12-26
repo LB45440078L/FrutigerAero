@@ -102,4 +102,32 @@ namespace FrutigerAero.Tests
         [Fact] public void What_Windows_needs_is_known() { Assert.True(TaskData.Critical(4)); Assert.False(TaskData.Critical(System.Diagnostics.Process.GetCurrentProcess().Id)); }
         [Fact] public void A_tree_leaves_out_reused_numbers() { TaskRow R(int id, int parent, long made) => new TaskRow { Id = id, Parent = parent, Created = made }; var t = TaskData.Tree(new[] { R(10, 1, 5), R(11, 10, 6), R(12, 11, 7), R(13, 10, 2), R(14, 99, 8) }, 10); Assert.Equal(new[] { 12, 11, 10 }, t.Select(x => x.Id)); }
     }
+
+    public sealed class RasterTests
+    {
+        static Raster R(params string[] rows) { var r = new Raster(rows[0].Length, rows.Length, 0); for (int y = 0; y < r.H; y++) for (int x = 0; x < r.W; x++) r[x, y] = rows[y][x]; return r; }
+        static string[] S(Raster r) => Enumerable.Range(0, r.H).Select(y => new string(Enumerable.Range(0, r.W).Select(x => (char)r[x, y]).ToArray())).ToArray();
+        [Fact] public void Filling_stops_at_other_colours_and_does_not_leak_through_corners() { var r = R("..#..", ".#...", "#....", "..#.."); Assert.Equal(new[] { 0, 0, 2, 2 }, r.Fill(0, 0, 'o')); Assert.Equal(new[] { "oo#..", "o#...", "#....", "..#.." }, S(r)); Assert.Null(r.Fill(0, 0, 'o')); Assert.Null(r.Fill(-1, 0, 'x')); }
+        [Fact] public void A_large_sheet_is_filled_quickly() { var r = new Raster(4000, 3000); for (int y = 0; y < 3000; y += 2) for (int x = y % 4; x < 4000 - (y / 2 % 2); x++) if (x != 7) r[x, y] = 1; var c = System.Diagnostics.Stopwatch.StartNew(); r.Fill(7, 1, 5); Assert.True(c.ElapsedMilliseconds < 3000, c.ElapsedMilliseconds + " ms"); Assert.DoesNotContain(-1, r.P); }
+        [Fact] public void Turning_and_flipping_come_back() { var r = R("abc", "def"); Assert.Equal(new[] { "da", "eb", "fc" }, S(r.Turn(1))); Assert.Equal(S(r), S(r.Turn(1).Turn(3))); Assert.Equal(new[] { "fed", "cba" }, S(r.Turn(2))); Assert.Equal(new[] { "cba", "fed" }, S(r.Flip(true))); Assert.Equal(new[] { "def", "abc" }, S(r.Flip(false))); }
+        [Fact] public void Parts_may_reach_over_the_edge() { var r = R("....", "...."); r.Put(R("ab", "cd"), 3, 1); r.Put(R("ab", "cd"), -1, -1); Assert.Equal(new[] { "d...", "...a" }, S(r)); Assert.Equal(new[] { "a\0", "\0\0" }, S(r.Cut(3, 1, 2, 2))); }
+        [Fact] public void Undo_and_redo_restore_every_state_even_across_sizes()
+        {
+            var rnd = new Random(4); var h = new RasterHistory(); var now = new Raster(20, 15); var states = new System.Collections.Generic.List<int[]> { (int[])now.P.Clone() }; for (int i = 0; i < 60; i++) { var b = now.Copy(); if (i % 13 == 5) now = now.Turn(1); else now.Clear(rnd.Next(18), rnd.Next(13), 1 + rnd.Next(4), 1 + rnd.Next(4), 100 + i); if (h.Note(b, now)) states.Add((int[])now.P.Clone()); }
+            int at = states.Count - 1; for (int i = 0; i < 400; i++) { bool back = rnd.Next(2) == 0; if (back && h.CanUndo) { now = h.Undo(now); at--; } else if (!back && h.CanRedo) { now = h.Redo(now); at++; } Assert.Equal(states[at], now.P); } Assert.False(h.Note(now.Copy(), now));
+        }
+        [Fact] public void History_keeps_to_its_memory_limit() { var h = new RasterHistory { Limit = 4000 }; var r = new Raster(20, 20); for (int i = 0; i < 50; i++) { var b = r.Copy(); r.Clear(0, 0, 20, 20, i); h.Note(b, r); } Assert.InRange(h.Count, 1, 3); }
+    }
+
+    public sealed class PictureListTests
+    {
+        [Fact] public void Pictures_are_in_the_order_of_Explorer_and_wrap_around()
+        {
+            var d = Path.Combine(Path.GetTempPath(), "fa-pics-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); try
+            {
+                foreach (var n in new[] { "img10.jpg", "img2.JPG", "img1.png", "note.txt" }) File.WriteAllText(Path.Combine(d, n), ""); var l = PictureList.Of(Path.Combine(d, "img2.JPG")); Assert.Equal(new[] { "img1.png", "img2.JPG", "img10.jpg" }, l.Files.Select(Path.GetFileName)); Assert.Equal(1, l.At); Assert.EndsWith("img10.jpg", l.Step(1)); Assert.EndsWith("img1.png", l.Step(1)); Assert.EndsWith("img10.jpg", l.Step(-1)); Assert.EndsWith("img2.JPG", l.Remove()); Assert.Null(PictureList.Of(null).Step(1)); Assert.Null(new PictureList().Remove()); Assert.Equal(0, PictureList.Of(d).At);
+            }
+            finally { Directory.Delete(d, true); }
+        }
+    }
 }

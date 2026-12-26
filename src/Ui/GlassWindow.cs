@@ -41,7 +41,7 @@ namespace FrutigerAero.Ui
             r["TaskPane"] = d ? V(C("#1E3242"), 0, C("#17262F"), 1) : V(C("#F4F9FE"), 0, C("#E3EEF9"), .5, C("#D6E6F5"), 1); r["TaskLine"] = B(d ? new Tint(58, 88, 108) : new Tint(176, 202, 226)); r["Page"] = B(d ? new Tint(20, 32, 41) : w);
             r["Hover"] = d ? V(W(a.Mix(k, .45), .75), 0, W(a.Mix(k, .62), .75), 1) : V(C("#F9FCFF"), 0, C("#E9F4FD"), 1); r["HoverLine"] = B(d ? a.Mix(k, .2) : new Tint(184, 214, 251)); r["Header"] = d ? V(C("#24384A"), 0, C("#1C2D3A"), 1) : V(C("#FFFFFF"), 0, C("#FFFFFF"), .45, C("#F5F8FB"), .46, C("#EFF4F9"), 1);
             r["MenuBar"] = d ? V(C("#2A3F4F"), 0, C("#1E303D"), 1) : V(C("#FDFEFF"), 0, C("#E9EFF8"), .45, C("#DAE4F2"), .46, C("#E2EAF6"), 1); r["CommandBar"] = d ? V(C("#2C4456"), 0, C("#1F3341"), .5, C("#1A2C39"), .5, C("#24394A"), 1) : V(C("#FAFCFF"), 0, C("#EAF2FB"), .5, C("#DCE7F5"), .5, C("#E4EEF9"), 1);
-            r["Photo"] = d ? V(C("#1B2A34"), 0, C("#0F1A21"), 1) : V(C("#EEF5FC"), 0, C("#F8FBFE"), .5, C("#E4EEF8"), 1);
+            r["Desk"] = d ? V(C("#1C2B36"), 0, C("#14212A"), 1) : V(C("#DCE6F2"), 0, C("#C5D3E4"), 1); r["Photo"] = d ? V(C("#1B2A34"), 0, C("#0F1A21"), 1) : V(C("#EEF5FC"), 0, C("#F8FBFE"), .5, C("#E4EEF8"), 1);
             r["KeyFace"] = d ? V(C("#4A6678"), 0, C("#38505F"), .5, C("#2C414F"), .5, C("#3C5666"), 1) : V(C("#FFFFFF"), 0, C("#FBFDFE"), .49, C("#EDF4F8"), .5, C("#F8FBFD"), 1);
             r["Warn"] = B(d ? new Tint(255, 204, 110) : new Tint(150, 88, 0)); r["Bad"] = B(d ? new Tint(255, 150, 140) : new Tint(176, 32, 20)); r["Good"] = B(d ? new Tint(150, 226, 130) : new Tint(34, 118, 30));
         }

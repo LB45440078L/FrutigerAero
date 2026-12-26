@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroPaint</AssemblyName><RootNamespace>FrutigerAero.PaintApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\paint.ico</ApplicationIcon><Description>Aero Paint</Description></PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Printing"/><Reference Include="ReachFramework"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Printing"/><Reference Include="System.Windows.Forms"/><Reference Include="System.Drawing"/><Reference Include="ReachFramework"/></ItemGroup>
 </Project>
