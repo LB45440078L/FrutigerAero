@@ -33,7 +33,7 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Notifications, Quick Settings, widgets | Colour only | Accent and mode | Layout needs injection | Not inspected |
 | Pointers (15) | Done | Control Panel cursors | | Every size loads in automated tests. Not photographed |
 | Sounds (16) | Done | Sound scheme | UAC sound is never changed | Values and files checked. Not listened to |
-| Screen saver | Done | Aero Bubbles `.scr` | No options of its own | Pass: preview, full screen, closes on a key |
+| Screen saver | Optional | Aero Bubbles `.scr` | Off by default. No options of its own | Pass: preview, full screen, closes on a key |
 | Animation levels | Done | `SystemParametersInfo` | | Pass |
 | Sign-in, boot, UAC | Left alone | | On purpose | |
 | Aero Control Panel | Done | WPF, documented Windows calls | English only. Rarely used settings open in Windows itself | Pass: navigation, search, program list. Windows accepts every setting when its current value is written back; real changes were not made |

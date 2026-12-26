@@ -334,7 +334,8 @@ namespace FrutigerAero
             if (Did("Screensaver")) using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop"))
             {
                 int.TryParse(k?.GetValue("ScreenSaveTimeOut") as string, out var t);
-                if (t > 0) Native.SetScreenSaver((k?.GetValue("ScreenSaveActive") as string) == "1", t);
+                if (string.IsNullOrEmpty(k?.GetValue("SCRNSAVE.EXE") as string)) Native.SetScreenSaver(false, 0); // none any more: also for this session, not only after signing in again
+                else if (t > 0) Native.SetScreenSaver((k?.GetValue("ScreenSaveActive") as string) == "1", t);
             }
             if (Did("Colors")) using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Planner.Dwm)) if (k?.GetValue("ColorizationColor") is int c) Native.ThemeColorsChanged(unchecked((uint)c));
             if (Did("Colors")) { Native.SettingChange("ImmersiveColorSet"); Native.SettingChange("WindowsThemeElement"); RefreshTaskbarAccent(); }

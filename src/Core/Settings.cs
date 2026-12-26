@@ -47,7 +47,7 @@ namespace FrutigerAero
         [DataMember] public bool SystemIcons = true;
         [DataMember] public bool AppIcons = true;
         [DataMember] public bool ShowDesktopIcons = true;
-        [DataMember] public bool Screensaver = true;
+        [DataMember] public bool Screensaver = false;
         [DataMember] public int ScreensaverMinutes = 10;
         // Taskbar and Start
         [DataMember] public string TaskbarTone = Choice.BarAccent;
@@ -106,8 +106,12 @@ namespace FrutigerAero
         {
             // DataContract skips field initialisers, so members missing from an older file would become 0/null.
             var d = new Settings();
-            foreach (var f in typeof(Settings).GetFields()) f.SetValue(this, f.GetValue(d));
+            foreach (var f in typeof(Settings).GetFields()) f.SetValue(this, f.GetValue(d)); Revision = 0;
         }
+        /// <summary>4: up to version 1.3 every look turned the screen saver on. It is off now, and stays on only for those who turn it on from here.</summary>
+        [DataMember] public int Revision = Now; const int Now = 4;
+        [OnDeserialized]
+        void Upgrade(StreamingContext c) { if (Revision < 4) Screensaver = false; Revision = Now; }
 
         public Settings Clone() => Json.Read<Settings>(Json.Write(this));
 
@@ -177,7 +181,7 @@ namespace FrutigerAero
                     break;
                 case Modern:
                     s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
-                    s.TaskbarTone = Choice.BarLight; s.AeroExplorer = false; s.AeroPrograms = false; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
+                    s.TaskbarTone = Choice.BarLight; s.AeroExplorer = false; s.AeroPrograms = false; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false;
                     break;
                 case Frutiger: break;
                 case Custom: break;

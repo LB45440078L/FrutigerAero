@@ -28,7 +28,7 @@ Run on 26 December 2026 from the build folder with separate data, in windows tha
 
 | Area | Test | Result |
 |---|---|---|
-| Automated suite | 220 tests | 220 pass |
+| Automated suite | 223 tests | 223 pass |
 | Calculator | Sums, root, second window in the same process | Pass, 125 MB |
 | Notepad | Line ends, saving, question before losing text, rescue when told to end | Pass, 133 MB |
 | Paint | Open, rotate, save, undo, question before losing a picture. Drawing with the mouse was not tested | Pass, 136 MB |

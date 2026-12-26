@@ -15,6 +15,6 @@ namespace FrutigerAero.Tests
             var exes = Directory.GetDirectories(src).Select(x => Path.Combine(x, @"bin\Release\net48")).Where(Directory.Exists).SelectMany(x => Directory.GetFiles(x, "*.exe")).Where(x => { var p = Path.GetFileNameWithoutExtension(x); return p.StartsWith("Aero", StringComparison.Ordinal) || p == "FrutigerAero"; }).ToList(); Assert.NotEmpty(exes);
             foreach (var e in exes) Assert.True(Encoding.ASCII.GetString(File.ReadAllBytes(e)).Contains("PerMonitorV2"), Path.GetFileName(e) + " has no display manifest.");
         }
-        [Fact] public void Programs_that_hold_the_users_work_are_not_closed_with_the_theme() { Assert.Empty(Companion.All.Intersect(Companion.Programs)); foreach (var r in StandIns.All) Assert.Contains(Path.GetFileNameWithoutExtension(r.Exe).Substring(4), Companion.Programs); }
+        [Fact] public void Programs_that_hold_the_users_work_are_not_closed_with_the_theme() { Assert.Empty(Companion.All.Intersect(Companion.Programs)); foreach (var r in StandIns.All.Where(x => !x.Foreign && x.Args == null)) Assert.Contains(Path.GetFileNameWithoutExtension(r.Exe).Substring(4), Companion.Programs); }
     }
 }

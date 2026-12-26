@@ -6,6 +6,7 @@
 
 - **Eight Aero programs:** Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal and Store. Aero Start and the Aero taskbar open them in place of the Windows versions. Right-click an entry to open the Windows version once, or choose for each program on the page **Aero programs**.
 - **Vista title bars** with glass buttons on every window of the theme, and Vista scroll bars, tabs, tables and menus.
+- **Settings, Media Player, Command Prompt and PowerShell** open the Aero Control Panel, the Windows Media Player of Windows 7 (which Windows still contains) and Aero Terminal.
 - **66 more program icons,** 96 in all.
 - **Terminal from a folder:** type `cmd` or `powershell` in the address bar of Aero Explorer, or press Ctrl+Shift+T.
 
@@ -14,6 +15,10 @@
 - **Frames around Discord and other apps were out of place** on a display with another scale than the one the PC started with. The programs of the theme did not know the scale of each display. This also affected the taskbar, gadgets and Start.
 - The frame now joins the app without a gap and moves with it.
 - New Aero Explorer windows no longer open exactly on top of each other.
+
+**Changed**
+
+- **No screen saver by default.** This update turns Aero Bubbles off and brings back what you had before. You can turn it on again on the Desktop page.
 
 **Smoother**
 

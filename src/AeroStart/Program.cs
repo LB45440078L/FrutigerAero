@@ -76,7 +76,7 @@ namespace AeroStart
             if (DateTime.UtcNow - _appsAt < TimeSpan.FromMinutes(1)) return; _appsAt = DateTime.UtcNow; var t = new Thread(() => { List<AppItem> a; try { a = Shell.Apps(); } catch (Exception e) when (e is COMException || e is InvalidCastException) { return; } Dispatcher.BeginInvoke(new Action(() => { if (a.Select(x => x.Id + x.Name).SequenceEqual(_apps.Select(x => x.Id + x.Name))) return; _apps = a; Seed(); Fill(); })); }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
         /// <summary>Our own Notepad is not listed next to the Notepad of Windows when it opens in its place anyway.</summary>
-        IEnumerable<AppItem> Listed { get { var active = new HashSet<string>(_apps.Select(a => StandIns.Path(_c.Settings, _p, a.Id)).Where(x => x != null).Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase); return _apps.Where(a => !(StandIns.Ours(a.Id) is StandIns.Rule r && active.Contains(r.Exe))); } }
+        IEnumerable<AppItem> Listed { get { var active = new HashSet<string>(_apps.Select(a => StandIns.Path(_c.Settings, _p, a.Id)).Where(x => x != null).Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase); return _apps.Where(a => !(StandIns.Ours(a.Id) is StandIns.Rule r && r.Args == null && active.Contains(r.Exe))); } }
         static UIElement UserPicture() { return new Image { Source = Art.Icon(new ProductPaths().Icons, "user_folder", 64) }; }
         void Seed()
         {
@@ -108,7 +108,7 @@ namespace AeroStart
         void Launch(AppItem a, bool windows = false)
         {
             if (a == null || a.IsHeading) return; Hide(); if (a.Path != null) { Shell.Run(a.Path); return; } if (a.More) { Companion.Open(_p, Companion.Search, "/find \"" + _q.Text.Trim().Replace("\"", "") + "\""); return; }
-            _d.Launches[a.Id] = Count(a.Id) + 1; Json.Save(_file, _d); var own = windows ? null : StandIns.Path(_c.Settings, _p, a.Id); if (own != null) { Native.PassFocusOn(); Shell.Run(own); } else Shell.Run("explorer.exe", "\"shell:AppsFolder\\" + a.Id + "\""); }
+            _d.Launches[a.Id] = Count(a.Id) + 1; Json.Save(_file, _d); var own = windows ? null : StandIns.Path(_c.Settings, _p, a.Id); if (own != null) { Native.PassFocusOn(); Shell.Run(own, StandIns.Args(a.Id)); } else Shell.Run("explorer.exe", "\"shell:AppsFolder\\" + a.Id + "\""); }
         void RowMenu(AppItem a)
         {
             if (a.IsHeading || a.More) return; var m = new ContextMenu(); Parts.Item(m, "Open", () => Launch(a)).FontWeight = FontWeights.SemiBold;
