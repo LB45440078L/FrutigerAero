@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroSnip</AssemblyName><RootNamespace>FrutigerAero.SnipApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\snip.ico</ApplicationIcon><Description>Aero Snipping Tool</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Drawing"/></ItemGroup>
+</Project>

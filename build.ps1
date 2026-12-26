@@ -32,7 +32,7 @@ if ($Assets) {
     Write-Host 'Assets'; $forge = "$root\build\forge"
     Invoke-Tool 'AssetForge' $dotnet @('build', "$root\tools\AssetForge", '-c', 'Release', '-v', 'q', '-o', $forge)
     Invoke-Tool 'program icons' "$forge\AssetForge.exe" @('sheet', "$root\assets\Icons\Apps", "$root\assets\Icons\some_logos_frutigerstyle.png")
-    foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
+    foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('apps', "$root\assets\Icons\Apps"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
 }
 Write-Host 'Compile'
 $projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Agent', 'Ctl', 'Screensaver'

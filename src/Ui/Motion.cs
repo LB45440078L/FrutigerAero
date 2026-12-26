@@ -12,7 +12,8 @@ namespace FrutigerAero.Ui
     public static class Motion
     {
         public const int Fast = 100, Normal = 200, Slow = 320;
-        public static bool On => SystemParameters.ClientAreaAnimation;
+        /// <summary>Set while a picture is drawn off screen, where nothing ever moves on.</summary>
+        public static bool Still; public static bool On => !Still && SystemParameters.ClientAreaAnimation;
         static readonly IEasingFunction Out = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut }), In = Frozen(new QuadraticEase { EasingMode = EasingMode.EaseIn });
         static IEasingFunction Frozen(EasingFunctionBase e) { e.Freeze(); return e; }
         public static DoubleAnimation To(double to, int ms, bool leaving = false) => new DoubleAnimation(to, TimeSpan.FromMilliseconds(On ? ms : 0)) { EasingFunction = leaving ? In : Out };

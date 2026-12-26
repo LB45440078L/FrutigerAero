@@ -100,7 +100,7 @@ namespace AssetForge
             var n = Or(Or(new EllipseGeometry(new Point(102, 172), 25, 18, new RotateTransform(-20, 102, 172)), new EllipseGeometry(new Point(168, 156), 25, 18, new RotateTransform(-20, 168, 156))), G("M114,84 L192,66 L192,156 L180,156 L180,96 L126,108 L126,172 L114,172 Z"));
             d.PushTransform(new TranslateTransform(4, 6)); d.Fill(S("#062A40", .35), n); d.Pop(); d.Fill(L(80, "#8FE3FF", 0, "#1C9BE0", .45, "#0A4F9E", 1), n); d.Fill(L(90, "#FFFFFF@.8", 0, "#FFFFFF@0", 1), G("M118,88 L188,72 L188,84 L118,100 Z")); d.Fill(S("#FFFFFF", .55), new EllipseGeometry(new Point(96, 164), 11, 5, new RotateTransform(-20, 96, 164))); d.Fill(S("#FFFFFF", .55), new EllipseGeometry(new Point(162, 148), 11, 5, new RotateTransform(-20, 162, 148))); d.Line(Pn("#073A73", 3), n); d.Pop(); d.Pop();
         }
-        static void Photo(D d, double x, double y, double w, double h)
+        public static void Photo(D d, double x, double y, double w, double h)
         {
             d.Fill(S("#04273A", .3), RR(x + 4, y + 6, w, h, w * .04)); d.Fill(L(90, "#FFFFFF", 0, "#DDEDF6", 1), RR(x, y, w, h, w * .035)); d.Line(Pn("#6B95AC", Math.Max(2, w * .015)), RR(x, y, w, h, w * .035));
             double m = w * .06, iw = w - 2 * m, ih = h - 2 * m, ix = x + m, iy = y + m; var r = new RectangleGeometry(new Rect(ix, iy, iw, ih)); d.PushClip(r); d.PushTransform(new TranslateTransform(ix, iy)); d.PushTransform(new ScaleTransform(iw / 100, ih / 70));

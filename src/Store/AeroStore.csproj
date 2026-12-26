@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroStore</AssemblyName><RootNamespace>FrutigerAero.StoreApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\store.ico</ApplicationIcon><Description>Aero Store</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/></ItemGroup>
+</Project>

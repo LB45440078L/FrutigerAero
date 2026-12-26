@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroTasks</AssemblyName><RootNamespace>FrutigerAero.TasksApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\taskmanager.ico</ApplicationIcon><Description>Aero Task Manager</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.ServiceProcess"/></ItemGroup>
+</Project>

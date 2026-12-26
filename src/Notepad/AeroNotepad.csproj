@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroNotepad</AssemblyName><RootNamespace>FrutigerAero.NotepadApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\notepad.ico</ApplicationIcon><Description>Aero Notepad</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/></ItemGroup>
+</Project>

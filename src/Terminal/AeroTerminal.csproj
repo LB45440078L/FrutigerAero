@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroTerminal</AssemblyName><RootNamespace>FrutigerAero.TerminalApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\terminal.ico</ApplicationIcon><Description>Aero Terminal</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/></ItemGroup>
+</Project>

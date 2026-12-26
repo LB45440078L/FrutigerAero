@@ -82,6 +82,10 @@ namespace FrutigerAero
         [DataMember] public bool Gadgets = false;
         [DataMember] public bool Sidebar = false;
         [DataMember] public bool AeroFlip = true;
+        /// <summary>Aero Start and the Aero taskbar open the programs of the theme in place of Calculator, Notepad, Task Manager and other apps of Windows.</summary>
+        [DataMember] public bool AeroPrograms = true;
+        /// <summary>Names of programs (see StandIns) that shall open in their Windows version all the same.</summary>
+        [DataMember] public List<string> WindowsPrograms = new List<string>();
         // Other programs
         /// <summary>Loads the Aero controls and icons into File Explorer and classic programs. Off until the user asks for it, because it runs inside those programs.</summary>
         [DataMember] public bool StylePrograms = false;
@@ -127,6 +131,7 @@ namespace FrutigerAero
             OpenToThisPC = OneOf(OpenToThisPC, Choice.Keep, Choice.On, Choice.Off);
             AeroShake = OneOf(AeroShake, Choice.Keep, Choice.On, Choice.Off);
             if (ExcludedApps == null) ExcludedApps = new List<string>();
+            if (WindowsPrograms == null) WindowsPrograms = new List<string>();
             if (StyledApps == null) StyledApps = new List<string>();
             if (FramedApps == null) FramedApps = new Settings().FramedApps;
             if (SearchFolders == null) SearchFolders = new List<string>();
@@ -172,7 +177,7 @@ namespace FrutigerAero
                     break;
                 case Modern:
                     s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
-                    s.TaskbarTone = Choice.BarLight; s.AeroExplorer = false; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
+                    s.TaskbarTone = Choice.BarLight; s.AeroExplorer = false; s.AeroPrograms = false; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false; s.Screensaver = false;
                     break;
                 case Frutiger: break;
                 case Custom: break;

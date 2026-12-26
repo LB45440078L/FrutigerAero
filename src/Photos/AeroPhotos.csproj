@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroPhotos</AssemblyName><RootNamespace>FrutigerAero.PhotosApp</RootNamespace><ApplicationIcon>..\..\assets\Icons\Apps\photos.ico</ApplicationIcon><Description>Aero Photo Viewer</Description></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="Microsoft.VisualBasic"/></ItemGroup>
+</Project>
