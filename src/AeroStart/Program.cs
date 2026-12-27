@@ -53,7 +53,7 @@ namespace AeroStart
     public sealed class StartWindow : GlassWindow
     {
         readonly ProductPaths _p; readonly string _file; StartData _d; List<AppItem> _apps = new List<AppItem>(); readonly ListBox _list = new ListBox(); readonly TextBox _q = new TextBox(); readonly Button _all = new Button(); bool _showAll; public bool Pinned; readonly AeroContext _c; FrutigerAero.Search.FileIndex _files; int _run;
-        public StartWindow(AeroContext c)
+        public StartWindow(AeroContext c, bool sample = false)
         {
             _c = c; var p = _p = c.Paths; var s = c.Settings; _file = Path.Combine(p.Data, "start.json"); _d = Json.Load<StartData>(_file) ?? new StartData(); Title = "Aero Start"; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Width = 480; Height = 590; WindowStartupLocation = WindowStartupLocation.Manual; SetLook(s); Icon = Art.Icon(p.Icons, "app", 32);
             var g = new Grid(); g.SetResourceReference(Panel.BackgroundProperty, "Wash"); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(292) }); g.ColumnDefinitions.Add(new ColumnDefinition()); g.RowDefinitions.Add(new RowDefinition()); g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -62,12 +62,12 @@ namespace AeroStart
             var lp = new Border { CornerRadius = new CornerRadius(6), Margin = new Thickness(9, 9, 6, 4), BorderThickness = new Thickness(1), Child = left }; lp.SetResourceReference(Border.BackgroundProperty, "Panel"); lp.SetResourceReference(Border.BorderBrushProperty, "NavLine"); g.Children.Add(lp);
             var sg = Parts.SearchBox(_q, "Search programs and files", p); sg.Margin = new Thickness(9, 4, 6, 11); Grid.SetRow(sg, 1); g.Children.Add(sg);
             var right = new StackPanel { Margin = new Thickness(4, 12, 12, 0) }; right.Children.Add(new Border { Width = 62, Height = 62, CornerRadius = new CornerRadius(7), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8), BorderThickness = new Thickness(1), BorderBrush = Brushes.White, Background = new LinearGradientBrush(Color.FromArgb(150, 255, 255, 255), Color.FromArgb(50, 255, 255, 255), 90), Padding = new Thickness(4), Child = UserPicture() });
-            string prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); Place(right, Environment.UserName, () => ShellImage.Folder(prof)); Place(right, "Documents", () => ShellImage.Folder("shell:Personal")); Place(right, "Pictures", () => ShellImage.Folder("shell:My Pictures")); Place(right, "Music", () => ShellImage.Folder("shell:My Music")); Place(right, "Downloads", () => ShellImage.Folder("shell:Downloads")); Sep(right); Place(right, "This PC", () => ShellImage.Folder("shell:MyComputerFolder")); Place(right, "Network", () => ShellImage.Folder("shell:NetworkPlacesFolder")); Sep(right); Place(right, "Control Panel", () => { Native.PassFocusOn(); Shell.Run(p.AppExe, "/page Control"); }); Place(right, "Personalise", () => { Native.PassFocusOn(); Shell.Run(p.AppExe, "/page Home"); }); Place(right, "Windows Settings", () => Shell.Run("ms-settings:")); Place(right, "Run...", () => Shell.Run("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}")); Grid.SetColumn(right, 1); g.Children.Add(right);
+            string prof = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile); Place(right, sample ? "Alex" : Environment.UserName, () => ShellImage.Folder(prof)); Place(right, "Documents", () => ShellImage.Folder("shell:Personal")); Place(right, "Pictures", () => ShellImage.Folder("shell:My Pictures")); Place(right, "Music", () => ShellImage.Folder("shell:My Music")); Place(right, "Downloads", () => ShellImage.Folder("shell:Downloads")); Sep(right); Place(right, "This PC", () => ShellImage.Folder("shell:MyComputerFolder")); Place(right, "Network", () => ShellImage.Folder("shell:NetworkPlacesFolder")); Sep(right); Place(right, "Control Panel", () => { Native.PassFocusOn(); Shell.Run(p.AppExe, "/page Control"); }); Place(right, "Personalise", () => { Native.PassFocusOn(); Shell.Run(p.AppExe, "/page Home"); }); Place(right, "Windows Settings", () => Shell.Run("ms-settings:")); Place(right, "Run...", () => Shell.Run("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}")); Grid.SetColumn(right, 1); g.Children.Add(right);
             var power = new Button { Content = "Power  \u25B8", Margin = new Thickness(4, 4, 12, 11), MinHeight = 32 }; var m = new ContextMenu { Placement = PlacementMode.Top, PlacementTarget = power }; void Cmd(string t, Action a) { var i = new MenuItem { Header = t }; i.Click += (o, e) => { Hide(); a(); }; m.Items.Add(i); } Cmd("Lock", () => Shell.LockWorkStation()); Cmd("Sign out", () => Shell.Run("shutdown.exe", "/l")); Cmd("Sleep", () => Shell.SetSuspendState(false, false, false)); Cmd("Restart", () => Shell.Run("shutdown.exe", "/r /t 0")); Cmd("Shut down", () => Shell.Run("shutdown.exe", "/s /hybrid /t 0")); power.Click += (o, e) => m.IsOpen = true; Grid.SetColumn(power, 1); Grid.SetRow(power, 1); g.Children.Add(power);
             Content = g; _q.TextChanged += (o, e) => { if (_q.Text.Length > 0) LoadFiles(); Fill(); }; PreviewKeyDown += Keys; _list.PreviewMouseLeftButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem i) Launch((AppItem)i.DataContext); }; _list.PreviewMouseRightButtonUp += (o, e) => { if (ItemsControl.ContainerFromElement(_list, (DependencyObject)e.OriginalSource) is ListBoxItem i) RowMenu((AppItem)i.DataContext); };
             Deactivated += (o, e) => { if (!Pinned && !m.IsOpen && !_menu) Hide(); };
             IsVisibleChanged += (o, e) => { _rest.Stop(); if (!IsVisible) _rest.Start(); }; _rest.Tick += (o, e) => { if (_service != null && _service.Building) return; _rest.Stop(); if (_service == null) return; _files = null; _service.Dispose(); _service = null; System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(); }; // the menu stays ready, the file index does not stay in memory
-            c.SettingsChanged += () => { if (!_c.Settings.AeroStart && !IsVisible) Application.Current.Shutdown(); else Fill(); }; Fill(); LoadApps();
+            c.SettingsChanged += () => { if (!_c.Settings.AeroStart && !IsVisible) Application.Current.Shutdown(); else Fill(); }; Fill(); if (!sample) LoadApps();
         }
         readonly DispatcherTimer _rest = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) }; DateTime _appsAt;
         /// <summary>Reads the installed programs again when the list is older than a minute. The menu opens with the list it has.</summary>
@@ -138,6 +138,14 @@ namespace AeroStart
             double high = Math.Min(622, wa.Height - 20); int gap = bar ? 2 : 10; Screens.Place(this, new Rect(left ? wa.Left + gap : wa.Left + (wa.Width - 480) / 2, wa.Bottom - high - gap, 480, high)); // the orb sits right below
             Motion.Enter((FrameworkElement)Content, 0, 14); Show(); if (!AeroApp.Quiet) Activate(); _q.Focus(); Keyboard.Focus(_q);
         }
+
+        /// <summary>Documentation picture with made-up content: no programs, files or names of this computer.</summary>
+        public static void RenderTo(AeroContext c, string file)
+        {
+            var w = new StartWindow(c, true); AppItem I(string name, string icon) => new AppItem { Name = name, Id = icon, Icon = ShellImage.Themed(icon, 64) }; w._list.ItemsSource = new[] { I("File Explorer", "folder"), I("Browser", "edge"), I("Mail", "mail"), I("Notepad", "notepad"), I("Calculator", "calculator"), I("Paint", "paint"), I("Terminal", "terminal"), I("Store", "store"), I("Media Player", "mediaplayer") };
+            var r = (FrameworkElement)w.Content; w.Content = null; r.Width = 480; r.Height = 590; r.Margin = new Thickness(40); var pane = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), BorderBrush = Brushes.White, Margin = new Thickness(40), Child = r }; r.Margin = new Thickness(0); pane.SetResourceReference(Border.BackgroundProperty, "Solid");
+            var wall = new ImageBrush(Art.Thumb(Path.Combine(c.Paths.Wallpapers, c.Settings.Wallpaper), 1920)) { Stretch = Stretch.UniformToFill }; AeroApp.Render(pane, 562, 672, file, wall); Application.Current.Shutdown();
+        }
     }
 
     static class Program
@@ -145,6 +153,7 @@ namespace AeroStart
         [STAThread]
         static int Main(string[] args) => AeroApp.Run(Companion.Start, "Aero Start", args, c =>
         {
+            int shot = Array.IndexOf(args, "/render"); if (shot >= 0) { StartWindow.RenderTo(c, args[shot + 1]); return a => { }; }
             var w = new StartWindow(c) { Pinned = args.Contains("--stay") }; if (!c.Settings.AeroStart) c.ExitWhenIdle(w, TimeSpan.FromMinutes(3)); return a => { if (!a.Contains("--ready")) w.Toggle(); };
         });
     }

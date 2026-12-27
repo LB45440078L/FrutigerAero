@@ -1,7 +1,7 @@
 /**
  * @name Frutiger Aero
  * @author Frutiger Aero Project
- * @description Glass, gloss and aurora in the style of Windows Vista and Windows 7. Follows the light or dark look you chose in Discord.
+ * @description Glass, gloss and aurora in the spirit of the late 2000s. Follows the light or dark look you chose in Discord.
  * @version 1.0.0
  */
 
@@ -257,7 +257,7 @@
     & [class*="channelTextArea_"] [class*="themedBackground_"] { background: transparent; }
     & [class*="embedFull_"] { background: var(--embed-background); box-shadow: inset 0 1px 0 var(--fa-edge); }
 
-    /* Main and secondary buttons: glossy, as in Windows Vista. The colour stays Discord's, so red still means danger. */
+    /* Main and secondary buttons: glossy. The colour stays Discord's, so red still means danger. */
     & :is([class*="lookFilled_"]:is([class*="colorBrand_"], [class*="colorRed_"], [class*="colorGreen_"]), button[class*="primary_"], button[class*="critical-primary_"]) {
         background-image: linear-gradient(rgb(255 255 255 / .16) 0%, rgb(255 255 255 / .05) 49%, rgb(0 0 0 / .14) 50%, rgb(0 0 0 / .02) 100%);
         border-color: rgb(0 25 45 / .55);
