@@ -1,6 +1,6 @@
 # Changes
 
-## 1.9.1 (27 December 2026)
+## 1.9.1 (28 December 2026)
 
 Version 1.9.0 was not published. This one holds everything that was planned for it.
 
