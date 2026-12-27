@@ -30,15 +30,16 @@ namespace AeroTaskbar
         public Flyout(AeroContext c, Bar bar)
         {
             Context = c; _bar = bar; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; ShowActivated = false; SizeToContent = SizeToContent.WidthAndHeight; WindowStartupLocation = WindowStartupLocation.Manual; FontFamily = new FontFamily("Segoe UI"); FontSize = 12; UseLayoutRounding = true; Background = Brushes.Transparent; this.SetResourceReference(ForegroundProperty, "Text");
-            SourceInitialized += (s, e) => Glass(); Deactivated += (s, e) => { if (!AeroApp.Quiet) Leave(); }; PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { e.Handled = true; Leave(); } }; _tick.Tick += (s, e) => _what?.Tick(); SizeChanged += (s, e) => Put(); KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
+            SourceInitialized += (s, e) => Glass(); Deactivated += (s, e) => { if (AeroApp.Quiet || !IsVisible) return; _lost = _from; _lostAt = Environment.TickCount; Leave(); }; PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { e.Handled = true; Leave(); } }; _tick.Tick += (s, e) => _what?.Tick(); SizeChanged += (s, e) => Put(); KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Cycle);
         }
         void Glass()
         {
             var h = new WindowInteropHelper(this).Handle; SetWindowLongW(h, -20, GetWindowLongW(h, -20) | 0x80); bool on = Context.Settings.Transparency && Compatibility.GlassSupported && !Access.Contrast; HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = on ? Colors.Transparent : SystemColors.WindowColor; var mg = new Native.MARGINS { L = -1, R = -1, T = -1, B = -1 }; if (on) Native.DwmExtendFrameIntoClientArea(h, ref mg);
             Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 2); Native.SetDwm(h, Native.DWMWA_SYSTEMBACKDROP_TYPE, on ? Native.BackdropAcrylic : Native.BackdropNone); Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, Tint.Parse(Context.Settings.AccentHex).Mix(Tint.Black, .45).ColorRef);
         }
-        /// <summary>The same button opens and closes its panel.</summary>
-        public void Toggle(Panel1 p, Button from) { bool same = IsVisible && _from == from; Leave(); if (!same) Open(p, from); }
+        Button _lost; int _lostAt;
+        /// <summary>The same button opens and closes its panel. A panel that lost the focus an instant before its button was pressed is already closed, and stays so.</summary>
+        public void Toggle(Panel1 p, Button from) { bool same = IsVisible ? _from == from : _lost == from && unchecked(Environment.TickCount - _lostAt) < 350; _lost = null; Leave(); if (!same) Open(p, from); }
         public void Open(Panel1 p, Button from)
         {
             _what = p; _from = from; p.Host = this; Title = p.Name; AutomationProperties.SetName(this, p.Name); Content = Frame(p, Context.Settings); Left = Top = -5000; if (!IsVisible) Show(); Glass(); UpdateLayout(); Put(); if (AeroApp.Quiet) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(1), 0, 0, 0, 0, 0x13); else { AeroApp.Front(this); (p.First ?? this).Focus(); }

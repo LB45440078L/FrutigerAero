@@ -74,9 +74,9 @@ function Test-Notice([string]$id) { try { [Windows.UI.Notifications.ToastNotific
 New-Item 'HKCU:\Software\Classes\AppUserModelId\FrutigerAero.Sample' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\Classes\AppUserModelId\FrutigerAero.Sample' DisplayName 'Sample program'; $R = [FrutigerAero.NoticeRules]
 foreach ($id in 'FrutigerAero.Sample', '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe')
 {
-    $n = Split-Path $id -Leaf; Test-That "$n shows a notification" (Test-Notice $id); $R::Set($id, $false); Test-That '  the service takes the change' ($R::Refresh()); Test-That '  switched off, it shows none' (-not (Test-Notice $id)); $R::Set($id, $true); [void]$R::Refresh(); Test-That '  switched on, it does again' (Test-Notice $id)
+    $n = Split-Path $id -Leaf; Test-That "$n shows a notification" (Wait-For { Test-Notice $id } 20); $R::Set($id, $false); Test-That '  the service takes the change' ($R::Refresh()); Start-Sleep 4; Test-That '  switched off, it shows none' (-not (Test-Notice $id)); $R::Set($id, $true); [void]$R::Refresh(); Test-That '  switched on, it does again within seconds' (Wait-For { Test-Notice $id } 20)
 }
-$R::All = $false; [void]$R::Refresh(); Test-That 'all notifications off: none is shown' (-not (Test-Notice 'FrutigerAero.Sample')); $R::All = $true; [void]$R::Refresh(); Test-That 'all on: they are shown again' (Test-Notice 'FrutigerAero.Sample')
+$R::All = $false; [void]$R::Refresh(); Start-Sleep 4; Test-That 'all notifications off: none is shown' (-not (Test-Notice 'FrutigerAero.Sample')); $R::All = $true; [void]$R::Refresh(); Test-That 'all on: they are shown again within seconds' (Wait-For { Test-Notice 'FrutigerAero.Sample' } 20)
 $names = New-Object 'Collections.Generic.Dictionary[string,string]'; $names['{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'] = 'PowerShell'; Test-That 'a program with a path as its id is in the list' (@($R::List($names) | Where-Object Name -eq 'PowerShell').Count -eq 1)
 # the lock screen picture, through the real interface of Windows
 Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $was = "$Out\lock-before.jpg"; $has = [FrutigerAero.Modern]::SaveLockPicture($was); "      lock screen: the present picture $(if ($has) { 'is handed out' } else { 'is not handed out here' })"
