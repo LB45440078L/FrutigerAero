@@ -43,7 +43,21 @@
 4. The library waits for the agent to end or to call it back. Then it undoes everything and unloads. If the agent is killed, the same happens.
 5. A program that ends with an error code while styled is written to `unstyled.json` and not entered again on this Windows build. **Repair** clears the list.
 
-`assets/Icons/icons.map` lists which icon is replaced by which. Icons of Windows are read from where they are; none is copied into the product.
+`assets/Icons/icons.map` lists which icon of Windows is replaced by which icon of this theme.
+
+## Panels at the taskbar
+
+- `src/Taskbar/Flyout.cs` is the glass frame, `Panels.cs` holds the seven panels. Sound, networks, radios, notifications and brightness are reached through `Sound.cs`, `Wireless.cs` and `Modern.cs` in `src/Core`, and `src/App/Power.cs`.
+- Programs announce their icons to the taskbar window of Explorer only. `AeroTray.dll` (`src/TrayHook`) is loaded there with `SetWindowsHookEx` for that one thread, copies these messages to the Aero taskbar and changes nothing. At the start, the Aero taskbar asks all programs to announce their icons again.
+- When the Aero taskbar ends or is killed, the listener notices and leaves Explorer. `TrayIcons.cs` checks every message before using it.
+
+## Lock screen
+
+`LockScreen.cs` draws the picture from the wallpaper and sets it through the interface of Windows. The earlier picture and the Spotlight switches are saved first. If the user chooses another picture later, that choice stays.
+
+## Artwork
+
+`tools/AssetForge` describes an icon as a list of shapes with a material (`Kit.cs`, `Icons.cs`, `AppArt.cs`). `Relief.cs` turns each shape into a rounded body by its distance to the edge, computes the direction of every point of its surface, and lights it with one window from above. The rules are in [DESIGN-SYSTEM](DESIGN-SYSTEM.md).
 
 ## Aero programs in place of the Windows ones
 
@@ -90,6 +104,7 @@ Three parts use the network themselves: the gadgets, through one function in `sr
 
 - The version is written in one place, `Directory.Build.props`. `build.ps1` passes it to the installer.
 - **The installer lays an update over the old version** (`MajorUpgrade` after `InstallFinalize`). Windows Installer then skips files that are the same, and removes what the new version no longer has. This needs stable component IDs, which WiX derives from the place of each file: do not rename the install folder.
+- **Setup never closes Explorer.** `AeroSkin.dll` and `AeroTray.dll` can be in use inside it. Restart Manager is off (`MSIRESTARTMANAGERCONTROL=DisableShutdown`), and the setup helper (`src/Setup`) renames files in use so that new ones fit in; Windows removes the old ones later. A second helper watches Explorer during the update and starts it if it is missing.
 - The old version is removed last and stops the agent once more while it goes. The look is therefore refreshed after that, with `installer-apply keep`.
 - `Updates` asks `api.github.com` for the newest release. It accepts a package only from the release page of this project, with the length and SHA-256 that GitHub states, and compares it again right before Windows Installer starts. This proves that the package is the published one. It does not replace a digital signature: whoever controls the GitHub account controls the updates.
 - `.github/workflows/build.yml` builds every change, then installs the version before on a fresh machine, updates it and removes it (`tests/install/Test-Update.ps1`). A tag `v1.2.3` also publishes a release, with the notes from `CHANGELOG.md`.

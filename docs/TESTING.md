@@ -22,6 +22,21 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.9.0
+
+Run on 27 December 2026.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 494 tests, 5 of them need the mail server | 494 pass |
+| Design rules | Every icon in every size, and the source of all programs, against [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Pass |
+| Update while a part of the theme is in use inside Explorer | On a fresh Windows Server 2025 in the GitHub workflow | Pass, Explorer is never closed. With the earlier way of setup the same test hung until the limit of 45 minutes |
+| Taskbar panels | Over a real Explorer in the GitHub workflow: open, close, a program's icon appears, is renamed, is clicked and disappears, the listener leaves | Pass |
+| Lock screen picture | Set and put back through Windows in the GitHub workflow | Pass |
+| Panels under a contrast theme, in dark mode and with text at 150 % | Drawn and looked at | Pass |
+
+Not tested: the update on a desktop edition of Windows 11, the battery, brightness, wireless and language panels with real devices, notifications of real programs, more than one display.
+
 ## Version 1.8.0
 
 Run on 27 December 2026. The installation was tested by GitHub on a fresh Windows Server 2025, not on a desktop edition.

@@ -10,6 +10,7 @@ namespace AssetForge { static class Program {
     case "iconpng": { int s = int.Parse(a[2]); foreach (var i in Icons.All) File.WriteAllBytes(Path.Combine(outDir, i.Key + ".png"), Draw.Png(Draw.Raster(i.Value, s), s)); break; }
     case "apps": foreach (var i in Part(AppArt.All, a)) File.WriteAllBytes(Path.Combine(outDir, i.Key + ".ico"), Draw.IconFile(s => Draw.Raster(i.Value, s), Icons.Sizes)); Console.WriteLine(AppArt.All.Count + " drawn program icons"); break;
     case "try": Trial.Sheet(outDir, a.Skip(2).ToArray()); break;
+    case "rows": Trial.Rows(outDir, a.Skip(2).ToArray()); break;
     case "large": Trial.Large(outDir, a.Skip(2).ToArray()); break;
     case "cursors": Pointers.Write(outDir, a.Length > 2); break;
     case "sounds": Synth.Write(outDir); break;

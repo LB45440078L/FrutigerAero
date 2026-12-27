@@ -34,14 +34,14 @@ namespace FrutigerAero
             var key = from + "|" + File.GetLastWriteTimeUtc(from).Ticks + "|" + s.AccentHex + "|" + LockArt.Version; if (File.Exists(Ours) && File.Exists(Mark) && File.ReadAllLines(Mark).FirstOrDefault() == key) return; // already set: nothing flashes
             Directory.CreateDirectory(_p.Data); LockArt.Draw(from, Ours, Tint.Parse(s.AccentHex), Native.GetSystemMetrics(0), Native.GetSystemMetrics(1));
             if (!_win.Set(Ours)) { _log?.Warn("Lock screen: Windows did not accept the picture. An organisation may have fixed it."); return; } foreach (var n in Switches) if (original.ContainsKey(n)) _reg.Write(Spot, n, RegValue.Dword(0)); // otherwise Spotlight would replace it the next day
-            File.WriteAllLines(Mark, new[] { key, Now() ?? "" });
+            File.WriteAllText(Mark, key);
         }
-        /// <summary>A fingerprint of the picture that Windows shows now.</summary>
-        string Now() { var t = Path.Combine(_p.Data, "lockscreen.tmp"); try { if (!_win.Save(t)) return null; using (var h = SHA256.Create()) using (var f = File.OpenRead(t)) return BitConverter.ToString(h.ComputeHash(f)); } catch (IOException) { return null; } finally { try { File.Delete(t); } catch (IOException) { } } }
+        /// <summary>True when Windows shows a picture that is neither ours nor the original one: the user has chosen it since then, and that choice stands.</summary>
+        bool Theirs(string original) { var t = Path.Combine(_p.Data, "lockscreen.tmp"); try { return File.Exists(Ours) && _win.Save(t) && !LockArt.Same(t, Ours) && !(original != null && LockArt.Same(t, original)); } catch (IOException) { return false; } finally { try { File.Delete(t); } catch (IOException) { } } }
         public void Restore(IReadOnlyDictionary<string, string> o)
         {
             if (!File.Exists(Mark)) return; // never set by us
-            var set = File.ReadAllLines(Mark).ElementAtOrDefault(1) ?? ""; var now = Now(); bool theirs = set.Length > 0 && now != null && now != set; // the user has chosen another picture since then, and that choice stands
+            o.TryGetValue("copy", out var first); bool theirs = Theirs(first != null && File.Exists(first) ? first : null);
             if (!theirs)
             {
                 if (o.TryGetValue("copy", out var c) && File.Exists(c)) { var keep = Path.Combine(_p.Data, "lockscreen.jpg"); File.Copy(c, keep, true); if (!_win.Set(keep)) throw new IOException("Windows did not accept the original lock screen picture."); }
@@ -67,6 +67,17 @@ namespace FrutigerAero
                     using (var p = new GraphicsPath()) { float t = Y(a[3]); p.AddBezier(X(-.05), Y(a[0]), X(.3), Y(a[1]), X(.62), Y(a[2] + .1), X(1.05), Y(a[1] - .02)); p.AddBezier(X(1.05), Y(a[1] - .02) + t * .3f, X(.62), Y(a[2] + .1) + t * 2, X(.3), Y(a[1]) + t * 2, X(-.05), Y(a[0]) + t * .3f); p.CloseFigure(); using (var br = new LinearGradientBrush(new Rectangle(-w / 10, 0, w * 12 / 10, h), Color.White, Color.White, 0f) { InterpolationColors = new ColorBlend { Colors = new[] { C(0, pale), C((int)a[4], pale), C((int)(a[4] * 1.3), Tint.White), C(0, pale) }, Positions = new[] { 0f, .35f, .62f, 1f } } }) g.FillPath(br, p); }
                 Band(b, g, w, h, C, deep, pale); var jpg = ImageCodecInfo.GetImageEncoders().First(e => e.MimeType == "image/jpeg"); using (var q = new EncoderParameters(1)) { q.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 93L); var tmp = to + ".new"; b.Save(tmp, jpg, q); File.Delete(to); File.Move(tmp, to); }
             }
+        }
+        /// <summary>Do two files show the same picture? Windows keeps a picture for the lock screen in another size and quality, so the bytes say nothing.</summary>
+        public static bool Same(string a, string b)
+        {
+            byte[] x = Small(a), y = Small(b); if (x == null || y == null) return x == y && File.ReadAllBytes(a).SequenceEqual(File.ReadAllBytes(b)); double d = 0; for (int i = 0; i < x.Length; i++) d += Math.Abs(x[i] - y[i]); return d / x.Length < 5;
+        }
+        /// <summary>The picture in 32 by 18 coloured fields, or null when it is no picture.</summary>
+        static byte[] Small(string file)
+        {
+            try { using (var m = new MemoryStream(File.ReadAllBytes(file))) using (var i = Image.FromStream(m)) using (var s = new Bitmap(32, 18, PixelFormat.Format24bppRgb)) { using (var g = Graphics.FromImage(s)) using (var t = new ImageAttributes()) { t.SetWrapMode(WrapMode.TileFlipXY); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality; g.DrawImage(i, new Rectangle(0, 0, 32, 18), 0, 0, i.Width, i.Height, GraphicsUnit.Pixel, t); } var r = new byte[32 * 18 * 3]; for (int k = 0; k < 32 * 18; k++) { var c = s.GetPixel(k % 32, k / 32); r[k * 3] = c.R; r[k * 3 + 1] = c.G; r[k * 3 + 2] = c.B; } return r; } }
+            catch (ArgumentException) { return null; }
         }
         static void Band(Bitmap b, Graphics g, int w, int h, Func<int, Tint, Color> C, Tint deep, Tint pale)
         {

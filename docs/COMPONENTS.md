@@ -4,7 +4,9 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 
 | Surface | Status | Method | Known limits | Result |
 |---|---|---|---|---|
-| Wallpapers (7) and slide show | Done | `IDesktopWallpaper` | Lock screen is not changed | Pass, original slide show restored exactly |
+| Wallpapers (7) and slide show | Done | `IDesktopWallpaper` | | Pass, original slide show restored exactly |
+| Lock screen picture | Done | `Windows.System.UserProfile.LockScreen` | The PIN field and the clock stay as Windows draws them. Pauses Windows Spotlight | Pass in automated tests and in the GitHub workflow. Not seen on a desktop edition |
+| Panels at the taskbar | Alternative | Own windows. Icons of programs come through `AeroTray.dll`, a listener in Explorer | Main display only. Windows+A and Windows+N open the panels of Windows | Pass in the GitHub workflow over a real Explorer. Battery, brightness, Wi-Fi and languages could not be tried there |
 | Accent and light/dark | Done | Personalize, DWM and Accent values | Some apps keep their own colours | Pass |
 | Selection colours | Done | `SetSysColors` | Modern apps ignore them | Pass, readable in all 10 palettes |
 | Glass title bars | Done | DWM acrylic backdrop | Apps that draw their own title bar (browsers, Office, Terminal) keep it. Windows turns blur off for inactive windows, so those get a pale tint | Pass |
@@ -32,7 +34,7 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Buttons, scroll bars, lists, progress bars, folder icons in classic programs | Optional | `AeroSkin.dll` inside the program | Off by default. 64-bit programs only. Dark programs keep their look. Folders show no preview of their contents | Pass in Aero Explorer and in test programs of our own. Not tried in the real File Explorer |
 | Frames of Discord, Spotify, VS Code and similar | Optional | Glass window behind the app | Off by default. Hidden when maximised or at the top edge. The inside is unchanged. Programs run as administrator cannot be moved by it | Pass around a test window: 0 pixels off while moving, up to 16 for a moment while resizing, 0 afterwards. Around the real Discord at rest on one display: 7 pixels at the sides and below, 30 above |
 | Inside of Discord, with Vencord | Optional | One style sheet in the themes folder of Vencord | Off by default. Only where the user has installed Vencord, a modified app that the terms of Discord do not allow. Has to be switched on in Discord | File, checksum and contrast tests pass. Seen in a mock-up with the public style sheets of Discord, not in the real app |
-| Notifications, Quick Settings, widgets | Colour only | Accent and mode | Layout needs injection | Not inspected |
+| Pop-up notifications, Quick Settings, widgets of Windows | Colour only | Accent and mode | The Aero panels stand in for them at the taskbar buttons | Not inspected |
 | Pointers (15) | Done | Control Panel cursors | | Every size loads in automated tests. Not photographed |
 | Sounds (16) | Done | Sound scheme | UAC sound is never changed | Values and files checked. Not listened to |
 | Screen saver | Optional | Aero Bubbles `.scr` | Off by default. No options of its own | Pass: preview, full screen, closes on a key |

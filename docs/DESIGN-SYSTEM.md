@@ -118,4 +118,4 @@ Icons are not painted. `tools/AssetForge/Relief.cs` gives every part a rounded b
 
 ## Artwork
 
-96 program icons, 40 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.
+96 program icons and 87 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.

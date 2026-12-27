@@ -44,7 +44,9 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Real Aero blur or gloss inside the frame | Third-party extension injected into DWM | Rejected |
 | Restyling the Windows taskbar itself, its Start menu, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |
 | Sign-in screen, boot screen, UAC prompt | Too dangerous, or security-sensitive | Rejected |
-| Lock screen picture | Windows setting. The app opens the right page; it does not change it | Link only |
+| Lock screen picture | Documented interface for the picture of the signed-in user | Built, with the original picture put back afterwards |
+| PIN field on the lock and sign-in screen | Drawn by `LogonUI.exe` on a separate, protected desktop. A [credential provider](https://learn.microsoft.com/en-us/windows/win32/secauthn/credential-providers-in-windows) needs an administrator, runs with system rights, and only describes its fields: Windows still draws them. Any other way means patching system files | Rejected: a fault could lock the user out, and a restyled PIN field teaches people to trust imitations |
+| Panels of the notification area | Own windows with documented interfaces for sound, wireless networks, radios, power and notifications. The list of program icons is only sent to Explorer, so a listener has to sit there | Built |
 
 ## Can code be loaded into other programs?
 

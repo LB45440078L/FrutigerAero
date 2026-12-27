@@ -9,7 +9,7 @@
 <a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="448 automated tests" src="https://img.shields.io/badge/automated_tests-448-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="494 automated tests" src="https://img.shields.io/badge/automated_tests-494-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
 <a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>
@@ -42,14 +42,22 @@ Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2
 
 ![Aero taskbar on a wallpaper](docs/images/taskbar.png)
 
+**Panels at the taskbar**
+
+![Glass panels for hidden icons, notifications, network, sound, battery, clock and language](docs/images/taskbar-panels.png)
+
+**Icons**
+
+![Sixty icons of the theme on a light background](docs/images/icons.png)
+
 All names, messages and values in the pictures are made up.
 
 ## What is in it
 
 | | |
 |---|---|
-| **Desktop** | Five looks, 7 wallpapers, 10 colours, glass title bars, icons, pointers, sounds, a screen saver that is off by default |
-| **Taskbar and Start** | Glass taskbar with labels and previews, Aero Start with the Windows key |
+| **Desktop** | Five looks, 7 wallpapers, 10 colours, glass title bars, 183 icons, pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
+| **Taskbar and Start** | Glass taskbar with labels and previews, panels for network, sound, battery, clock, language, notifications and hidden icons, Aero Start with the Windows key |
 | **Files** | Aero Explorer for folders, Aero Search for finding files while you type |
 | **Mail** | Gmail, Outlook, iCloud, Yahoo and other mailboxes. You type your address and sign in inside the program. [Guide](docs/MAIL.md) |
 | **Programs** | Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal, Store. The Windows versions stay installed |

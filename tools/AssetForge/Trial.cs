@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using static AssetForge.Draw;
 
 namespace AssetForge
@@ -11,6 +12,12 @@ namespace AssetForge
     /// <summary>Sheets for looking at icons: on white, on glass and on dark, large and at the sizes in which they are really used.</summary>
     static class Trial
     {
+        /// <summary>Icons in rows of twelve, for the documentation.</summary>
+        public static void Rows(string outDir, string[] names)
+        {
+            const int C = 12, W = 112, P = 72; int h = (names.Length + C - 1) / C * W + 24; var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.DrawRectangle(L(90, "#FFFFFF", 0, "#CFE6F3", 1), null, new Rect(0, 0, C * W + 24, h)); for (int i = 0; i < names.Length; i++) { var a = Icons.All.TryGetValue(names[i], out var y) ? y : AppArt.All[names[i]]; d.DrawImage(BitmapSource.Create(P, P, 96, 96, PixelFormats.Bgra32, null, Raster(a, P), P * 4), new Rect(12 + i % C * W + (W - P) / 2, 12 + i / C * W + (W - P) / 2, P, P)); } }
+            var r = new RenderTargetBitmap(C * W + 24, h, 96, 96, PixelFormats.Pbgra32); r.Render(v); var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(r)); using (var f = File.Create(Path.Combine(outDir, "icons.png"))) e.Save(f);
+        }
         /// <summary>A few icons at full size, side by side.</summary>
         public static void Large(string outDir, string[] names) { var l = names; int w = l.Length * 264; var v = new DrawingVisual(); using (var d = v.RenderOpen()) { d.DrawRectangle(L(90, "#FFFFFF", 0, "#D3E8F4", 1), null, new Rect(0, 0, w, 264)); for (int i = 0; i < l.Length; i++) { var a = Icons.All.TryGetValue(l[i], out var y) ? y : AppArt.All[l[i]]; d.DrawImage(System.Windows.Media.Imaging.BitmapSource.Create(256, 256, 96, 96, PixelFormats.Bgra32, null, Raster(a, 256), 1024), new Rect(i * 264 + 4, 4, 256, 256)); } } var r = new System.Windows.Media.Imaging.RenderTargetBitmap(w, 264, 96, 96, PixelFormats.Pbgra32); r.Render(v); var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(r)); using (var f = File.Create(Path.Combine(outDir, "large.png"))) e.Save(f); }
         public static void Sheet(string outDir, string[] names)

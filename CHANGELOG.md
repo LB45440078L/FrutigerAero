@@ -1,5 +1,27 @@
 # Changes
 
+## 1.9.0 (27 December 2026)
+
+**New**
+
+- **Every icon is drawn anew.** 96 icons for programs and 87 for folders, drives, files, settings and signs. They are now modelled from materials such as glass, lacquer, paper and chrome, and lit by one lamp, instead of being painted with a shine on top. Programs have an outline of their own where their mark allows it, and small sizes have simpler drawings.
+- **No more icons of Windows between ours.** The Aero Control Panel, Aero Explorer and the programs with Aero icons now show icons of this theme where they used older ones of Windows.
+- **Aero panels at the taskbar.** Hidden icons, language, network, sound, battery, clock and notifications open in glass panels of the theme. You can choose a wireless network, turn Wi-Fi and Bluetooth on or off, set the volume of each program, change the power plan and the brightness, and read or clear notifications. Switch it off under **Taskbar and Start**.
+- **Glass lock screen picture.** Your wallpaper with a pane of glass behind the clock. Windows Spotlight pauses meanwhile and returns when you turn this off.
+- **Written design rules.** [Design system](docs/DESIGN-SYSTEM.md) says what the style is and what it is not. Automated tests check colours, corners, typefaces, movement and every icon against it.
+
+**Fixed**
+
+- **The screen turned black during an update**, and Windows had to be restarted. Setup closed Explorer because a part of the theme was in use inside it, and could not start it again. Setup now moves files in use aside, never closes Explorer, and starts it if it is ever missing.
+- Pale icons of programs could not be seen among the hidden icons.
+
+**Know before you use it**
+
+- The PIN field and the sign-in screen stay as Windows draws them. Changing them would need administrator rights and weaken the protection of your PC.
+- Windows+A and Windows+N still open the panels of Windows. Some links at the bottom of a panel lead to the Settings app.
+- To show the icons of running programs, the taskbar loads a small listener, `AeroTray.dll`, into Explorer through a documented hook. It leaves when the Aero taskbar ends.
+- Notifications are read from Windows on your PC and are neither stored nor sent.
+
 ## 1.8.0 (27 December 2026)
 
 The first version published on GitHub.

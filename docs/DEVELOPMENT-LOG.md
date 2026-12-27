@@ -66,6 +66,16 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+### Version 1.9.0
+
+| Problem | Solution |
+|---|---|
+| Black screen during an update. Windows Installer asked Restart Manager to close every program with a file in use. `AeroSkin.dll` sits in Explorer, so Explorer was closed; Restart Manager could not start it again | Restart Manager is off. Files in use are renamed, and Explorer is watched |
+| Icons looked painted: the same white half-moon on coloured squares | A small renderer with materials and one light. An icon cannot paint its own shine any more, and a test checks that |
+| Icons of programs are known to Explorer only | A listener in Explorer that copies the messages. The Aero taskbar asks for a new announcement with a mark of its own, so that the theme's programs do not react to it |
+| Windows stores a lock screen picture in another quality, so a fingerprint of the file never matched, and the original picture might not have come back | The two pictures are compared by what they show. Found by the test on GitHub |
+| New tests wrote a file into the real data folder of the developer's PC | A module initialiser gives all tests a temporary data folder, and a test checks it |
+
 ### Version 1.8.0
 
 | Problem | Fix |
