@@ -19,11 +19,12 @@ namespace FrutigerAero.App
         {
             var r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); try { dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); foreach (dynamic i in shell.NameSpace("shell:AppsFolder").Items()) r[(string)i.Path] = (string)i.Name; } catch (COMException) { } return r;
         }
+        TextBlock _told; void Told(bool ok) => Dispatcher.BeginInvoke(new Action(() => _told.Text = ok ? "The change is in effect." : "The change is saved. It takes effect when you sign in to Windows again."));
         void NoticesPage()
         {
-            H1("Notifications", "Choose which programs may show messages at the edge of the screen."); Check("Show notifications", "Off means that no program shows any. They are then not collected in the action centre either.", _offline || NoticeRules.All, v => { NoticeRules.All = v; Show(_page); }); if (!_offline && !NoticeRules.All) return;
-            H2("Programs"); var l = _offline ? new[] { "Aero Mail", "Calendar", "Security and maintenance", "Web browser" }.Select(n => new NoticeRules.Rule { Name = n, On = n != "Web browser" }).ToList() : NoticeRules.List(ProgramNames()); foreach (var x in l) { var r = x; Check(r.Name, null, r.On, v => NoticeRules.Set(r.Id, v)); }
-            if (l.Count == 0) Note("No program has shown a notification yet."); Note("A program appears here after its first notification. Some read the change only when they are started again."); H2("More"); _c.Children.Add(To(new Link("Do not disturb, sounds and lock screen", "ms-settings:notifications")));
+            H1("Notifications", "Choose which programs may show messages at the edge of the screen."); Check("Show notifications", "Off means that no program shows any. They are then not collected in the action centre either.", _offline || NoticeRules.All, v => { NoticeRules.All = v; NoticeRules.RefreshSoon(Told); Show(_page); }); _told = Access.Live(new TextBlock { Style = St("Sub"), Margin = new Thickness(0, 6, 0, 0) }); _c.Children.Add(_told); if (!_offline && !NoticeRules.All) return;
+            H2("Programs"); var l = _offline ? new[] { "Aero Mail", "Calendar", "Security and maintenance", "Web browser" }.Select(n => new NoticeRules.Rule { Name = n, On = n != "Web browser" }).ToList() : NoticeRules.List(ProgramNames()); foreach (var x in l) { var r = x; Check(r.Name, null, r.On, v => { NoticeRules.Set(r.Id, v); _told.Text = ""; NoticeRules.RefreshSoon(Told); }); }
+            if (l.Count == 0) Note("No program has shown a notification yet."); Note("A program appears here after its first notification."); H2("More"); _c.Children.Add(To(new Link("Do not disturb, sounds and lock screen", "ms-settings:notifications")));
         }
         void LanguagePage()
         {

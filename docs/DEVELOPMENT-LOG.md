@@ -77,6 +77,7 @@
 | New tests wrote a file into the real data folder of the developer's PC | A module initialiser gives all tests a temporary data folder, and a test checks it |
 | The listener for shortcuts stayed in the shell host of Windows after the taskbar had ended | A program lets go of a hook library with the first message after the last hook has gone. The empty message was sent before the second hook was released; now it is sent after each |
 | The check "the panel of Windows stays closed" could never fail: PowerShell hands over an empty window title instead of none | Found because the opposite check failed although the picture showed the panel. Both now look at the right window |
+| Notifications of a program could be switched off, but stayed off when switched on again; the main switch did nothing until the next sign-in | Windows reads these rules only when its notification service of the user starts. That service is started again after a change, which needs no administrator rights |
 | Aero Browser: a finished download also closed the question of a page for a permission | Only its own message goes |
 | The live browser test took two minutes, nearly all of it waiting for its own web server to stop | The server gets a request to stop. Three independent parts run side by side in 15 seconds |
 

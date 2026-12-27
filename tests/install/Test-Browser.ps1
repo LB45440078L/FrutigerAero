@@ -12,7 +12,7 @@ if ($Part -eq 'All')
     exit [int]($script:bad -gt 0)
 }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms; Add-Type -Path "$Stage\FrutigerAero.Core.dll"
-Add-Type 'using System;using System.Runtime.InteropServices;public static class B{[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Ri,B;}[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool PrintWindow(IntPtr h,IntPtr d,uint f);[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);}'
+Add-Type 'using System;using System.Runtime.InteropServices;public static class B{[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Ri,B;}[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool PrintWindow(IntPtr h,IntPtr d,uint f);[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);[DllImport("user32.dll")]public static extern IntPtr GetForegroundWindow();[DllImport("user32.dll")]public static extern void keybd_event(byte k,byte s,uint f,UIntPtr e);}'
 [void][B]::SetProcessDPIAware(); $A = [Windows.Automation.AutomationElement]; $all = [Windows.Automation.TreeScope]::Descendants; $site = "http://localhost:$Port"
 function Wait-For([scriptblock]$what, [int]$seconds = 12) { $end = (Get-Date).AddSeconds($seconds); do { $r = & $what; if ($r) { return $r }; Start-Sleep -Milliseconds 150 } while ((Get-Date) -lt $end) }
 function Is($p, $v) { New-Object Windows.Automation.PropertyCondition $p, $v }
@@ -23,7 +23,7 @@ function Get-Tabs { @((Get-Window).FindAll($all, (Is $A::ControlTypeProperty ([W
 function Test-Title([string]$t, [int]$seconds = 15) { [bool](Wait-For { $p.Refresh(); $p.MainWindowTitle -like "$t*" } $seconds) }
 function Save-Window([string]$name) { $r = New-Object B+R; $p.Refresh(); [void][B]::GetWindowRect($p.MainWindowHandle, [ref]$r); $b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); $g = [Drawing.Graphics]::FromImage($b); $d = $g.GetHdc(); [void][B]::PrintWindow($p.MainWindowHandle, $d, 2); $g.ReleaseHdc($d); $g.Dispose(); $b.Save("$Out\$name.png"); $b.Dispose() }
 function Open([string]$arguments = '/new') { Start-Process "$Stage\AeroBrowser.exe" $arguments -PassThru }
-function Send-Keys([string]$k) { [void][B]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
+function Send-Keys([string]$k) { $p.Refresh(); $front = Wait-For { if ([B]::GetForegroundWindow() -eq $p.MainWindowHandle) { $true } else { [B]::keybd_event(0xE8, 0, 0, [UIntPtr]::Zero); [B]::keybd_event(0xE8, 0, 2, [UIntPtr]::Zero); [void][B]::SetForegroundWindow($p.MainWindowHandle) } } 6 <# Windows lets only the process of the last input do this; 0xE8 is a key without a meaning #>; if (-not $front) { throw 'The browser does not come to the front.' }; [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
 
 $server = Start-Job -ArgumentList $Port, "$Out\server.log" {
     param($port, $log) $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$port/"); $l.Start()

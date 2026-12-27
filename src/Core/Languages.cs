@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.ServiceProcess;
 using System.Text;
+using System.Threading;
 using Microsoft.Win32;
 
 namespace FrutigerAero
@@ -60,6 +62,25 @@ namespace FrutigerAero
         const string Key = @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings", Push = @"Software\Microsoft\Windows\CurrentVersion\PushNotifications"; public sealed class Rule { public string Id = "", Name = ""; public bool On; }
         public static bool All { get { using (var k = Registry.CurrentUser.OpenSubKey(Push)) return !(k?.GetValue("ToastEnabled") is int i) || i != 0; } set { using (var k = Registry.CurrentUser.CreateSubKey(Push)) if (value) k.DeleteValue("ToastEnabled", false); else k.SetValue("ToastEnabled", 0, RegistryValueKind.DWord); } }
         public static void Set(string id, bool on) { using (var k = Registry.CurrentUser.CreateSubKey(Key + "\\" + id)) if (on) k.DeleteValue("Enabled", false); else k.SetValue("Enabled", 0, RegistryValueKind.DWord); }
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenSCManagerW(string machine, string db, uint access); [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenServiceW(IntPtr m, string name, uint access); [DllImport("advapi32.dll")] static extern bool CloseServiceHandle(IntPtr h); [DllImport("advapi32.dll")] static extern bool QueryServiceStatusEx(IntPtr s, int level, int[] status, int size, out int need); [DllImport("kernel32.dll")] static extern bool ProcessIdToSessionId(int process, out int session);
+        static int Process(string service) { var m = OpenSCManagerW(null, null, 1); if (m == IntPtr.Zero) return 0; try { var s = OpenServiceW(m, service, 4); if (s == IntPtr.Zero) return 0; try { var i = new int[9]; return QueryServiceStatusEx(s, 0, i, 36, out _) ? i[7] : 0; } finally { CloseServiceHandle(s); } } finally { CloseServiceHandle(m); } }
+        /// <summary>
+        /// Windows reads these rules when its notification service of this user starts; until then a program that was off stays off. Every user may start their own
+        /// copy of that service again, without administrator rights. False when that did not work: the rules then count from the next sign-in.
+        /// </summary>
+        public static bool Refresh()
+        {
+            ProcessIdToSessionId(System.Diagnostics.Process.GetCurrentProcess().Id, out int own); ServiceController mine = null; foreach (var s in ServiceController.GetServices()) { if (mine == null && s.ServiceName.StartsWith("WpnUserService_", StringComparison.OrdinalIgnoreCase) && Process(s.ServiceName) is int p && p != 0 && ProcessIdToSessionId(p, out int its) && its == own) mine = s; else s.Dispose(); } if (mine == null) return false;
+            using (mine)
+            {
+                try { if (mine.DependentServices.Any(d => d.Status != ServiceControllerStatus.Stopped)) return false; mine.Stop(); mine.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(15)); } catch (Exception e) when (e is InvalidOperationException || e is System.ComponentModel.Win32Exception || e is System.ServiceProcess.TimeoutException) { }
+                for (int i = 0; i < 10; i++) try { mine.Refresh(); if (mine.Status == ServiceControllerStatus.Running) return i > 0; if (mine.Status == ServiceControllerStatus.Stopped) mine.Start(); mine.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(5)); return true; } catch (Exception e) when (e is InvalidOperationException || e is System.ComponentModel.Win32Exception || e is System.ServiceProcess.TimeoutException) { Thread.Sleep(500); }
+                return false;
+            }
+        }
+        static int _asked; static readonly object One = new object();
+        /// <summary>The same a moment later, once for several changes in a row. The program does not end before the service runs again.</summary>
+        public static void RefreshSoon(Action<bool> done) { int n = Interlocked.Increment(ref _asked); new Thread(() => { Thread.Sleep(900); if (n != Volatile.Read(ref _asked)) return; bool ok; lock (One) ok = Refresh(); done(ok); }) { IsBackground = false, Name = "Notification service" }.Start(); }
         /// <summary>Older programs have a path as their id, which the registry keeps as keys inside keys.</summary>
         static IEnumerable<string> Ids(RegistryKey k, string at)
         {
