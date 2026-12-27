@@ -42,11 +42,16 @@ namespace AeroTaskbar
         static void Say(FrameworkElement b, string t) { if (!Equals(b.ToolTip, t)) { b.ToolTip = t; AutomationProperties.SetName(b, t); } }
         static void Put(Image at, ref string shown, string now, Func<ImageSource> draw) { if (shown == now) return; shown = now; at.Source = draw(); } // drawn again only when something has changed
         public void Leave() { Panel.Leave(); Panel.Close(); Icons.Dispose(); }
+        string _netName = ""; /// <summary>Opens the panel for a shortcut of Windows. False when there is none for it.</summary>
+        public bool Shortcut(char key)
+        {
+            var before = Desk.GetForegroundWindow(); if (key == 'A') Panel.Toggle(new QuickPanel(() => _netName.Length > 0 ? _netName : "Not connected", Panel.Go, before, Layout(), Waiting), _network); else if (key == 'N') Panel.Toggle(new NoticePanel { Counted = Waiting }, _notices); else if (key == 'P') Panel.Toggle(new ProjectPanel(), _network); else return false; return true;
+        }
 
         public void Update()
         {
             var now = DateTime.Now; _time.Text = now.ToString("t"); _date.Text = now.ToString("d"); Say(_clock, now.ToString("D")); if (_language.Visibility == Visibility.Visible) _lang.Text = InputLanguage().ToUpperInvariant();
-            if (_netAsk) { _netAsk = false; Task.Run(() => Network()).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { var n = t.Status == TaskStatus.RanToCompletion ? t.Result : Tuple.Create("", 0); if (n.Item1 == "wifi") _netAsk = true; /* the strength changes all the time */ Put(_net, ref _netShown, n.Item1 + n.Item2, () => n.Item1 == "wifi" ? TrayArt.Wireless(n.Item2) : TrayArt.Wired(n.Item1 == "wire")); Say(_network, n.Item1 == "wifi" ? "Network: connected by Wi-Fi, signal " + n.Item2 + " of 5" : n.Item1 == "wire" ? "Network: connected by cable" : "Network: not connected"); }))); }
+            if (_netAsk) { _netAsk = false; Task.Run(() => Network()).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { var n = t.Status == TaskStatus.RanToCompletion ? t.Result : Tuple.Create("", 0, ""); if (n.Item1 == "wifi") _netAsk = true; /* the strength changes all the time */ Put(_net, ref _netShown, n.Item1 + n.Item2, () => n.Item1 == "wifi" ? TrayArt.Wireless(n.Item2) : TrayArt.Wired(n.Item1 == "wire")); _netName = n.Item3; Say(_network, n.Item1 == "wifi" ? "Network: connected by Wi-Fi, signal " + n.Item2 + " of 5" : n.Item1 == "wire" ? "Network: connected by cable" : "Network: not connected"); }))); }
             var p = System.Windows.Forms.SystemInformation.PowerStatus; bool has = (p.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0 && p.BatteryLifePercent <= 1; _battery.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
             if (has) { int pc = (int)Math.Round(p.BatteryLifePercent * 100); bool plug = p.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online; Put(_bat, ref _batShown, pc + "/" + plug, () => TrayArt.Battery(pc, plug)); Say(_battery, "Battery: " + pc + "%" + (plug ? ", plugged in" : "")); }
             int vol = Sound.Volume; bool off = vol >= 0 && Sound.Mute; int waves = vol < 0 || off ? -1 : vol == 0 ? 0 : vol < 34 ? 1 : vol < 67 ? 2 : 3; Put(_vol, ref _volShown, "v" + waves, () => TrayArt.Speaker(waves)); Say(_volume, vol < 0 ? "Volume: no sound device" : off ? "Volume: muted" : "Volume: " + vol + "%"); Notices();
@@ -60,10 +65,11 @@ namespace AeroTaskbar
         int _waiting; void Waiting(int n) { if (n == _waiting) return; _waiting = n; _flag.Source = TrayArt.Flag(n); Say(_notices, n == 0 ? "Action centre: no new notifications" : n == 1 ? "Action centre: 1 notification" : "Action centre: " + n + " notifications"); }
         /// <summary>Values for the documentation picture, so that it does not show this PC.</summary>
         public void Sample() { _time.Text = "10:09"; _date.Text = "21/06/2026"; _lang.Text = "ENG"; _notices.Visibility = _language.Visibility = _battery.Visibility = Visibility.Visible; _flag.Source = TrayArt.Flag(3); _net.Source = TrayArt.Wireless(4); _vol.Source = TrayArt.Speaker(2); _bat.Source = TrayArt.Battery(82, false); }
-        static Tuple<string, int> Network()
+        /// <summary>wifi, wire or nothing, the bars of the signal, and a name.</summary>
+        static Tuple<string, int, string> Network()
         {
-            var up = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Any(g => g.Address != null && !g.Address.ToString().StartsWith("0.0.0.0"))).ToList(); if (up.Count == 0) return Tuple.Create("", 0); if (!up.Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)) return Tuple.Create("wire", 0);
-            try { return Tuple.Create("wifi", Wireless.List().FirstOrDefault(n => n.Connected)?.Bars ?? 5); } catch (System.ComponentModel.Win32Exception) { } catch (Wireless.NotAllowed) { } return Tuple.Create("wifi", 5);
+            var up = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetIPProperties().GatewayAddresses.Any(g => g.Address != null && !g.Address.ToString().StartsWith("0.0.0.0"))).ToList(); if (up.Count == 0) return Tuple.Create("", 0, ""); if (!up.Any(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)) return Tuple.Create("wire", 0, "Connected by cable");
+            try { var now = Wireless.List().FirstOrDefault(n => n.Connected); return Tuple.Create("wifi", now?.Bars ?? 5, now?.Name ?? "Wi-Fi"); } catch (System.ComponentModel.Win32Exception) { } catch (Wireless.NotAllowed) { } return Tuple.Create("wifi", 5, "Wi-Fi");
         }
         [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint thread);
         static int Layout() => unchecked((int)GetKeyboardLayout(Native.GetWindowThreadProcessId(Desk.GetForegroundWindow(), out _)).ToInt64()) & 0xFFFF;

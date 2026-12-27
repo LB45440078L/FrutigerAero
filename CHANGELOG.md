@@ -4,7 +4,7 @@
 
 **New**
 
-- **Every icon is drawn anew.** 96 icons for programs and 87 for folders, drives, files, settings and signs. They are now modelled from materials such as glass, lacquer, paper and chrome, and lit by one lamp, instead of being painted with a shine on top. Programs have an outline of their own where their mark allows it, and small sizes have simpler drawings.
+- **Every icon is drawn anew.** 97 icons for programs and 91 for folders, drives, files, settings and signs. They are now modelled from materials such as glass, lacquer, paper and chrome, and lit by one lamp, instead of being painted with a shine on top. Programs have an outline of their own where their mark allows it, and small sizes have simpler drawings.
 - **No more icons of Windows between ours.** The Aero Control Panel, Aero Explorer and the programs with Aero icons now show icons of this theme where they used older ones of Windows.
 - **Aero panels at the taskbar.** Hidden icons, language, network, sound, battery, clock and notifications open in glass panels of the theme. You can choose a wireless network, turn Wi-Fi and Bluetooth on or off, set the volume of each program, change the power plan and the brightness, and read or clear notifications. Switch it off under **Taskbar and Start**.
 - **Glass lock screen picture.** Your wallpaper with a pane of glass behind the clock. Windows Spotlight pauses meanwhile and returns when you turn this off.

@@ -74,6 +74,17 @@ namespace AeroTaskbar
         /// <summary>Program identities in the order of the Windows taskbar, so that Windows+1 to 9 match what is shown.</summary>
         public static List<string> Apps() => Read().Where(i => i.Id.StartsWith(AppPrefix, StringComparison.Ordinal)).Select(i => i.Id.Substring(AppPrefix.Length)).ToList();
 
+        /// <summary>Does the taskbar of Windows keep this program when it is closed? Its shortcuts lie in a folder, and apps from the Store are named in the list beside it. Both are only read.</summary>
+        public static bool Pinned(string id, string name)
+        {
+            try
+            {
+                var d = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar"); if (System.IO.Directory.Exists(d) && System.IO.Directory.GetFiles(d, "*.lnk").Any(f => System.IO.Path.GetFileNameWithoutExtension(f).Equals(name, StringComparison.CurrentCultureIgnoreCase))) return true;
+                return Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband", "Favorites", null) is byte[] b && (System.Text.Encoding.Unicode.GetString(b).IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0 || b.Length > 1 && System.Text.Encoding.Unicode.GetString(b, 1, b.Length - 1).IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException || e is System.Security.SecurityException) { return false; }
+        }
+
         public enum Part { Hidden, Quick, Clock }
         /// <summary>Opens a panel of Windows itself. Falls back to its keyboard shortcut.</summary>
         public static void Press(Part part) => Task.Run(() =>

@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'; if ($env:GITHUB_ACTIONS -ne 'true' -and -not $T
 $Stage = (Resolve-Path $Stage).Path; New-Item -ItemType Directory -Force "$Out\data" | Out-Null; $script:bad = 0; function Test-That([string]$what, $ok) { if ($ok) { "ok    $what" } else { $script:bad++; "FAIL  $what" } }
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
 Add-Type 'using System;using System.Runtime.InteropServices;public static class T{[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindowW(string c,string n);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();}'
+Add-Type 'using System;using System.Runtime.InteropServices;public static class K{[DllImport("user32.dll")]public static extern void keybd_event(byte k,byte s,uint f,UIntPtr e);[DllImport("user32.dll")]public static extern bool IsWindowVisible(IntPtr h);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,int d,UIntPtr e);}'
 [void][T]::SetProcessDPIAware()
 function Get-Shell { [uint32]$n = 0; $h = [T]::FindWindowW('Shell_TrayWnd', $null); if ($h -ne [IntPtr]::Zero) { [void][T]::GetWindowThreadProcessId($h, [ref]$n); [int]$n } }
 function Wait-For([scriptblock]$what, [int]$seconds = 12) { $end = (Get-Date).AddSeconds($seconds); do { $r = & $what; if ($r) { return $r }; Start-Sleep -Milliseconds 200 } while ((Get-Date) -lt $end) }
@@ -42,12 +43,35 @@ try
         if (-not $x[1]) { Test-That "$($x[0]) has a button" $false; continue }; Press $x[1]; $q = Wait-For { Get-Mine $x[0] }; Test-That "$($x[0]) opens" $q; Start-Sleep -Milliseconds 1200; Save-Screen ($x[0] -replace ' ', '-')
         if ($q) { $r = $q.Current.BoundingRectangle; $b = $w.Current.BoundingRectangle; Test-That '  above the taskbar and on the screen' ($r.Bottom -le $b.Top + 1 -and $r.Left -ge 0 -and $r.Right -le $b.Right + 1 -and $r.Top -ge 0) }; Press $x[1]; Test-That '  the same button closes it' (Wait-For { -not (Get-Mine $x[0]) } 5)
     }
+    # the shortcuts of Windows open our panels, and those of Windows stay closed
+    function Send-Key([byte[]]$keys) { foreach ($k in $keys) { [K]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }; [array]::Reverse($keys); foreach ($k in $keys) { [K]::keybd_event($k, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 } }
+    function Get-Program([string]$exe, [string]$title) { foreach ($q in @(Get-Process $exe -ErrorAction SilentlyContinue)) { foreach ($v in $A::RootElement.FindAll($kids, (Is $A::ProcessIdProperty $q.Id))) { if ($v.Current.Name -like "$title*") { return $v } } } }
+    function Get-WindowsPanel { $h = [T]::FindWindowW('ControlCenterWindow', $null); $h -ne [IntPtr]::Zero -and [K]::IsWindowVisible($h) }
+    $names = Get-Process ShellHost -ErrorAction SilentlyContinue; "      ShellHost: $(if ($names) { 'runs' } else { 'does not run here' })"; if ($names) { Test-That 'the listener is inside ShellHost' (Wait-For { (Get-Process ShellHost).Modules.ModuleName -contains 'AeroTray.dll' }) }
+    foreach ($x in @(@('Windows+A', 0x41, 'Quick settings'), @('Windows+N', 0x4E, 'Action centre')))
+    {
+        Send-Key 0x5B, $x[1]; $q = Wait-For { Get-Mine $x[2] }; Test-That "$($x[0]) opens $($x[2])" $q; Start-Sleep -Milliseconds 1200; Save-Screen ('key-' + $x[2] -replace ' ', '-'); Test-That '  and the panel of Windows stays closed' (-not (Get-WindowsPanel)); Send-Key 0x5B, $x[1]; Test-That '  the same keys close it' (Wait-For { -not (Get-Mine $x[2]) })
+    }
+    Send-Key 0x5B, 0x58; $m = Wait-For { $A::RootElement.FindFirst($all, (New-Object Windows.Automation.AndCondition (Is $A::ProcessIdProperty $bar.Id), (Is $A::NameProperty 'Device Manager'))) }; Test-That 'Windows+X opens the quick menu' $m; Start-Sleep 1; Save-Screen 'key-menu'; Send-Key 0x1B; Start-Sleep 1
+    $orb = $w.FindFirst($all, (Is $A::NameProperty 'Start')); Test-That 'the menu closes with Escape' (Wait-For { -not $A::RootElement.FindFirst($all, (New-Object Windows.Automation.AndCondition (Is $A::ProcessIdProperty $bar.Id), (Is $A::NameProperty 'Device Manager'))) })
+    Send-Key 0xAF; $q = Wait-For { Get-Mine 'Volume' } 4; Test-That 'a volume key shows the glass display' $q; Save-Screen 'key-volume'; Test-That '  which goes away by itself' (Wait-For { -not (Get-Mine 'Volume') } 6)
+    foreach ($x in @(@('Windows+S', 0x53, 'AeroSearch', ''), @('Windows+I', 0x49, 'FrutigerAero', ''))) { Send-Key 0x5B, $x[1]; Test-That "$($x[0]) opens $($x[2])" (Wait-For { Get-Program $x[2] $x[3] } 20); Start-Sleep 2; Save-Screen "key-$($x[2])"; Get-Process $x[2] -ErrorAction SilentlyContinue | Stop-Process -Force }
+    # the list of a taskbar button
+    $any = @($w.FindAll($all, (Is $A::ControlTypeProperty ([Windows.Automation.ControlType]::Button)))) | Where-Object { $_.Current.Name -match 'Explorer|Edge|Store' } | Select-Object -First 1
+    if ($any) { $r = $any.Current.BoundingRectangle; [void][K]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); [K]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); [K]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero); $l = Wait-For { $A::RootElement.FindFirst($all, (New-Object Windows.Automation.AndCondition (Is $A::ProcessIdProperty $bar.Id), (New-Object Windows.Automation.OrCondition (Is $A::NameProperty 'Pin to the taskbar'), (Is $A::NameProperty 'Unpin from the taskbar')))) }; Test-That 'a right click on a button opens its list' $l; Start-Sleep 1; Save-Screen 'list'; Send-Key 0x1B } else { '      no taskbar button to right-click here' }
 }
 finally
 {
     $e = $null; Get-ChildItem "$Out\data" -Recurse -Filter *.log | Get-Content | Select-Object -Last 12; if (-not $bar.HasExited) { $bar.Kill(); $bar.WaitForExit() }; if (-not $sample.HasExited) { $sample.Kill() }
 }
 Test-That 'Explorer is still the same' ((Get-Shell) -eq $shell); Test-That 'the listener leaves Explorer when the taskbar ends' (Wait-For { (Get-Process -Id $shell).Modules.ModuleName -notcontains 'AeroTray.dll' }); Start-Sleep 7; Save-Screen 'after'
+if (Get-Process ShellHost -ErrorAction SilentlyContinue) { Test-That 'the listener leaves ShellHost too' (Wait-For { (Get-Process ShellHost).Modules.ModuleName -notcontains 'AeroTray.dll' }) }
+# keyboards and notifications, through the real interfaces of Windows
+Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $k = [FrutigerAero.Languages]::Available() | Where-Object Code -eq '0407:00000407'; Test-That 'a keyboard can be added' ([FrutigerAero.Languages]::Add($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -contains '0407:00000407' }))
+Test-That 'and removed' ([FrutigerAero.Languages]::Remove($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -notcontains '0407:00000407' }))
+$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'; [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+function Get-Rule { try { [string][Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Setting } catch { $_.Exception.Message } }
+"      notifications of PowerShell: $(Get-Rule)"; [FrutigerAero.NoticeRules]::Set($id, $false); $off = Wait-For { (Get-Rule) -like 'Disabled*' } 6; "      after switching off: $(Get-Rule)"; Test-That 'notifications of one program can be switched off' $off; [FrutigerAero.NoticeRules]::Set($id, $true); Test-That 'and on' (Wait-For { (Get-Rule) -eq 'Enabled' } 6)
 # the lock screen picture, through the real interface of Windows
 Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $was = "$Out\lock-before.jpg"; $has = [FrutigerAero.Modern]::SaveLockPicture($was); "      lock screen: the present picture $(if ($has) { 'is handed out' } else { 'is not handed out here' })"
 [FrutigerAero.LockArt]::Draw("$Stage\Assets\Wallpapers\Tropical Lagoon.jpg", "$Out\lock-ours.jpg", [FrutigerAero.Tint]::Parse('#2A9FD6'), 1920, 1080); $set = [FrutigerAero.Modern]::SetLockPicture("$Out\lock-ours.jpg").Result; "      lock screen: our picture $(if ($set) { 'is accepted' } else { 'is not accepted here' })"

@@ -42,6 +42,26 @@ namespace FrutigerAero
             catch (Exception e) when (Usual(e)) { return false; }
         }
 
+        // --- Bluetooth devices --------------------------------------------------------------------------------------------------
+        public sealed class Device { internal object Native; public string Name = ""; public bool Connected; }
+        /// <summary>The devices that are paired with this PC, each once.</summary>
+        public static async Task<List<Device>> Devices()
+        {
+            var r = new List<Device>(); var info = T("Windows.Devices.Enumeration.DeviceInformation"); if (info == null) return r; var find = info.GetMethods().FirstOrDefault(m => m.Name == "FindAllAsync" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string)); if (find == null) return r;
+            foreach (var kind in new[] { "Windows.Devices.Bluetooth.BluetoothDevice", "Windows.Devices.Bluetooth.BluetoothLEDevice" }) try
+                {
+                    var t = T(kind); async Task<List<object>> All(string selector) => ((IEnumerable)await Wait(find.Invoke(null, new object[] { selector }), T("Windows.Devices.Enumeration.DeviceInformationCollection")).ConfigureAwait(false)).Cast<object>().ToList();
+                    var on = new HashSet<string>((await All((string)t.GetMethod("GetDeviceSelectorFromConnectionStatus").Invoke(null, new[] { Enum.Parse(T("Windows.Devices.Bluetooth.BluetoothConnectionStatus"), "Connected") })).ConfigureAwait(false)).Select(d => P(d, "Name") as string ?? ""));
+                    foreach (var d in await All((string)t.GetMethod("GetDeviceSelectorFromPairingState").Invoke(null, new object[] { true })).ConfigureAwait(false)) { var name = (P(d, "Name") as string ?? "").Trim(); if (name.Length > 0 && r.All(x => x.Name != name)) r.Add(new Device { Native = d, Name = name, Connected = on.Contains(name) }); }
+                }
+                catch (Exception e) when (Usual(e)) { }
+            return r.OrderByDescending(d => d.Connected).ThenBy(d => d.Name, StringComparer.CurrentCulture).ToList();
+        }
+        public static async Task<bool> Unpair(Device d)
+        {
+            try { var p = P(d.Native, "Pairing"); var x = await Wait(Call(p, "UnpairAsync"), T("Windows.Devices.Enumeration.DeviceUnpairingResult")).ConfigureAwait(false); return (P(x, "Status")?.ToString() ?? "").EndsWith("npaired", StringComparison.Ordinal); } catch (Exception e) when (Usual(e)) { return false; }
+        }
+
         // --- notifications ------------------------------------------------------------------------------------------------------
         public sealed class Notice { public uint Id; public string Program = "", ProgramId = "", Title = "", Text = ""; public DateTime When; }
         public enum Permission { Unknown, Allowed, Denied, Missing }

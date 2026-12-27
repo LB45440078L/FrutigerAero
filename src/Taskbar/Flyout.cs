@@ -44,10 +44,16 @@ namespace AeroTaskbar
             _what = p; _from = from; p.Host = this; Title = p.Name; AutomationProperties.SetName(this, p.Name); Content = Frame(p, Context.Settings); Left = Top = -5000; if (!IsVisible) Show(); Glass(); UpdateLayout(); Put(); if (AeroApp.Quiet) SetWindowPos(new WindowInteropHelper(this).Handle, new IntPtr(1), 0, 0, 0, 0, 0x13); else { AeroApp.Front(this); (p.First ?? this).Focus(); }
             Motion.Enter((FrameworkElement)Content); if (p.Every != null) { _tick.Interval = p.Every.Value; _tick.Start(); } p.Tick();
         }
+        /// <summary>From one panel to another one, at the same place.</summary>
+        public void Go(Panel1 p) { var from = _from; Leave(); Open(p, from); }
         /// <summary>Builds the panel again, after something in it has changed.</summary>
         public void Renew() { if (!IsVisible || _what == null) return; bool inside = IsKeyboardFocusWithin; Content = Frame(_what, Context.Settings); UpdateLayout(); Put(); if (inside) (_what.First ?? this).Focus(); }
         public void Leave() { if (_leaving) return; _leaving = true; try { _tick.Stop(); var was = _what; _what = null; if (IsVisible) Hide(); Content = null; was?.Closed(); } finally { _leaving = false; } }
-        void Put() { if (_from == null || !_from.IsVisible || !IsVisible) return; var at = _from.TranslatePoint(new Point(_from.ActualWidth / 2, 0), _bar); double wide = Screens.All.Width; Left = Math.Max(6, Math.Min(wide - ActualWidth - 6, _bar.Left + at.X - ActualWidth / 2)); Top = Math.Max(6, _bar.Top - ActualHeight - 6); }
+        void Put()
+        {
+            if (_from == null || !IsVisible) return; if (!_from.IsVisible) { var w = Screens.All; Left = w.Right - ActualWidth - 6; Top = w.Bottom - ActualHeight - 6; return; } // a program fills the screen and the taskbar is out of sight
+            var at = _from.TranslatePoint(new Point(_from.ActualWidth / 2, 0), _bar); double wide = Screens.All.Width; Left = Math.Max(6, Math.Min(wide - ActualWidth - 6, _bar.Left + at.X - ActualWidth / 2)); Top = Math.Max(6, _bar.Top - ActualHeight - 6);
+        }
 
         public static FrameworkElement Frame(Panel1 p, Settings s)
         {

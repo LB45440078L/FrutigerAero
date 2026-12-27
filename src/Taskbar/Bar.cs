@@ -26,7 +26,7 @@ namespace AeroTaskbar
         public const string WindowTitle = "Aero taskbar";
         public static readonly Effect TextShadow = Shadow(); static Effect Shadow() { var e = new DropShadowEffect { Color = Color.FromRgb(0, 14, 26), BlurRadius = 5, ShadowDepth = 0, Opacity = .95 }; e.Freeze(); return e; }
         readonly AeroContext _c; readonly Grid _root = new Grid(); readonly StackPanel _tasks = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center }; readonly Border _glass = new Border(), _gloss = new Border(); readonly Button _orb = Bare(); readonly Border _orbLight = new Border { Opacity = 0 }; readonly Tray _tray; readonly Border _middle = new Border();
-        readonly Dictionary<string, TaskButton> _buttons = new Dictionary<string, TaskButton>(); List<App> _apps = new List<App>(); List<string> _order = new List<string>(); readonly HashSet<IntPtr> _attention = new HashSet<IntPtr>(); readonly Preview _preview;
+        readonly Dictionary<string, TaskButton> _buttons = new Dictionary<string, TaskButton>(); List<App> _apps = new List<App>(); List<string> _order = new List<string>(); readonly TaskbarPins _pins; readonly Shortcuts _keys; readonly Osd _osd; List<string> Order => _pins.Order(_order); readonly HashSet<IntPtr> _attention = new HashSet<IntPtr>(); readonly Preview _preview;
         readonly DispatcherTimer _soon = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(70) }, _titles = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }, _slow = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) }, _tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) }; readonly List<IntPtr> _hooks = new List<IntPtr>(); readonly WinEvent _event; IntPtr _h, _active; uint _shellMsg, _createdMsg; Process _guard; bool _leaving, _yield; int _guardStarts;
         delegate void WinEvent(IntPtr hook, uint ev, IntPtr h, int obj, int child, uint thread, uint time);
         [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint a, uint b, IntPtr m, WinEvent p, uint pid, uint tid, uint f); [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr h); [DllImport("user32.dll")] static extern bool RegisterShellHookWindow(IntPtr h); [DllImport("user32.dll")] static extern bool DeregisterShellHookWindow(IntPtr h); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessageW(string s);
@@ -35,9 +35,9 @@ namespace AeroTaskbar
 
         public Bar(AeroContext c)
         {
-            _c = c; Title = WindowTitle; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; WindowStartupLocation = WindowStartupLocation.Manual; Background = Brushes.Transparent; AllowsTransparency = true; FontFamily = new FontFamily("Segoe UI"); FontSize = 12; Foreground = Brushes.White; UseLayoutRounding = true; Height = 48; Width = 1200;
+            _c = c; _pins = TaskbarPins.Load(c.Paths); _keys = new Shortcuts(c); _osd = new Osd(c); Title = WindowTitle; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; WindowStartupLocation = WindowStartupLocation.Manual; Background = Brushes.Transparent; AllowsTransparency = true; FontFamily = new FontFamily("Segoe UI"); FontSize = 12; Foreground = Brushes.White; UseLayoutRounding = true; Height = 48; Width = 1200;
             _event = OnWinEvent; _preview = new Preview(c, this); _tray = new Tray(c, this); _root.Children.Add(_glass); _root.Children.Add(_gloss); var d = new DockPanel { LastChildFill = true }; BuildOrb(); DockPanel.SetDock(_tray, Dock.Right); d.Children.Add(_tray); DockPanel.SetDock(_orb, Dock.Left); d.Children.Add(_orb); _middle.Child = _tasks; _middle.Background = Brushes.Transparent; _middle.ClipToBounds = true; d.Children.Add(_middle); _root.Children.Add(d); Content = _root;
-            MouseRightButtonUp += (s, e) => { if (!e.Handled) BarMenu(); }; _soon.Tick += (s, e) => { _soon.Stop(); Refresh(); }; _titles.Tick += (s, e) => { _titles.Stop(); Refresh(); }; _slow.Tick += (s, e) => { _slow.Stop(); ReadOrder(); }; _tick.Tick += (s, e) => { _tray.Update(); if (_yield && DateTime.UtcNow - _yieldAt > TimeSpan.FromSeconds(12)) _yield = false; KeepAbove(); WatchGuard(); }; _middle.SizeChanged += (s, e) => Refresh(); c.SettingsChanged += () => { Paint(); Refresh(); _tray.Panel.Leave(); if (_h != IntPtr.Zero) { _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _tray.Update(); } }; Paint();
+            MouseRightButtonUp += (s, e) => { if (!e.Handled) BarMenu(); }; _soon.Tick += (s, e) => { _soon.Stop(); Refresh(); }; _titles.Tick += (s, e) => { _titles.Stop(); Refresh(); }; _slow.Tick += (s, e) => { _slow.Stop(); ReadOrder(); }; _tick.Tick += (s, e) => { _tray.Update(); if (_yield && DateTime.UtcNow - _yieldAt > TimeSpan.FromSeconds(12)) _yield = false; KeepAbove(); WatchGuard(); }; _middle.SizeChanged += (s, e) => Refresh(); c.SettingsChanged += () => { Paint(); Refresh(); _tray.Panel.Leave(); if (_h != IntPtr.Zero) { _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _keys.Configure(_h); _tray.Update(); } }; Paint();
         }
 
         // --- look ------------------------------------------------------------------------------------------------------
@@ -59,7 +59,7 @@ namespace AeroTaskbar
             _orb.Width = 60; _orb.ToolTip = "Start"; AutomationProperties.SetName(_orb, "Start"); var pic = new Image { Source = Art.Icon(_c.Paths.Icons, @"Apps\start", 128), Width = 45, Height = 45, VerticalAlignment = VerticalAlignment.Center }; RenderOptions.SetBitmapScalingMode(pic, BitmapScalingMode.HighQuality);
             _orbLight.Background = new RadialGradientBrush(new GradientStopCollection { new GradientStop(Color.FromArgb(200, 190, 240, 255), 0), new GradientStop(Color.FromArgb(120, 90, 200, 255), .55), new GradientStop(Color.FromArgb(0, 60, 170, 255), 1) }); _orbLight.IsHitTestVisible = false; _orb.Content = new Grid { Background = Brushes.Transparent, Children = { pic, _orbLight } };
             void Light(bool on) => _orbLight.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(on ? .75 : 0, TimeSpan.FromMilliseconds(SystemParameters.ClientAreaAnimation ? 180 : 0))); _orb.MouseEnter += (s, e) => Light(true); _orb.MouseLeave += (s, e) => Light(false);
-            _orb.Click += (s, e) => { _preview.Close(true); if (_c.Settings.AeroStart && (System.Windows.Input.Keyboard.Modifiers & ModifierKeys.Shift) == 0) Companion.Open(_c.Paths, Companion.Start); else System.Threading.Tasks.Task.Run(() => Keys.Send(0x11, 0x1B)); }; _orb.MouseRightButtonUp += (s, e) => { e.Handled = true; System.Threading.Tasks.Task.Run(() => Keys.Send(0x5B, 0x58)); };
+            _orb.Click += (s, e) => { _preview.Close(true); if (_c.Settings.AeroStart && (System.Windows.Input.Keyboard.Modifiers & ModifierKeys.Shift) == 0) Companion.Open(_c.Paths, Companion.Start); else System.Threading.Tasks.Task.Run(() => Keys.Send(0x11, 0x1B)); }; _orb.MouseRightButtonUp += (s, e) => { e.Handled = true; QuickMenu(); };
         }
 
         // --- life ------------------------------------------------------------------------------------------------------
@@ -68,14 +68,14 @@ namespace AeroTaskbar
             if (WindowsBar.AutoHide) { _c.Engine.Log.Info("Aero taskbar: Windows hides its taskbar automatically, so it is left alone."); Application.Current.Shutdown(); return; }
             Place(); Show(); _h = new WindowInteropHelper(this).Handle; SetWindowLongW(_h, -20, GetWindowLongW(_h, -20) | 0x80 | 0x08000000); // tool window that never takes the focus
             HwndSource.FromHwnd(_h).AddHook(Message); _shellMsg = RegisterWindowMessageW("SHELLHOOK"); _createdMsg = RegisterWindowMessageW("TaskbarCreated"); RegisterShellHookWindow(_h); foreach (var ev in new uint[] { 3, 0x8017, 0x8018, 0x8003 }) _hooks.Add(SetWinEventHook(ev, ev, IntPtr.Zero, _event, 0, 0, 2));
-            WatchFocus(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += Moved; DpiChanged += (s, e) => Moved(s, e); _active = Desk.Active(); Refresh(); _tray.Update(); _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _tick.Start(); WatchGuard(); ReadOrder(); LoadApps();
+            WatchFocus(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += Moved; DpiChanged += (s, e) => Moved(s, e); _active = Desk.Active(); Refresh(); _tray.Update(); _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _keys.Configure(_h); _tick.Start(); WatchGuard(); ReadOrder(); LoadApps();
             // The Windows taskbar disappears only now that this one is drawn and guarded.
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => { if (!_leaving && WindowsBar.Hide()) { KeepAbove(); _c.Engine.Log.Info("Aero taskbar shown"); } else if (!_leaving) { _c.Engine.Log.Warn("Aero taskbar: the Windows taskbar was not found."); Application.Current.Shutdown(); } }));
         }
         void Moved(object s, EventArgs e) => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { Place(); _slow.Start(); }));
         public void Leave()
         {
-            if (_leaving) return; _leaving = true; _tray.Leave(); _tick.Stop(); _soon.Stop(); _slow.Stop(); _titles.Stop(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= Moved; foreach (var h in _hooks) UnhookWinEvent(h); _hooks.Clear(); if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook); if (_h != IntPtr.Zero) DeregisterShellHookWindow(_h); WindowsBar.Show(); _c.Engine.Log.Info("Aero taskbar closed; the Windows taskbar is back");
+            if (_leaving) return; _leaving = true; _keys.Dispose(); _osd.Close(); _tray.Leave(); _tick.Stop(); _soon.Stop(); _slow.Stop(); _titles.Stop(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= Moved; foreach (var h in _hooks) UnhookWinEvent(h); _hooks.Clear(); if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook); if (_h != IntPtr.Zero) DeregisterShellHookWindow(_h); WindowsBar.Show(); _c.Engine.Log.Info("Aero taskbar closed; the Windows taskbar is back");
         }
         IntPtr _focusHook; void WatchFocus() { if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook); Native.GetWindowThreadProcessId(WindowsBar.Handle, out var pid); _focusHook = SetWinEventHook(0x8005, 0x8005, IntPtr.Zero, _event, pid, 0, 0); }
         void WatchGuard()
@@ -104,7 +104,9 @@ namespace AeroTaskbar
         {
             if (msg == 0x21) { done = true; return new IntPtr(3); } // clicks never take the focus away from the window in use
             if (msg == TrayLink.CopyData) { if (_tray.Icons.Take(l)) { done = true; return new IntPtr(1); } }
-            else if (msg == _createdMsg) { if (w == Native.OwnRequest) return IntPtr.Zero; _tray.Icons.Again(); Place(); WatchFocus(); _yield = false; _slow.Start(); Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(KeepAbove)); }
+            else if (msg == Shortcuts.Pressed) { done = true; Shortcut((char)w.ToInt32()); }
+            else if (msg == Shortcuts.HotKey && Shortcuts.Step(w) is int step) { done = true; Louder(step); }
+            else if (msg == _createdMsg) { if (w == Native.OwnRequest) return IntPtr.Zero; _tray.Icons.Again(); _keys.Again(); Place(); WatchFocus(); _yield = false; _slow.Start(); Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(KeepAbove)); }
             else if (msg == _shellMsg) { int code = w.ToInt32(); if (code == 0x8006) _attention.Add(l); if (code == 1 || code == 2 || code == 0x8006) Soon(); else if (code == 6 && (_preview.IsVisible || _c.Settings.TaskbarCombine == Choice.Never || _c.Settings.TaskbarCombine == Choice.WhenFull)) { if (!_titles.IsEnabled) _titles.Start(); } if (code == 1 || code == 2) { _slow.Stop(); _slow.Start(); } }
             return IntPtr.Zero;
         }
@@ -133,15 +135,15 @@ namespace AeroTaskbar
         // --- buttons ---------------------------------------------------------------------------------------------------
         List<Group> Groups()
         {
-            var l = new List<Group>(); var by = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase); App Of(string id) => _apps.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase)); foreach (var id in _order) if (!by.ContainsKey(id) && !Twin(Of(id))) { var g = new Group { Key = id, Pinned = true, App = Of(id) }; g.Name = g.App?.Name; by[id] = g; l.Add(g); }
-            foreach (var w in Desk.Windows()) { var k = Stand(w) ?? Desk.KeyOf(w, _apps, _order); if (!by.TryGetValue(k, out var g)) { by[k] = g = new Group { Key = k, App = Of(k) }; g.Name = g.App?.Name; l.Add(g); } g.Windows.Add(w); if (g.Name == null) g.Name = Describe(w); }
+            var l = new List<Group>(); var by = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase); App Of(string id) => _apps.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase)); foreach (var id in Order) if (!by.ContainsKey(id) && !Twin(Of(id))) { var g = new Group { Key = id, Pinned = true, App = Of(id) }; g.Name = g.App?.Name; by[id] = g; l.Add(g); }
+            foreach (var w in Desk.Windows()) { var k = Stand(w) ?? Desk.KeyOf(w, _apps, Order); if (!by.TryGetValue(k, out var g)) { by[k] = g = new Group { Key = k, App = Of(k) }; g.Name = g.App?.Name; l.Add(g); } g.Windows.Add(w); if (g.Name == null) g.Name = Describe(w); }
             if (_apps.Count > 0 && l.Any(g => g.App == null && g.Windows.Count > 0) && DateTime.UtcNow - _appsAt > TimeSpan.FromMinutes(10)) LoadApps(); // something installed since
             return l.Where(g => g.Windows.Count > 0 || g.App != null).ToList();
         }
         /// <summary>A window of our Notepad belongs to the button of the Notepad it stands in for, or to its own button when that one is not on the taskbar.</summary>
         string Stand(OpenWindow w) { var r = StandIns.Ours(w.Exe); return r == null ? null : Pinned(r) ?? _apps.FirstOrDefault(a => Ours(a) == r)?.Id; }
         static StandIns.Rule Ours(App a) => a == null ? null : StandIns.Ours(a.Target) ?? StandIns.Ours(a.Id);
-        string Pinned(StandIns.Rule r) => _apps.Where(a => _order.Contains(a.Id, StringComparer.OrdinalIgnoreCase) && StandIns.For(a.Id, a.Target) == r && StandIns.Path(_c.Settings, _c.Paths, a.Id, a.Target) != null).OrderBy(a => a.Id.StartsWith("{", StringComparison.Ordinal)).FirstOrDefault()?.Id;
+        string Pinned(StandIns.Rule r) => _apps.Where(a => Order.Contains(a.Id, StringComparer.OrdinalIgnoreCase) && StandIns.For(a.Id, a.Target) == r && StandIns.Path(_c.Settings, _c.Paths, a.Id, a.Target) != null).OrderBy(a => a.Id.StartsWith("{", StringComparison.Ordinal)).FirstOrDefault()?.Id;
         /// <summary>The taskbar of Windows lists our running program beside the one it stands in for. Here they are one button.</summary>
         bool Twin(App a) { var r = Ours(a); return r != null && Pinned(r) != null; }
         static string Describe(OpenWindow w) { try { if (w.Exe != null) { var d = FileVersionInfo.GetVersionInfo(w.Exe).FileDescription; if (!string.IsNullOrWhiteSpace(d)) return d; } } catch (IOException) { } return w.Title; }
@@ -170,6 +172,12 @@ namespace AeroTaskbar
         {
             b.Click += (s, e) => { if ((System.Windows.Input.Keyboard.Modifiers & ModifierKeys.Shift) != 0) Launch(b.Group); else Clicked(b); }; b.MouseDown += (s, e) => { if (e.ChangedButton == MouseButton.Middle) { Launch(b.Group); e.Handled = true; } };
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; TaskMenu(b); }; b.MouseEnter += (s, e) => _preview.Over(b); b.MouseLeave += (s, e) => _preview.Out();
+            double from = double.NaN; bool moved = false; b.PreviewMouseLeftButtonDown += (s, e) => { from = e.GetPosition(_tasks).X; moved = false; }; b.PreviewMouseMove += (s, e) =>
+            {
+                if (e.LeftButton != MouseButtonState.Pressed || double.IsNaN(from)) return; double x = e.GetPosition(_tasks).X; if (!moved && Math.Abs(x - from) < 16) return; moved = true; _preview.Close(true);
+                var over = _tasks.Children.OfType<TaskButton>().FirstOrDefault(o => { double at = o.TranslatePoint(new Point(), _tasks).X; return x >= at && x < at + o.ActualWidth; }); if (over == null || over == b || over.Group == b.Group || !b.Group.Pinned || !over.Group.Pinned || Kept(b.Group) is false || Kept(over.Group) is false) return; Own(); _pins.Move(b.Group.Key, over.Group.Key, _order); Refresh();
+            };
+            b.PreviewMouseLeftButtonUp += (s, e) => { from = double.NaN; if (!moved) return; moved = false; e.Handled = true; b.ReleaseMouseCapture(); }; // a button that was moved is not pressed
             b.AllowDrop = true; DispatcherTimer drag = null; b.DragEnter += (s, e) => { drag?.Stop(); drag = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; drag.Tick += (o, a) => { drag.Stop(); var w = Windows(b).FirstOrDefault(); if (w != null) Desk.Activate(w.Handle); }; drag.Start(); }; b.DragLeave += (s, e) => drag?.Stop(); b.DragOver += (s, e) => { e.Effects = DragDropEffects.Link; e.Handled = true; };
         }
         internal static List<OpenWindow> Windows(TaskButton b) => b.Only != null ? new List<OpenWindow> { b.Only } : b.Group.Windows;
@@ -183,8 +191,27 @@ namespace AeroTaskbar
         ContextMenu _menu; ContextMenu Menu(FrameworkElement at) { _preview.Close(true); _menu = new ContextMenu { PlacementTarget = at, Placement = PlacementMode.Top, StaysOpen = false }; _menu.Opened += (s, e) => { if (PresentationSource.FromVisual((ContextMenu)s) is HwndSource h) { SetForegroundWindow(h.Handle); ((ContextMenu)s).Focus(); } }; return _menu; }
         void TaskMenu(TaskButton b)
         {
-            var m = Menu(b); var g = b.Group; var w = Windows(b); Parts.Item(m, g.Name ?? "Open", () => Launch(g)).FontWeight = FontWeights.SemiBold; if (g.App != null && StandIns.Path(_c.Settings, _c.Paths, g.App.Id, g.App.Target) != null) Parts.Item(m, "Open the Windows version", () => Launch(g, true)); Parts.Item(m, "Recent items and pinning...", () => JumpList(g)).ToolTip = "Opens the menu that Windows keeps for this program."; if (w.Count > 0) { m.Items.Add(new Separator()); Parts.Item(m, w.Count > 1 ? "Close all " + w.Count + " windows" : "Close window", () => { foreach (var x in w) Desk.Close(x.Handle); }); } m.IsOpen = true;
+            if ((System.Windows.Input.Keyboard.Modifiers & ModifierKeys.Shift) != 0) { JumpList(b.Group); return; } // the menu of Windows
+            var g = b.Group; var w = Windows(b).ToList(); var own = g.App == null ? null : StandIns.Path(_c.Settings, _c.Paths, g.App.Id, g.App.Target); var l = new List<Tuple<string, string, Action>> { Tuple.Create(g.Name ?? "Open", (string)null, (Action)(() => Launch(g))) }; if (own != null) l.Add(Tuple.Create("Open the Windows version", "application", (Action)(() => Launch(g, true))));
+            if (g.App != null) { bool on = Kept(g); l.Add(Tuple.Create(on ? "Unpin from the taskbar" : "Pin to the taskbar", "pin", (Action)(() => { Own(); _pins.Set(g.Key, !on, _order); Refresh(); }))); } if (w.Count > 0) l.Add(Tuple.Create(w.Count > 1 ? "Close all " + w.Count + " windows" : "Close window", "delete", (Action)(() => { foreach (var x in w) Desk.Close(x.Handle); })));
+            _preview.Close(true); if (_c.Settings.AeroPanels) { _tray.Panel.Toggle(new JumpPanel(g, b.Picture, own ?? g.App?.Target ?? w.FirstOrDefault()?.Exe, l), b); return; }
+            var m = Menu(b); foreach (var x in l) { var i = Parts.Item(m, x.Item1, x.Item3); if (x.Item2 == null) i.FontWeight = FontWeights.SemiBold; } m.IsOpen = true;
         }
+        // Windows lists running programs beside the pinned ones. Whether a running program is pinned as well is told by its own notes about the taskbar.
+        bool Kept(Group g) => _pins.Own != null ? _pins.Has(g.Key, _order) : g.Pinned && (g.Windows.Count == 0 || WindowsBar.Pinned(g.Key, g.Name));
+        void Own() { if (_pins.Own != null) return; var names = Groups().ToDictionary(g => g.Key, g => g, StringComparer.OrdinalIgnoreCase); _pins.Own = _order.Where(id => names.TryGetValue(id, out var g) && Kept(g)).ToList(); }
+
+        // --- shortcuts and the volume keys -----------------------------------------------------------------------------
+        void Shortcut(char k)
+        {
+            _preview.Close(true); if (k >= '0' && k <= '9') { int n = k == '0' ? 9 : k - '1'; var all = _tasks.Children.OfType<TaskButton>().GroupBy(b => b.Group).Select(g => g.First()).ToList(); if (n < all.Count) Clicked(all[n]); return; }
+            if (k == 'X') { QuickMenu(); return; } if (_tray.Shortcut(k)) return; Native.PassFocusOn(); if (k == 'I') ShellImage.Open(_c.Paths.AppExe, "/page Control"); else if (k == 'S' || k == 'Q') Companion.Open(_c.Paths, Companion.Search); else if (k == 'W') Companion.Open(_c.Paths, Companion.Gadgets, "/gallery"); else if (k == 'E') ShellImage.Folder();
+        }
+        void Louder(int step)
+        {
+            int v = Sound.Volume; bool mute = v >= 0 && Sound.Mute; if (v >= 0) { if (step == 0) Sound.Mute = mute = !mute; else { v = Math.Max(0, Math.Min(100, v + step * 2)); Sound.Volume = v; if (mute && step > 0) Sound.Mute = mute = false; } } var r = Screens.All; _osd.Show(v, mute, IsVisible ? Top : r.Bottom - 48); _tray.Update();
+        }
+
         /// <summary>The Windows jump list, through its documented shortcut Windows+Alt+number. Programs further along are reached on the Windows taskbar itself, shown for a few seconds.</summary>
         void JumpList(Group g)
         {
@@ -193,9 +220,25 @@ namespace AeroTaskbar
         }
         void BarMenu()
         {
-            var m = Menu(this); m.Placement = PlacementMode.MousePoint; Parts.Item(m, "Show the desktop", ShowDesktop); m.Items.Add(new Separator()); Parts.Item(m, "Task Manager", () => { var tm = Path.Combine(Environment.SystemDirectory, "taskmgr.exe"); Native.PassFocusOn(); ShellImage.Open(StandIns.Path(_c.Settings, _c.Paths, null, tm) ?? tm); }); Parts.Item(m, "Windows taskbar settings", () => ShellImage.Open("ms-settings:taskbar")); Parts.Item(m, "Frutiger Aero settings", () => ShellImage.Open(_c.Paths.AppExe)); m.IsOpen = true;
+            var m = Menu(this); m.Placement = PlacementMode.MousePoint; void Shell1(string text, Action<dynamic> a) => Parts.Item(m, text, () => Desktop(a)); Shell1("Cascade windows", s => s.CascadeWindows()); Shell1("Show windows stacked", s => s.TileHorizontally()); Shell1("Show windows side by side", s => s.TileVertically()); Parts.Item(m, "Show the desktop", ShowDesktop); m.Items.Add(new Separator());
+            Pic(Parts.Item(m, "Task Manager", Tasks), @"Apps\taskmanager"); m.Items.Add(new Separator()); if (_pins.Own != null) Parts.Item(m, "Pin the same programs as Windows", () => { _pins.Follow(); Refresh(); }); Pic(Parts.Item(m, "Taskbar and Start settings", () => Go("Taskbar")), "settings"); m.IsOpen = true;
         }
-        public static void ShowDesktop() { try { dynamic s = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); s.ToggleDesktop(); } catch (COMException) { } }
+        void Pic(MenuItem i, string icon) => i.Icon = new Image { Source = Art.Icon(_c.Paths.Icons, icon, 16), Width = 16, Height = 16 };
+        void Tasks() { var tm = Path.Combine(Environment.SystemDirectory, "taskmgr.exe"); Native.PassFocusOn(); ShellImage.Open(StandIns.Path(_c.Settings, _c.Paths, null, tm) ?? tm); }
+        void Go(string page) => ShellImage.Open(_c.Paths.AppExe, "/page " + page);
+        /// <summary>The menu of Windows+X and of a right click on the Start button: the way to the tools of the system.</summary>
+        void QuickMenu()
+        {
+            if (!IsVisible) return; _tray.Panel.Leave(); var m = Menu(_orb); void I(string text, string icon, Action a) => Pic(Parts.Item(m, text, a), icon); void Open(string text, string icon, string file, string args = "", string verb = null) => I(text, icon, () => ShellImage.Open(file, args, verb));
+            I("Uninstall a program", "programs", () => Go("Programs")); I("Power and battery", "battery", () => Go("Power")); I("System", "computer", () => Go("SystemInfo")); I("Network status", "network", () => Go("Network")); I("Display", "desktop", () => Go("Display")); m.Items.Add(new Separator());
+            Open("Device Manager", "hardware", "devmgmt.msc"); Open("Disk Management", "drive", "diskmgmt.msc"); Open("Event Viewer", "history", "eventvwr.msc"); Open("Computer Management", "repair", "compmgmt.msc"); m.Items.Add(new Separator());
+            I("Terminal", @"Apps\terminal", () => Program(@"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe", "powershell.exe")); Open("PowerShell (administrator)", "shield", "powershell.exe", "", "runas"); I("Task Manager", @"Apps\taskmanager", Tasks); I("Control Panel", "control_panel", () => Go("Control")); I("File Explorer", "folder", () => ShellImage.Folder()); I("Search", "search", () => Companion.Open(_c.Paths, Companion.Search)); I("Run...", "application", () => Desktop(s => s.FileRun())); m.Items.Add(new Separator());
+            var off = Parts.Item(m, "Shut down or sign out", null); Pic(off, "sleep"); void Off(string text, Action a) => Parts.Item(off, text, a); Off("Lock", () => LockWorkStation()); Off("Sign out", () => ShellImage.Open("shutdown.exe", "/l")); Off("Sleep", () => SetSuspendState(false, false, false)); Off("Restart", () => ShellImage.Open("shutdown.exe", "/r /t 0")); Off("Shut down", () => ShellImage.Open("shutdown.exe", "/s /hybrid /t 0")); I("Show the desktop", "desktop", ShowDesktop); m.IsOpen = true;
+        }
+        void Program(string id, string otherwise) => ShellImage.Open(StandIns.Path(_c.Settings, _c.Paths, id) ?? otherwise, StandIns.Path(_c.Settings, _c.Paths, id) == null ? "" : StandIns.Args(id));
+        [DllImport("user32.dll")] static extern bool LockWorkStation(); [DllImport("powrprof.dll")] static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
+        static void Desktop(Action<dynamic> a) { Native.PassFocusOn(); try { a(Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application"))); } catch (COMException) { } }
+        public static void ShowDesktop() { Desktop(s => s.ToggleDesktop()); }
 
         /// <summary>A picture for the documentation, with sample programs instead of the user's.</summary>
         public static void RenderTo(AeroContext c, string file)
@@ -212,8 +255,9 @@ namespace AeroTaskbar
             NetworkPanel.SampleNetworks = new List<Wireless.Network> { new Wireless.Network { Name = "Meadow", Profile = "Meadow", Quality = 90, Connected = true, Lock = Wireless.Lock.Personal }, new Wireless.Network { Name = "Harbour Cafe", Quality = 70, Lock = Wireless.Lock.Open }, new Wireless.Network { Name = "Skyline", Quality = 48, Lock = Wireless.Lock.Personal3 }, new Wireless.Network { Name = "Lagoon", Quality = 22, Lock = Wireless.Lock.Personal } };
             SoundPanel.Sample = BatteryPanel.Sample = LanguagePanel.Sample = true; var t = new DateTime(2026, 6, 21, 10, 9, 36); ClockPanel.Sample = t; NoticePanel.Sample = new List<Modern.Notice> { new Modern.Notice { Id = 1, Program = "Aero Mail", Title = "Garden party on Saturday", Text = "Bring a blanket, the meadow is still a little damp in the evening.", When = t }, new Modern.Notice { Id = 2, Program = "Aero Mail", Title = "Your order has been sent", Text = "It arrives on Tuesday.", When = t.AddMinutes(-26) }, new Modern.Notice { Id = 3, Program = "Calendar", Title = "Swimming", Text = "Today, 18:00", When = t.AddHours(-2) } };
             var icons = new TrayIcons(h => h, h => { }, h => true, h => "Sample.exe"); int n = 0; foreach (var name in new[] { "app", "search", "sound", "network", "calendar", "mail" }) { var f = Path.Combine(c.Paths.Icons, name + ".ico"); if (!File.Exists(f)) f = Path.Combine(c.Paths.Icons, @"Apps\" + name + ".ico"); if (File.Exists(f)) using (var i = new System.Drawing.Icon(f, 32, 32)) icons.All.Add(new TrayIcon { Window = new IntPtr(1), Id = (uint)++n, Tip = name, Picture = CopyIcon(i.Handle), Program = "Sample.exe" }); }
-            var fly = new Flyout(c, null); var l = new Panel1[] { new HiddenPanel(icons), new NoticePanel(), new NetworkPanel(), new SoundPanel(), new BatteryPanel(), new ClockPanel(), new LanguagePanel(IntPtr.Zero, 0) }; var wall = new ImageBrush(Art.Thumb(Path.Combine(c.Paths.Wallpapers, c.Settings.Wallpaper), 1920)) { Stretch = Stretch.UniformToFill };
-            var row = new WrapPanel { Width = 1500, Margin = new Thickness(10) }; foreach (var p in l) { p.Host = fly; var f = Flyout.Frame(p, c.Settings); f.Margin = new Thickness(12); f.VerticalAlignment = VerticalAlignment.Bottom; row.Children.Add(f); } AeroApp.Render(row, 1540, 900, Path.Combine(folder, "taskbar-panels.png"), wall); Application.Current.Shutdown();
+            QuickPanel.Sample = ProjectPanel.Sample = true; JumpPanel.Sample = new List<JumpGroup> { new JumpGroup { Name = "Recent", Items = new[] { "Garden plan.txt", "Letter to Anna.txt", "Recipes.txt" }.Select(x => new JumpItem { Title = x, Target = x, IsFile = true }).ToList() }, new JumpGroup { Name = "Tasks", Items = { new JumpItem { Title = "New window" } } } }; void No() { } var jump = new JumpPanel(new Group { Name = "Notepad" }, ShellImage.Themed("notepad", 48), null, new List<Tuple<string, string, Action>> { Tuple.Create("Notepad", (string)null, (Action)No), Tuple.Create("Unpin from the taskbar", "pin", (Action)No), Tuple.Create("Close window", "delete", (Action)No) });
+            var fly = new Flyout(c, null); var l = new Panel1[] { jump, new QuickPanel(() => "", p => { }, IntPtr.Zero, 0), new ProjectPanel(), new HiddenPanel(icons), new NoticePanel(), new NetworkPanel(), new SoundPanel(), new BatteryPanel(), new ClockPanel(), new LanguagePanel(IntPtr.Zero, 0) }; var wall = new ImageBrush(Art.Thumb(Path.Combine(c.Paths.Wallpapers, c.Settings.Wallpaper), 1920)) { Stretch = Stretch.UniformToFill };
+            var row = new WrapPanel { Width = 1500, Margin = new Thickness(10) }; foreach (var p in l) { p.Host = fly; var f = Flyout.Frame(p, c.Settings); f.Margin = new Thickness(12); f.VerticalAlignment = VerticalAlignment.Bottom; row.Children.Add(f); } row.Children.Add(new Border { Child = Osd.Picture(c), Margin = new Thickness(12), VerticalAlignment = VerticalAlignment.Bottom }); AeroApp.Render(row, 1540, 1240, Path.Combine(folder, "taskbar-panels.png"), wall); Application.Current.Shutdown();
         }
         [DllImport("user32.dll")] static extern IntPtr CopyIcon(IntPtr h);
     }

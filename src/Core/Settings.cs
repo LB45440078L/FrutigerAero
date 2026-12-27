@@ -58,6 +58,8 @@ namespace FrutigerAero
         [DataMember] public bool AeroTaskbar = true;
         /// <summary>Hidden icons, notifications, network, volume, battery, clock and language open in our own panels instead of those of Windows.</summary>
         [DataMember] public bool AeroPanels = true;
+        /// <summary>Windows+A, N, X, I, S, W, E and the volume keys open what the Aero taskbar has for them, instead of the panels of Windows.</summary>
+        [DataMember] public bool AeroKeys = true;
         /// <summary>The Windows key opens Aero Start instead of the Windows Start menu.</summary>
         [DataMember] public bool WindowsKey = true;
         [DataMember] public string TaskbarAlign = Choice.Keep;
@@ -71,6 +73,8 @@ namespace FrutigerAero
         [DataMember] public bool DriveIcons = true;
         [DataMember] public bool FileTypeIcons = true;
         [DataMember] public bool ClassicContextMenu = false;
+        /// <summary>"Personalise" and "Display settings" in the menu of the desktop open the Aero Control Panel instead of the Settings app.</summary>
+        [DataMember] public bool DesktopMenu = true;
         [DataMember] public string CompactView = Choice.Keep;
         [DataMember] public string ShowAllFolders = Choice.Keep;
         [DataMember] public string OpenToThisPC = Choice.Keep;
@@ -114,10 +118,11 @@ namespace FrutigerAero
             var d = new Settings();
             foreach (var f in typeof(Settings).GetFields()) f.SetValue(this, f.GetValue(d)); Revision = 0;
         }
-        /// <summary>4: up to version 1.3 every look turned the screen saver on. It is off now, and stays on only for those who turn it on from here.</summary>
-        [DataMember] public int Revision = Now; const int Now = 4;
+        /// <summary>4: up to version 1.3 every look turned the screen saver on. It is off now, and stays on only for those who turn it on from here.
+        /// 5: the main look has the full classic menus, like the two older ones; until version 1.8 it left the short menus of Windows 11 in place.</summary>
+        [DataMember] public int Revision = Now; const int Now = 5;
         [OnDeserialized]
-        void Upgrade(StreamingContext c) { if (Revision < 4) Screensaver = false; Revision = Now; }
+        void Upgrade(StreamingContext c) { if (Revision < 4) Screensaver = false; if (Revision < 5 && Profile == Profiles.Frutiger) ClassicContextMenu = true; Revision = Now; }
 
         public Settings Clone() => Json.Read<Settings>(Json.Write(this));
 
@@ -193,7 +198,7 @@ namespace FrutigerAero
                     s.Palette = "Ocean"; s.Wallpaper = "Glass Garden.jpg"; s.GlassIntensity = 30;
                     s.TaskbarTone = Choice.BarLight; s.AeroExplorer = false; s.AeroPrograms = false; s.AeroStart = false; s.AeroTaskbar = false; s.WindowsKey = false; s.Gadgets = false; s.ShowDesktopIcons = false;
                     break;
-                case Frutiger: break;
+                case Frutiger: s.ClassicContextMenu = true; break;
                 case Custom: break;
                 default: throw new ArgumentException("Unknown profile: " + name);
             }

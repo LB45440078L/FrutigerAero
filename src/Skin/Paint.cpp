@@ -187,6 +187,9 @@ bool Paint::Draw(const wchar_t* cls, HDC dc, int part, int state, const RECT& rc
     case Menu:
         if (part == MENU_POPUPBACKGROUND) { SolidBrush b(C(0xF4F6F8)); g.FillRectangle(&b, r); return true; }
         if (part == MENU_POPUPITEM && state == MPI_HOT) { RectF q = r; q.Inflate(-2 * k, 0); Soft(g, q, 0xAECFF7, 0xF1F7FE, 0xD8E9FC, 3 * k); return true; }
+        if (part == MENU_POPUPGUTTER) { SolidBrush b(C(0xEDF2F6)); g.FillRectangle(&b, r); Pen d(C(0xD6DFE6)), w(C(0xFFFFFF)); float x = r.GetRight() - 2; g.DrawLine(&d, x, r.Y, x, r.GetBottom()); g.DrawLine(&w, x + 1, r.Y, x + 1, r.GetBottom()); return true; }
+        if (part == MENU_POPUPSEPARATOR) { Pen d(C(0xD6DFE6)), w(C(0xFFFFFF)); float y = r.Y + (float)(int)(r.Height / 2); g.DrawLine(&d, r.X, y, r.GetRight(), y); g.DrawLine(&w, r.X, y + 1, r.GetRight(), y + 1); return true; }
+        if (part == MENU_POPUPCHECKBACKGROUND && state != MCB_DISABLED) { RectF q = r; q.Inflate(-1 * k, -1 * k); Soft(g, q, 0xAECFF7, 0xF1F7FE, 0xD8E9FC, 3 * k); return true; }
         if (part == MENU_BARITEM && (state == MBI_HOT || state == MBI_PUSHED)) { Soft(g, r, 0x99C0EA, state == MBI_HOT ? 0xF4F9FE : 0xD9E8F8, state == MBI_HOT ? 0xD5E7FA : 0xC4DAF3, 2 * k); return true; }
         return false;
     }

@@ -156,6 +156,13 @@ namespace FrutigerAero
 
             // --- File Explorer -------------------------------------------------------------------------------------
             if (s.ClassicContextMenu) Add("Explorer", ClassicMenu, "", RegValue.Sz(""), restart: true);
+            if (s.DesktopMenu)
+            {
+                // The two entries of Windows are hidden for this user with the value that Windows has for it, and two plain commands take their place.
+                const string desk = @"Software\Classes\DesktopBackground\Shell\"; foreach (var own in new[] { "Personalize", "Display" }) Add("Explorer", desk + own, "LegacyDisable", RegValue.Sz(""));
+                void Entry(string verb, string text, string icon, string page) { Add("Explorer", desk + verb, "", RegValue.Sz(text)); Add("Explorer", desk + verb, "Icon", RegValue.Sz(System.IO.Path.Combine(p.Icons, icon))); Add("Explorer", desk + verb, "Position", RegValue.Sz("Bottom")); Add("Explorer", desk + verb + @"\command", "", RegValue.Sz("\"" + p.AppExe + "\" /page " + page)); }
+                Entry("FrutigerAero.1Display", "Display settings", "desktop.ico", "Display"); Entry("FrutigerAero.2Personalise", "Personalise", "personalise.ico", "Home");
+            }
             if (s.CompactView != Choice.Keep) Add("Explorer", Advanced, "UseCompactMode", OnOff(s.CompactView));
             if (s.ShowAllFolders != Choice.Keep) Add("Explorer", Advanced, "NavPaneShowAllFolders", OnOff(s.ShowAllFolders));
             if (s.OpenToThisPC != Choice.Keep) Add("Explorer", Advanced, "LaunchTo", D(s.OpenToThisPC == Choice.On ? 1u : 2u));

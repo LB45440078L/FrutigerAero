@@ -24,6 +24,6 @@ namespace FrutigerAero
             C("VLC media player", "VideoLAN", "vlc"), C("Zoom", "Zoom Communications, Inc.", "zoom"), C("Zotero", "Corporation for Digital Scholarship", "zotero"),
         }.OrderBy(c => c.Program, System.StringComparer.OrdinalIgnoreCase).ToArray();
         /// <summary>These show the kind of program or thing (a globe, a sheet with cells) and follow no logo.</summary>
-        public static readonly HashSet<string> Own = new HashSet<string>("access calculator calendar camera clock copilot edge excel feedback folder gamebar libreoffice mail mediaplayer mixedreality mixer notepad onedrive onenote paint phonelink photos powerpoint publisher quickassist recorder settings skype snip start stickynotes store taskmanager teams terminal tips visio visualstudio vscode weather word xbox".Split(' '));
+        public static readonly HashSet<string> Own = new HashSet<string>("access browser calculator calendar camera clock copilot edge excel feedback folder gamebar libreoffice mail mediaplayer mixedreality mixer notepad onedrive onenote paint phonelink photos powerpoint publisher quickassist recorder settings skype snip start stickynotes store taskmanager teams terminal tips visio visualstudio vscode weather word xbox".Split(' '));
     }
 }
