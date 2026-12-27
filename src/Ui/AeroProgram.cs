@@ -17,12 +17,13 @@ namespace FrutigerAero.Ui
     /// </summary>
     public static class AeroProgram
     {
-        public static int Run(string id, string title, string icon, string[] args, Func<AeroContext, string[], GlassWindow> make, Action<AeroContext, string> render = null)
+        /// <param name="stay">Asked before an idle program ends; true keeps it running without a window.</param>
+        public static int Run(string id, string title, string icon, string[] args, Func<AeroContext, string[], GlassWindow> make, Action<AeroContext, string> render = null, Func<bool> stay = null)
         {
             return AeroApp.Run(id, title, args, c =>
             {
                 int shot = Array.IndexOf(args, "/render"); if (shot >= 0 && render != null) { Motion.Still = true; render(c, args[shot + 1]); Application.Current.Dispatcher.BeginInvoke(new Action(() => Application.Current.Shutdown())); return a => { }; }
-                var idle = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) }; idle.Tick += (s, e) => Application.Current.Shutdown();
+                var idle = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) }; idle.Tick += (s, e) => { if (stay?.Invoke() != true) Application.Current.Shutdown(); };
                 return a =>
                 {
                     var w = make(c, a); if (w == null) { if (!Application.Current.Windows.OfType<GlassWindow>().Any(x => x.IsVisible)) idle.Start(); return; } idle.Stop(); if (w.Icon == null) w.Icon = Art.Icon(c.Paths.Icons, icon, 32); w.SetLook(c.Settings);

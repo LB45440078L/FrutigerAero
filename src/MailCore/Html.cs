@@ -75,9 +75,9 @@ namespace FrutigerAero.Mail
     /// <summary>Puts a message together.</summary>
     public sealed class Draft
     {
-        public string To = "", Cc = "", Bcc = "", Subject = "", Html = "", Text = "", ReplyTo; public List<string> References = new List<string>(); public List<string> Files = new List<string>(); public List<MimeEntity> Carried = new List<MimeEntity>(); public Head Answers; public string AnswersFolder; public bool Important;
+        public string To = "", Cc = "", Bcc = "", Subject = "", Html = "", Text = "", ReplyTo; public List<string> References = new List<string>(); public List<string> Files = new List<string>(); public List<MimeEntity> Carried = new List<MimeEntity>(); public Head Answers; public string AnswersFolder, AnswersAccount; public bool Important;
         /// <summary>The original below an answer: shown to the user, sent along unless they take it out.</summary>
-        public string Quote, QuoteText; public List<MimePart> QuotePictures = new List<MimePart>();
+        public string Quote, QuoteText; public List<MimePart> QuotePictures = new List<MimePart>(), Pictures = new List<MimePart>();
 
         /// <summary>Reads addresses the way people write them: separated by commas, semicolons or lines, with or without names. The second list holds what is not an address.</summary>
         public static List<MailboxAddress> Addresses(string text, out List<string> wrong)
@@ -114,8 +114,8 @@ namespace FrutigerAero.Mail
         {
             var m = new MimeMessage(); m.From.Add(new MailboxAddress(me.Name ?? "", me.Address)); foreach (var x in Addresses(To, out _)) m.To.Add(x); foreach (var x in Addresses(Cc, out _)) m.Cc.Add(x); foreach (var x in Addresses(Bcc, out _)) m.Bcc.Add(x);
             m.Subject = Session.Clean(Subject); m.Date = DateTimeOffset.Now; m.MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId(Provider.Domain(me.Address)); if (ReplyTo != null) m.InReplyTo = ReplyTo; foreach (var r in References.Distinct()) m.References.Add(r); if (Important) { m.Importance = MessageImportance.High; m.Priority = MessagePriority.Urgent; }
-            bool q = quote && Quote != null; var b = new BodyBuilder { TextBody = Text + (q ? "\n\n" + QuoteText : ""), HtmlBody = "<!doctype html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:'Segoe UI',sans-serif;font-size:11pt\">" + Html + (q ? "<br>" + Quote : "") + "</body></html>" };
-            if (q) foreach (var p in QuotePictures) b.LinkedResources.Add(p); foreach (var c in Carried) b.Attachments.Add(c); foreach (var f in Files) b.Attachments.Add(f); m.Body = b.ToMessageBody(); return m;
+            bool q = quote && Quote != null; var b = new BodyBuilder { TextBody = Text + (q ? "\n\n" + QuoteText : ""), HtmlBody = Html == null ? null : "<!doctype html><html><head><meta charset=\"utf-8\"></head><body style=\"font-family:'Segoe UI',sans-serif;font-size:11pt\">" + Html + (q ? "<br>" + Quote : "") + "</body></html>" };
+            foreach (var p in Pictures) b.LinkedResources.Add(p); if (q) foreach (var p in QuotePictures) b.LinkedResources.Add(p); foreach (var c in Carried) b.Attachments.Add(c); foreach (var f in Files) b.Attachments.Add(f); m.Body = b.ToMessageBody(); return m;
         }
     }
 }
