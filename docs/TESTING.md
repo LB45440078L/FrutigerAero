@@ -22,6 +22,15 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.5.1
+
+Run on 27 December 2026.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 238 tests, 6 of them new for the environment | 238 pass |
+| Aero Terminal | Started with a PATH that lacks the folders of the user, as after the update to 1.5.0; looks for `claude` | Found in the first and in a second tab |
+
 ## Version 1.5.0
 
 Run on 26 December 2026.

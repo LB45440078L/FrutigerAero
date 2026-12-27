@@ -101,7 +101,7 @@ namespace FrutigerAero.Ui
 
         public static bool Open(string target, string args = "", string verb = null)
         {
-            Native.PassFocusOn();
+            Native.PassFocusOn(); UserEnvironment.Refresh();
             try { Process.Start(new ProcessStartInfo(target, args) { UseShellExecute = true, Verb = verb ?? "" })?.Dispose(); return true; }
             catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is FileNotFoundException) { MessageBox.Show("This could not be opened: " + e.Message, "Frutiger Aero", MessageBoxButton.OK, MessageBoxImage.Information); return false; }
         }

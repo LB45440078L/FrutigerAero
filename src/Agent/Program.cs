@@ -12,7 +12,7 @@ namespace FrutigerAero.Agent
         [STAThread]
         static int Main(string[] args)
         {
-            var engine = ThemeEngine.CreateDefault(); var log = new Log(Path.Combine(engine.Paths.LogDir, "agent.log"));
+            UserEnvironment.Refresh(); var engine = ThemeEngine.CreateDefault(); var log = new Log(Path.Combine(engine.Paths.LogDir, "agent.log"));
             using (var mutex = new Mutex(true, AgentControl.MutexName, out var first))
             {
                 if (!first) return 0;

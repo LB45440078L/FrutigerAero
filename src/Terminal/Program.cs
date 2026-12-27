@@ -50,7 +50,7 @@ namespace FrutigerAero.TerminalApp
         void Size1(int d) { _font = d == 0 ? 14 : Math.Max(8, Math.Min(40, _font + d)); foreach (var t in _tabs) t.View.FontSize = _font; try { Directory.CreateDirectory(_c.Paths.Data); File.WriteAllText(FontFile, _font.ToString(System.Globalization.CultureInfo.InvariantCulture)); } catch (IOException) { } }
         void Step(int d) { if (_tabs.Count > 1) Show1(_tabs[(_tabs.IndexOf(_now) + d + _tabs.Count) % _tabs.Count]); }
 
-        void Open(Shell1 s) { var t = Make(s); Show1(t); Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => Start(t))); }
+        void Open(Shell1 s) { UserEnvironment.Refresh(); var t = Make(s); Show1(t); Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() => Start(t))); }
         Tab Make(Shell1 s)
         {
             var t = new Tab { Shell = s, View = new TermView { FontSize = _font, Margin = new Thickness(2, 3, 0, 3) }, Name = new TextBlock { Text = s.Name, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, MaxWidth = 150, VerticalAlignment = VerticalAlignment.Center } }; t.Body = new DockPanel { Visibility = Visibility.Collapsed }; DockPanel.SetDock(t.View.Bar, Dock.Right); t.Body.Children.Add(t.View.Bar); t.Body.Children.Add(t.View); _stage.Children.Add(t.Body);

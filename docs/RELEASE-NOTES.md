@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.5.1 (27 December 2026)
+
+**Fixed**
+
+- **Aero Terminal did not find commands such as `claude`, `code` or `npm`** after some updates. The programs of the theme used the list of command folders (PATH) of whatever had started the installer. They now read it from Windows when they start, before they open something, and for each new terminal tab.
+
 ## 1.5.0 (26 December 2026)
 
 **New**

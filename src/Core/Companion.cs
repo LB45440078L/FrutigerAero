@@ -22,7 +22,7 @@ namespace FrutigerAero
         public static bool IsRunning(string id) { if (!System.Threading.Mutex.TryOpenExisting(Mutex(id), out var m)) return false; m.Dispose(); return true; }
         public static void Open(ProductPaths p, string id, string args = "")
         {
-            var exe = Path.Combine(p.Install, "Aero" + id + ".exe"); if (!File.Exists(exe)) return; Native.PassFocusOn(); if (args.Length == 0 && Wake(p, id)) return;
+            var exe = Path.Combine(p.Install, "Aero" + id + ".exe"); if (!File.Exists(exe)) return; Native.PassFocusOn(); if (args.Length == 0 && Wake(p, id)) return; UserEnvironment.Refresh();
             Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = p.Install })?.Dispose();
         }
         /// <summary>Asks a companion that is already running to show itself. Quicker than starting its file a second time only to pass the same wish on.</summary>

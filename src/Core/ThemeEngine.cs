@@ -384,6 +384,7 @@ namespace FrutigerAero
         {
             if (IsRunning) { Signal(ReloadEvent); return; }
             if (!File.Exists(p.AgentExe)) { log.Warn("Agent not found: " + p.AgentExe); return; }
+            UserEnvironment.Refresh(); // the agent hands its environment down to every program opened from Start, the taskbar and Explorer
             // Through the shell, so the long-lived agent does not inherit the caller's console or pipes.
             Process.Start(new ProcessStartInfo(p.AgentExe) { UseShellExecute = true, WorkingDirectory = p.Install })?.Dispose();
         }

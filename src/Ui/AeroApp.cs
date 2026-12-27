@@ -57,7 +57,7 @@ namespace FrutigerAero.Ui
         /// <param name="create">Builds the program and returns what to do on every activation, the first included.</param>
         public static int Run(string id, string title, string[] args, Func<AeroContext, Action<string[]>> create)
         {
-            var c = new AeroContext { Engine = ThemeEngine.CreateDefault(), Args = args }; c.Paths = c.Engine.Paths; var handover = id.ToLowerInvariant() + ".*.args";
+            UserEnvironment.Refresh(); var c = new AeroContext { Engine = ThemeEngine.CreateDefault(), Args = args }; c.Paths = c.Engine.Paths; var handover = id.ToLowerInvariant() + ".*.args";
             using (var mutex = new Mutex(true, Companion.Mutex(id), out var first))
             using (var toggle = new EventWaitHandle(false, EventResetMode.AutoReset, Companion.Toggle(id)))
             using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, Companion.Exit(id)))
@@ -74,7 +74,7 @@ namespace FrutigerAero.Ui
                 app.Startup += (s, x) => // inside the message loop, so that errors are logged and background results find their way back
                 {
                     var activate = create(c);
-                    ThreadPool.RegisterWaitForSingleObject(toggle, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { foreach (var x in TakeArgs(c.Paths.Data, handover)) activate(x); })), null, -1, false);
+                    ThreadPool.RegisterWaitForSingleObject(toggle, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { UserEnvironment.Refresh(); foreach (var x in TakeArgs(c.Paths.Data, handover)) activate(x); })), null, -1, false);
                     ThreadPool.RegisterWaitForSingleObject(quit, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { End(); app.Shutdown(); })), null, -1, true); activate(args);
                 };
                 using (Follow(c, app)) return app.Run();
