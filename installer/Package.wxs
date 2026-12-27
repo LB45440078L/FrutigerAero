@@ -1,6 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <!-- Per user: everything the theme changes belongs to one user, so no administrator rights are needed or requested. -->
-  <Package Name="Frutiger Aero" Manufacturer="Frutiger Aero Project" Version="1.6.0" UpgradeCode="6A0B0C52-7E0B-4C1E-9A55-2F3C1B8D7E40" Scope="perUser" Language="1033" Compressed="yes">
+  <Package Name="Frutiger Aero" Manufacturer="Frutiger Aero Project" Version="1.7.0" UpgradeCode="6A0B0C52-7E0B-4C1E-9A55-2F3C1B8D7E40" Scope="perUser" Language="1033" Compressed="yes">
     <SummaryInformation Description="Frutiger Aero visual transformation for Windows 11"/>
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Frutiger Aero is already installed." Schedule="afterInstallInitialize"/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>

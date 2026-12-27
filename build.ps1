@@ -43,7 +43,7 @@ if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet 
 Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null
 foreach ($p in $projects) { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
-Copy-Item "$native\AeroSkin.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
+Copy-Item "$native\AeroSkin.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\LICENSE" "$stage\License.txt"; Copy-Item "$root\TRADEMARKS.md" "$stage\Trademarks.txt"; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
 Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
 try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
@@ -52,7 +52,7 @@ Invoke-Tool 'Validate MSI (one ICE61 notice about same-version upgrades is expec
 New-Item -ItemType Directory -Force "$root\release\docs" | Out-Null
 $msi = "$root\release\FrutigerAero-Setup.msi"
 Remove-Item "$root\release\docs\*" -Recurse -Force; Copy-Item "$root\docs\*" "$root\release\docs" -Recurse -Force
-Copy-Item "$root\docs\RELEASE-NOTES.md" "$root\release\RELEASE-NOTES.md" -Force
+Copy-Item "$root\CHANGELOG.md", "$root\LICENSE", "$root\TRADEMARKS.md" "$root\release" -Force; if (Test-Path "$root\release\RELEASE-NOTES.md") { Remove-Item "$root\release\RELEASE-NOTES.md" }
 $sums = Get-ChildItem "$root\release" -Recurse -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object FullName | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.FullName.Substring("$root\release\".Length).Replace('\', '/') }
 [IO.File]::WriteAllText("$root\release\SHA256SUMS.txt", (($sums -join "`n") + "`n"))  # LF, so sha256sum -c accepts it too
 Write-Host "Done: $msi"

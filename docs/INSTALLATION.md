@@ -2,7 +2,7 @@
 
 1. Run `FrutigerAero-Setup.msi`. No administrator prompt appears.
 2. Choose a look, or **Install only** to change nothing yet.
-3. If you chose Classic Aero or Vista Glass, sign out and in once, or press **Restart File Explorer** in the app, to get the full right-click menus.
+3. If you chose Classic Glass or Deep Glass, sign out and in once, or press **Restart File Explorer** in the app, to get the full right-click menus.
 
 The package is **not digitally signed**, so Windows SmartScreen may warn about an unknown publisher. Compare the file with `SHA256SUMS.txt`:
 
@@ -15,12 +15,14 @@ The package is **not digitally signed**, so Windows SmartScreen may warn about a
 | Look | Character |
 |---|---|
 | Frutiger Aero | Aqua glass, lagoon wallpaper. Keeps your taskbar layout and menus |
-| Classic Aero | Sky-blue glass, left-aligned taskbar with labels, full right-click menus, Explorer opens to This PC |
-| Vista Glass | Teal glass, strong gloss, aurora, full right-click menus |
+| Classic Glass | Sky-blue glass, left-aligned taskbar with labels, full right-click menus, Explorer opens to This PC |
+| Deep Glass | Teal glass, strong gloss, aurora, full right-click menus |
 | Modern Aero | Light taskbar, soft glass, Windows 11 layout untouched |
 | Custom | Your own combination |
 
-Every look puts a few gadgets on the desktop. Vista Glass docks them in a sidebar. The switch is under **Gadgets and Flip**.
+Every look puts a few gadgets on the desktop. Deep Glass docks them in a sidebar. The switch is under **Gadgets and Flip**.
+
+Classic Glass and Deep Glass were called Classic Aero and Vista Glass before version 1.7. The old names still work in commands.
 
 ## Shortcuts
 
@@ -51,7 +53,7 @@ Enter opens, Ctrl+Enter shows the folder, Ctrl+Shift+C copies the path, F5 reads
 
 ## Unattended
 
-    msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE="Classic Aero"
+    msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE="Classic Glass"
     msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE=None
     msiexec /fa FrutigerAero-Setup.msi /qn
     msiexec /x FrutigerAero-Setup.msi /qn

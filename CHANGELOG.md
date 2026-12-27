@@ -1,10 +1,37 @@
-# Release notes
+# Changes
+
+## 1.7.0 (27 December 2026)
+
+**New**
+
+- **Setting up mail starts with your address.** Aero Mail finds out whether Gmail, Outlook, iCloud, Yahoo or another service keeps your mail, also behind the address of a school or company.
+- **You sign in inside Aero Mail.** Microsoft's sign-in opens in a window of its own. For Gmail, Google's page for app passwords opens next to a field to paste the password in.
+- **Gmail on the web** inside Aero Mail, for accounts without app passwords.
+- **Accessibility.** F6 moves between the parts of the window, F1 shows all keys, screen readers hear results, errors and progress, and every program follows the text size and contrast themes of Windows.
+- **Open source** under the BSD 3-Clause licence.
+
+**Changed**
+
+- **New icons.** Icons for Microsoft programs are now drawings of our own that show the kind of program, not a logo. Folders are new as well.
+- **Two looks have new names.** Classic Aero is now Classic Glass, and Vista Glass is Deep Glass. Your choice is kept.
+
+**Fixed**
+
+- **Progress bars ran over their right edge** in the Store and other programs. The light now stays inside at every size.
+- The Store bar flickered when it reached the end.
+- Pressing Cancel when asked whether to delete a message still closed its window.
+- Libraries of Windows are now loaded from its system folder only.
+
+**Know before you use it**
+
+- Google does not allow its program sign-in inside other programs. That one way, with a Google ID of your own, still uses the browser.
+- Signing in was not tested with real accounts.
 
 ## 1.6.0 (27 December 2026)
 
 **New**
 
-- **Aero Mail,** a mail program in the style of Windows Vista for several mailboxes at once: Gmail, Outlook, iCloud, Yahoo and any other mailbox with IMAP. Folders, search, offline reading, drafts, attachments, new-mail notices and undo. See the [guide](MAIL.md).
+- **Aero Mail,** a mail program for several mailboxes at once: Gmail, Outlook, iCloud, Yahoo and any other mailbox with IMAP. Folders, search, offline reading, drafts, attachments, new-mail notices and undo. See the [guide](docs/MAIL.md).
 
 **Fixed**
 
@@ -29,7 +56,7 @@
 
 **New**
 
-- **A Frutiger Aero theme for Vencord,** for people who already use this modified Discord: glass panes over a blue and green sky, glossy buttons, Vista window buttons and scroll bars, in light and dark. It uses your accent colour. Off by default, under **Other programs** in the settings.
+- **A Frutiger Aero theme for Vencord,** for people who already use this modified Discord: glass panes over a blue and green sky, glossy buttons, glass window buttons and scroll bars, in light and dark. It uses your accent colour. Off by default, under **Other programs** in the settings.
 
 **Know before you use it**
 
@@ -43,8 +70,8 @@
 **New**
 
 - **Eight Aero programs:** Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal and Store. Aero Start and the Aero taskbar open them in place of the Windows versions. Right-click an entry to open the Windows version once, or choose for each program on the page **Aero programs**.
-- **Vista title bars** with glass buttons on every window of the theme, and Vista scroll bars, tabs, tables and menus.
-- **Settings, Media Player, Command Prompt and PowerShell** open the Aero Control Panel, the Windows Media Player of Windows 7 (which Windows still contains) and Aero Terminal.
+- **Glass title bars** with glass buttons on every window of the theme, and glossy scroll bars, tabs, tables and menus.
+- **Settings, Media Player, Command Prompt and PowerShell** open the Aero Control Panel, the classic Windows Media Player (which Windows still contains) and Aero Terminal.
 - **66 more program icons,** 96 in all.
 - **Terminal from a folder:** type `cmd` or `powershell` in the address bar of Aero Explorer, or press Ctrl+Shift+T.
 
@@ -76,7 +103,7 @@
 
 **New**
 
-- **Aero Explorer.** A File Explorer in the style of Windows 7: glass, breadcrumb bar, command bar, tabs, search and a details pane. It opens for folders, drives, desktop places and Windows+E. The file list itself is the one of Windows, so copying, menus, cloud files and undo work as always.
+- **Aero Explorer.** A file manager with glass, breadcrumb bar, command bar, tabs, search and a details pane. It opens for folders, drives, desktop places and Windows+E. The file list itself is the one of Windows, so copying, menus, cloud files and undo work as always.
 - **Aero Control Panel.** Replaces the settings app of the theme, and adds display, sound, power, mouse, keyboard, network, programs and startup. Links lead to everything else, marked with an arrow when they open the Settings app of Windows.
 - **Glass frames around apps** that paint their own title bar, such as Discord, Spotify and VS Code. Off by default.
 - **Aero buttons, scroll bars and icons** in File Explorer, on the desktop, in classic Windows tools and in .NET Windows Forms programs. Off by default.
@@ -112,7 +139,7 @@
 - **Aero Search** (Ctrl+Alt+F). Finds files and folders by name while you type, with filters for kind, date and size, a preview, and an option to look inside files. It keeps its own list of names and follows changes as they happen.
 - **Aero Start** now finds files and folders as well as programs.
 - **"Search here"** in the right-click menu of folders and drives.
-- **Aero Gadgets.** Clock, Calendar, CPU Meter, Slide Show, Notes, Picture Puzzle, Drives, Weather, Feed Headlines and Currency, free on the desktop or in a Vista-style sidebar.
+- **Aero Gadgets.** Clock, Calendar, CPU Meter, Slide Show, Notes, Picture Puzzle, Drives, Weather, Feed Headlines and Currency, free on the desktop or in a sidebar.
 - **Aero Flip** (Ctrl+Windows+Tab). Your open windows in a 3D cascade.
 - **Shake to minimise** can be switched on or off.
 

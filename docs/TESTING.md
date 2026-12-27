@@ -15,12 +15,31 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Uninstall | With the theme active; about 20 registry areas, wallpaper, effects, colours and files compared with a snapshot | Pass. Only Windows' own wallpaper-cache stamps differ |
 | Recovery script | All programs deleted, then the script run | Pass, slide show included |
 | Settings | Glass, Mica, tint and stock frames, corners, excluded app, light and coloured taskbar, alignment, small buttons, slide show, animations off, repair of a changed value | Pass |
-| Right-click menu | Windows 11 menu before, full menu after Classic Aero and an Explorer restart | Pass |
+| Right-click menu | Windows 11 menu before, full menu after Classic Glass (then called Classic Aero) and an Explorer restart | Pass |
 | Explorer restart | Agent keeps running, gloss returns | Pass |
 | Full screen | Gloss hides and comes back | Pass |
 | Agent failure | Ended abruptly several times | Pass. Switches itself off after repeated failures; Repair turns it on |
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
+
+## Version 1.7.0
+
+Run on 27 December 2026 from the build folder with separate data and invented mailboxes.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 416 tests: 411 run on their own, 5 need the mail server | 416 pass |
+| Progress bar | Drawn at widths of 60, 110, 220 and 552 pixels, nothing outside its edges; moves while seen, rests when hidden | Pass |
+| Finding the mail service | Real look-ups for `microsoft.com` and `google.com`, and made-up answers, also false ones | Pass |
+| Setting up mail | Address first, wrong password, servers kept, account works | Pass |
+| Sign-in pages | Those of Microsoft and Google open inside Aero Mail and show their address | Pass. Signing in not tried |
+| Accessibility | Names, headings, announcements, contrast colours, larger text | Pass, checked by program. Not listened to |
+| All programs | Interface tests of the earlier versions repeated | Pass |
+| Package | Windows Installer validation | One expected notice, ICE61 |
+
+One fault was seen once and not again in seven repeats: after an account had been set up, its folders did not appear. Its cause is not known.
+
+Not tested: a real mailbox of Gmail, Outlook, iCloud or Yahoo; a sign-in with an ID of one's own; **Sign in with the account I use for Windows**; the F6 key by hand; the GitHub workflow, which has not run yet; the 1.7.0 package installed on a desktop.
 
 ## Version 1.6.0
 
@@ -38,8 +57,6 @@ Run on 27 December 2026 from the build folder with separate data. The mail serve
 | Other programs | Interface tests of 1.4 and 1.5 repeated | Pass |
 
 Not tested: a real mailbox of Gmail, Outlook, iCloud or Yahoo; browser sign-in with a real ID (only against an imitation); the notice for new mail on the real desktop; several displays.
-
-![Aero Mail](images/mail.png)
 
 Tests that open menus close each other's menus when they run at the same time. They run one after the other.
 
@@ -137,7 +154,7 @@ Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed sca
 
 ## Repeating the tests
 
-`.\build.ps1` runs the automated suite; it works in a temporary registry key and does not change the desktop. For another PC: run `aeroctl check`, install with each look, compare with the pictures below, then uninstall and confirm that the desktop is back.
+`.\build.ps1` runs the automated suite. The interface tests were run with scripts of the developer that are not part of the repository. The suite works in a temporary registry key and does not change the desktop. For another PC: run `aeroctl check`, install with each look, then uninstall and confirm that the desktop is back.
 
 ## Version 1.2
 
@@ -149,55 +166,16 @@ Windows 11 Pro · other Windows builds · ARM64 · several displays or mixed sca
 
 ## Pictures
 
-Window pictures were taken over a wallpaper-filled test window, so no private content is shown. The user name in Aero Start is covered.
+All pictures are drawn by the programs themselves with made-up names and data (`<program>.exe /render <place>`). No screen was photographed.
 
-**Windows**
-![Windows before and after](images/windows.png)
+| | |
+|---|---|
+| ![Theme page, light](images/theme.png) | ![Theme page, dark](images/theme-dark.png) |
+| ![Taskbar page](images/settings-taskbar.png) | ![Other programs](images/other-programs.png) |
+| ![Welcome page of Aero Mail](images/mail-welcome.png) | ![Writing a message](images/mail-compose.png) |
+| ![Setting up Gmail](images/mail-gmail.png) | ![Setting up Outlook](images/mail-outlook.png) |
+| ![Calculator](images/calculator.png) | ![Notepad](images/notepad.png) |
+| ![Snipping Tool](images/snipping-tool.png) | ![Frame around an app](images/app-frame.png) |
+| ![Gallery of gadgets](images/gallery.png) | ![Screen saver](images/screen-saver.png) |
 
-**Taskbar**
-![Taskbar before and after](images/taskbar.png)
-
-**Icons.** .txt and .ini files belong to Notepad here and keep its icon.
-![Icons before and after](images/icons.png)
-
-**Frame styles:** glass, Mica with square corners, tint with small corners, off, and an excluded app
-![Frame styles](images/frame-styles.png)
-
-**Aero taskbar**, drawn with sample programs
-![Aero taskbar](images/aero-taskbar.png)
-![Taskbar page](images/settings-taskbar.png)
-
-**Program icons**
-![Program icons](images/program-icons.png)
-
-**Aero Start**
-![Aero Start](images/aero-start.png)
-
-**Aero Search**
-![Aero Search](images/search.png)
-
-**Gadgets** and their gallery. The data shown is made up.
-![Gadgets](images/gadgets.png)
-![Gallery](images/gallery.png)
-
-**Aero Flip**, drawn with wallpapers in place of windows
-![Aero Flip](images/flip.png)
-
-**Settings app, light and dark.** The first picture is from 1.0.0, before the Search and Gadgets pages were added.
-![Aero Control Panel](images/control-panel.png)
-![Theme page](images/settings-app.png)
-![Dark](images/settings-app-dark.png)
-![Other programs](images/other-programs.png)
-![Frame around an app](images/app-frame.png)
-![Gadgets page](images/settings-gadgets.png)
-
-**Aero programs.** The data shown is made up.
-![Calculator, Paint, Terminal, Task Manager, Photo Viewer and Snipping Tool](images/programs.png)
-![Store](images/store.png)
-![Choosing the programs](images/aero-programs.png)
-
-**Setup**
-![Setup](images/setup.png)
-
-**Screen saver**
-![Screen saver](images/screen-saver.png)
+More pictures are in the [README](../README.md#pictures).

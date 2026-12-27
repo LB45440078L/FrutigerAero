@@ -30,9 +30,19 @@ When transparency is off or unavailable, every level has a solid colour.
 - Windows use the system corner setting. In the app, corners are small on controls and slightly larger on cards and panels.
 - Text uses Segoe UI from Windows. No font is shipped.
 - Every window has the same title bar: icon and title on a soft white glow, and three glass buttons that hang from the top edge. Close is red.
-- On/off choices, tabs, tables, menus and scroll bars follow Windows Vista. All are defined once, in `src/Ui/Theme.xaml`.
-- On/off choices are check boxes with a blue tick, and places to go are blue links, as in the Control Panel of Windows 7.
+- Tabs, tables, menus and scroll bars are glossy and defined once, in `src/Ui/Theme.xaml`.
+- On/off choices are check boxes with a blue tick, and places to go are blue links.
 - Folder windows and the Control Panel share one glass strip: round buttons, breadcrumb, search (`src/Ui/Chrome`).
+
+## Accessibility
+
+`src/Ui/Access.cs` holds what all windows share.
+
+- **Contrast themes:** the palette is replaced by the system colours, and glass and gloss are turned off.
+- **Text size:** text and controls grow with the setting of Windows.
+- **Screen readers:** headings, names for every control, and announcements for results, errors and progress.
+- **Keyboard:** F6 moves between the parts of a window. Every step of an assistant sets the focus.
+- **Progress bars** move a light inside the bar with a mask, so that nothing can leave its edges at any size.
 
 ## Motion
 
@@ -49,4 +59,4 @@ Things arrive fast and settle gently, and leave faster than they came. Nothing m
 
 ## Artwork
 
-96 program icons, 36 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows.
+96 program icons, 40 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows. Icons for Microsoft programs show the kind of program, not a logo. The icons of 17 programs by other companies resemble their marks, see [TRADEMARKS](../TRADEMARKS.md).

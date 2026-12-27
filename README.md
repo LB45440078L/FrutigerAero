@@ -1,28 +1,137 @@
-# Frutiger Aero for Windows 11
+<p align="center"><img src="docs/images/theme.png" alt="The theme page of the Aero Control Panel with its five looks" width="760"></p>
 
-Turns the Windows 11 desktop into a bright, glassy environment in the spirit of Windows Vista, Windows 7 and Frutiger Aero, and puts everything back when you are done with it.
+<h1 align="center">Frutiger Aero for Windows 11</h1>
 
-- Per user. No administrator rights, no patched system files, no background service. Nothing is loaded into other programs unless you turn on "Aero buttons, scroll bars and icons" yourself.
-- Offline by default. The Weather, Feed Headlines and Currency gadgets use the internet after you set them up, the Store does through winget while you use it, and Mail talks to the mailboxes you set up.
-- Your original settings are saved to disk before the first change. Uninstalling restores them.
-- Opens folders in Aero Explorer, and brings the common settings of Windows together in a Windows 7 style Control Panel.
-- Has its own Mail, Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal and Store in the style of Windows Vista. The Windows versions stay installed.
-- Includes an optional theme for people who already use Vencord, a modified Discord.
-- Finds files by name while you type (Aero Search), and brings back desktop gadgets, a sidebar and a 3D window switcher.
-- All wallpapers, icons, pointers and sounds are original work made for this project. Aero Mail contains open-source libraries, listed in `licenses`.
+<p align="center">Glass, water and light for the Windows 11 desktop, and a way back at any time.</p>
 
-**Install:** run `release\FrutigerAero-Setup.msi`. See [Installation](docs/INSTALLATION.md).
-**Something wrong?** See [Recovery](docs/RECOVERY.md).
+<p align="center">
+<a href="LICENSE"><img alt="License: BSD 3-Clause" src="https://img.shields.io/badge/license-BSD_3--Clause-1E9BD7"></a>
+<a href="CHANGELOG.md"><img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-1D9A5B"></a>
+<a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
+<img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
+<a href="docs/TESTING.md"><img alt="416 automated tests" src="https://img.shields.io/badge/automated_tests-416-5FA022"></a>
+<img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
+<a href="../../actions/workflows/build.yml"><img alt="Build" src="../../actions/workflows/build.yml/badge.svg"></a>
+</p>
 
-| Document | What it answers |
+Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2000s: glass windows and taskbar, a two-column Start menu, desktop gadgets, new icons, sounds and wallpapers, and a set of matching programs.
+
+- **You can undo it.** Your settings are saved before the first change, and uninstalling brings them back.
+- **It stays out of the system.** No administrator rights, no patched system files, no security feature turned off.
+- **It is private.** No usage data. Only Mail, the Store and three gadgets go online, and only when you use them or set them up.
+- **It is original.** Every wallpaper, icon, pointer and sound was made for this project.
+
+> [!NOTE]
+> This is an independent project. It is not made, sponsored or approved by Microsoft. See [names and marks of others](TRADEMARKS.md).
+
+## Pictures
+
+| Aero Mail | Gadgets |
 |---|---|
-| [Feasibility](docs/FEASIBILITY.md) | What Windows 11 allows, what it does not, and which tools were rejected |
-| [Components](docs/COMPONENTS.md) | Status, method, limits and test result for every surface |
-| [Aero Mail](docs/MAIL.md) | Which mailboxes work, how to sign in, privacy |
-| [Compatibility](docs/COMPATIBILITY.md) | Which Windows versions were tested, and which were not |
-| [Testing](docs/TESTING.md) | Test plan, results, before and after pictures |
-| [Design system](docs/DESIGN-SYSTEM.md) | Colours, materials, shapes, type, icons |
-| [Architecture](docs/ARCHITECTURE.md) | Parts, data files, safety rules, how to build |
-| [Development log](docs/DEVELOPMENT-LOG.md) | What was done, what went wrong, what is still open |
+| ![Aero Mail with a list of messages and an open message](docs/images/mail.png) | ![Clocks, calendar, meters, notes, weather and other gadgets on a wallpaper](docs/images/gadgets.png) |
+| **Start** | **Flip** |
+| ![Aero Start with programs on the left and places on the right](docs/images/start.png) | ![Windows in a 3D row](docs/images/flip.png) |
+| **Control Panel** | **Store** |
+| ![Aero Control Panel with eight groups of settings](docs/images/control-panel.png) | ![Aero Store with suggested programs](docs/images/store.png) |
+| **Paint** | **Photo Viewer** |
+| ![Aero Paint with a drawing of a house](docs/images/paint.png) | ![Aero Photo Viewer with a wallpaper](docs/images/photo-viewer.png) |
+| **Task Manager** | **Terminal** |
+| ![Aero Task Manager with graphs of processor and memory](docs/images/task-manager.png) | ![Aero Terminal with a list of files](docs/images/terminal.png) |
 
-Build: `.\build.ps1 -GetTools` the first time, then `.\build.ps1`. Finished packages go to `release`, which is not kept in git.
+**Taskbar**
+
+![Aero taskbar on a wallpaper](docs/images/taskbar.png)
+
+All names, messages and values in the pictures are made up.
+
+## What is in it
+
+| | |
+|---|---|
+| **Desktop** | Five looks, 7 wallpapers, 10 colours, glass title bars, icons, pointers, sounds, a screen saver that is off by default |
+| **Taskbar and Start** | Glass taskbar with labels and previews, Aero Start with the Windows key |
+| **Files** | Aero Explorer for folders, Aero Search for finding files while you type |
+| **Mail** | Gmail, Outlook, iCloud, Yahoo and other mailboxes. You type your address and sign in inside the program. [Guide](docs/MAIL.md) |
+| **Programs** | Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal, Store. The Windows versions stay installed |
+| **Gadgets** | Clock, Calendar, CPU Meter, Slide Show, Notes, Picture Puzzle, Drives, Weather, Feed Headlines, Currency |
+| **Extras, off by default** | Glass frames around apps such as Discord, glossy buttons in classic programs, a theme for Vencord |
+
+It can be used with the keyboard and a screen reader, and it follows the text size, contrast themes and animation setting of Windows.
+
+## Install
+
+1. Download `FrutigerAero-Setup.msi` from the releases of this repository, or [build it](#build-it-yourself).
+2. Run it and choose a look, or **Install only** to change nothing yet.
+
+The package is not digitally signed, so Windows may warn about an unknown publisher. To make sure that the file is the right one, compare its checksum with `SHA256SUMS.txt`:
+
+```powershell
+Get-FileHash .\FrutigerAero-Setup.msi -Algorithm SHA256
+```
+
+To remove it, open **Settings > Apps > Installed apps**. If something goes wrong, see [Recovery](docs/RECOVERY.md).
+
+Tested on one PC with Windows 11 Home 26H2. [Other versions](docs/COMPATIBILITY.md) should work but have not been tried.
+
+## Examples
+
+Install without questions, with a look:
+
+```powershell
+msiexec /i FrutigerAero-Setup.msi /qn AEROPROFILE="Classic Glass"
+```
+
+Use the command line, `aeroctl.exe` in `%LOCALAPPDATA%\Programs\FrutigerAero`:
+
+```powershell
+aeroctl check                  # is this PC suitable?
+aeroctl profiles               # the looks
+aeroctl apply "Deep Glass"     # use one
+aeroctl status                 # what is active, and has anything changed it?
+aeroctl restore                # your original appearance
+```
+
+Find files in Aero Search (Ctrl+Alt+F):
+
+```text
+report 2025 -draft
+kind:picture date:month
+size:>10mb in:holiday
+```
+
+| Keys | Opens |
+|---|---|
+| Windows key, or Ctrl+Alt+Space | Aero Start |
+| Ctrl+Alt+F | Aero Search |
+| Ctrl+Windows+Tab | Aero Flip |
+
+## Build it yourself
+
+You need Windows 11 and the C++ build tools of Visual Studio 2022. Everything else is downloaded into the project folder, in fixed versions.
+
+```powershell
+.\build.ps1 -GetTools    # the first time
+.\build.ps1              # compile, test, package, validate
+```
+
+The package appears in `release`.
+
+## Documents
+
+| | |
+|---|---|
+| [Installation](docs/INSTALLATION.md) | Looks, shortcuts, search words, unattended set-up |
+| [Aero Mail](docs/MAIL.md) | Mailboxes, signing in, keys, privacy |
+| [Recovery](docs/RECOVERY.md) | When something is wrong |
+| [Compatibility](docs/COMPATIBILITY.md) and [Testing](docs/TESTING.md) | What was tested, and what was not |
+| [Components](docs/COMPONENTS.md) and [Feasibility](docs/FEASIBILITY.md) | How each part works, what Windows allows, what was rejected |
+| [Architecture](docs/ARCHITECTURE.md) and [Design system](docs/DESIGN-SYSTEM.md) | For people who want to change it |
+| [Changes](CHANGELOG.md) and [Development log](docs/DEVELOPMENT-LOG.md) | What is new, what went wrong |
+
+## Taking part
+
+See [Contributing](CONTRIBUTING.md). Please report security problems [privately](SECURITY.md).
+
+## Licence
+
+Code and artwork are under the [BSD 3-Clause License](LICENSE). Marks of other companies are [not covered](TRADEMARKS.md). Aero Mail contains [open-source libraries](licenses/Third-party%20notices.txt) with their own licences.

@@ -10,7 +10,7 @@
 | Aero programs | `src/Calculator`, `Notepad`, `Paint`, `Photos`, `Snip`, `Tasks`, `Terminal`, `Store` | One small program each. Their logic is in `src/Core`, where it is tested without a window |
 | Aero Frames | `src/Frames` | Glass frames around apps with a title bar of their own |
 | Drawing library | `src/Skin` | `AeroSkin.dll`, C++: draws classic controls and exchanges icons inside one process |
-| Shared interface | `src/Ui` | Theme, glass window, menus, icons, and the common life cycle of the programs below |
+| Shared interface | `src/Ui` | Theme, glass window, menus, icons, accessibility, and the common life cycle of the programs below |
 | Aero Start | `src/AeroStart` | Two-column launcher with file results |
 | Aero Search | `src/Search` | Search window. The index itself is in `src/Core/Search` |
 | Aero Gadgets | `src/Gadgets` | Gadgets, sidebar and gallery |
@@ -56,10 +56,11 @@
 
 ## Aero Mail
 
-- `src/MailCore` is the engine without any window: accounts, IMAP and SMTP through MailKit, browser sign-in (RFC 8252 with PKCE), cleaning of HTML, drafts, attachments. `src/Mail` is the program.
+- `src/MailCore` is the engine without any window: accounts, IMAP and SMTP through MailKit, sign-in with Microsoft and Google (RFC 8252 with PKCE), finding the service of an address through DNS (`Discover`), cleaning of HTML, drafts, attachments. `src/Mail` is the program.
 - `Vault` keeps passwords and sign-ins in the Windows Credential Manager. Settings and copies of messages are in the `mail` folder of the data directory.
 - A message is shown by WebView2 in private mode, with scripts off and a strict content policy. It is handed over from memory under an address that does not exist on the internet. Every other request is refused, except pictures after consent.
-- Outlook on the web has a WebView2 profile of its own for each account. Signing in with the Windows account is turned off.
+- `WebFrame` shows the web pages of a mail service, with their address on top. `WebRules` decides which addresses may open in it. Outlook and Gmail on the web have a WebView2 profile of their own for each account. Signing in with the Windows account is off unless the user ticks the box.
+- Google does not allow its sign-in for programs in an embedded page, so that one opens in the browser. Aero Mail does not pretend to be another browser.
 - `StandIns` offers Aero Mail for the Outlook app only when `MailTraces.Used` finds an account. `MailTraces.Remove` clears passwords and copies on uninstall and saves unsent messages first.
 - The libraries and their licences are listed in `licenses/Third-party notices.txt`, which is installed with the program.
 

@@ -57,6 +57,15 @@
 | Songs and films had the same wrong picture: their app gives both one place in the icon list | A neutral media picture for such types |
 | Frames were too thin around old programs | The scale of the screen is used, not of the program |
 
+### Version 1.7.0
+
+| Problem | Fix |
+|---|---|
+| The light of a progress bar was moved by a fixed number of pixels, so it left short bars on the right | A mask moves in parts of the width. Nothing is moved outside the bar |
+| .NET Framework 4.8 has no call for headings and announcements at compile time | They are called through Windows when it offers them |
+| After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
+| Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
+
 ## Completed
 
 Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.
@@ -69,8 +78,9 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 - Also untested: Terminal glass, the administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
 - Test sign-out, restart, battery mode, and a real Windows update.
-- Check with Narrator and other screen readers.
+- Listen to Narrator and other screen readers. Names, headings and announcements were checked by program only.
 - Try Aero Mail with real mailboxes, and decide whether to register it with Microsoft and Google.
 - Sign the programs and the installer. This needs a code-signing certificate.
-- Choose a licence for the project. None has been set.
+- Run the GitHub workflow for the first time. It has not run yet.
+- Decide about the icons that resemble marks of other companies, see TRADEMARKS.
 - Translations. The interface is English only.

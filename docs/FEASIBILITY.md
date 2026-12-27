@@ -4,7 +4,7 @@ Written after the research and prototype work and finished after the live tests,
 
 ## Short answer
 
-Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar, icons, pointers, sounds, wallpapers, full right-click menus and a Windows 7 style launcher without touching a system file. Windows 7 buttons, scroll bars and folder icons need code inside the running programs. Version 1.3.0 offers that as an option that is off by default. Replacing system theme files stays ruled out.
+Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar, icons, pointers, sounds, wallpapers, full right-click menus and a two-column launcher without touching a system file. Glossy buttons, scroll bars and folder icons need code inside the running programs. Version 1.3.0 offers that as an option that is off by default. Replacing system theme files stays ruled out.
 
 ## Classification
 
@@ -20,7 +20,7 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | This PC, Recycle Bin, Network, drive and file type icons | Documented configuration (`DefaultIcon`) | Built |
 | Light or dark mode, accent on taskbar, transparency | Per-user settings that Windows itself writes; the names are not formally documented | Built |
 | Accent shades, taskbar alignment, labels, small buttons, compact view | Same | Built |
-| Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on only in Classic Aero and Vista Glass |
+| Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on only in Classic Glass and Deep Glass |
 | Glass taskbar | Own window. The Windows taskbar below is faded out with `SetLayeredWindowAttributes`, an official API that Microsoft does not promise for this use. A guard process brings it back if ours stops | Built, optional |
 | Two-column Start menu | Own program. The Windows key is an ordinary registered hotkey; no keyboard hook | Built as Aero Start |
 | Icons of other programs | Icon setting of each shortcut | Built, optional |
@@ -28,7 +28,7 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Fast file search | Own program and index. The search box in Explorer cannot be replaced without injection | Built as Aero Search |
 | Desktop gadgets | Own program. The Windows gadget platform was withdrawn for security reasons, so no old `.gadget` file is loaded | Built as Aero Gadgets |
 | Flip 3D | Own program with still pictures of windows. Live windows in 3D were a private part of Windows and are gone | Built as Aero Flip |
-| File Explorer in the style of Windows 7 | Official API: `IExplorerBrowser` in a window of our own. Default for folders through the same per-user entries that other file managers use | Built as Aero Explorer |
+| File Explorer with glass and a breadcrumb bar | Official API: `IExplorerBrowser` in a window of our own. Default for folders through the same per-user entries that other file managers use | Built as Aero Explorer |
 | Common Windows settings in an older look | Official APIs for display, sound, power, mouse and keyboard | Built as Aero Control Panel |
 | Buttons, scroll bars, lists and icons in classic programs | Documented hook (`SetWindowsHookEx`), but redirecting functions inside another program is unsupported | Built, optional, off by default |
 | Glass frames around Electron and similar apps | Own window behind the app, no contact with its code | Built, optional, off by default |
