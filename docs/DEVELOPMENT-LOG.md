@@ -66,6 +66,8 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+**History of the repository.** Before the project was opened, icons that imitated logos of Microsoft, the program that drew them, and pictures of Windows screens were removed from all commits before 1.7.0. Those old commits can be read, but they no longer build a complete package.
+
 ## Completed
 
 Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.
