@@ -66,6 +66,19 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+### Version 1.8.0
+
+| Problem | Fix |
+|---|---|
+| An update applied the theme again for people who had turned it off | Setup only refreshes a theme that is on |
+| The settings window kept its file in use during an update | It is asked to close, like the other programs |
+| The first message in Aero Mail often stayed blank. The page was loaded, but never drawn | A WebView2 control must not begin hidden. Hiding it later does no harm |
+| A saved password was sometimes "not there". Tests that ran at the same time as others showed it | Only the answer "not found" counts as missing. Everything else is asked again |
+| Removing a long sign-in stopped at the first missing piece | All pieces are listed first |
+| Tests used the same names in the Windows password store as the installed program | They have their own prefix, set before the first test |
+| A sign-in was lost when the browser hung up early | The answer counts as soon as it has been read |
+| One test expected icon sources that Windows Server does not have | The test knows about it. The program keeps the original icon in that case |
+
 **History of the repository.** Before the project was opened, icons that imitated logos of Microsoft, the program that drew them, and pictures of Windows screens were removed from all commits before 1.7.0. Those old commits can be read, but they no longer build a complete package.
 
 ## Completed
@@ -83,6 +96,4 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 - Listen to Narrator and other screen readers. Names, headings and announcements were checked by program only.
 - Try Aero Mail with real mailboxes, and decide whether to register it with Microsoft and Google.
 - Sign the programs and the installer. This needs a code-signing certificate.
-- Run the GitHub workflow for the first time. It has not run yet.
-- Decide about the icons that resemble marks of other companies, see TRADEMARKS.
 - Translations. The interface is English only.

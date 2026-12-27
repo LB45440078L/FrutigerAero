@@ -36,6 +36,16 @@ Run on 27 December 2026. The installation was tested by GitHub on a fresh Window
 | Repair and removal | | Pass, nothing left |
 | Check for updates | Answers of GitHub, wrong or shortened packages, detours to other addresses, no connection | Pass |
 
+The following ran on a Windows 11 PC, with a mail server on the same machine.
+
+| Area | Test | Result |
+|---|---|---|
+| Aero Mail, interface | Three scripts with 64 checks: accounts, reading, writing, search, folders, sign-in pages | Pass. Up to two checks that look up mail servers on the internet failed in 2 of 4 runs, while single requests on that connection took 6 to 8 seconds |
+| First message | Opened in a new process, 9 times after the correction | Shown every time. Before, it stayed blank in about half the runs |
+| Page viewer alone | Started hidden, hidden during the start, hidden later | Blank in 10 of 10 only when started hidden, in none of the other 60 |
+
+Not tested: an update from inside the program with a published release, a real update on a desktop edition of Windows 11 with version 1.8.0, an update while the connection breaks off.
+
 `tests/install/Test-Update.ps1` repeats the installation test. It changes the desktop it runs on, so it refuses to start outside the GitHub workflow.
 
 ## Version 1.7.0
@@ -55,7 +65,7 @@ Run on 27 December 2026 from the build folder with separate data and invented ma
 
 One fault was seen once and not again in seven repeats: after an account had been set up, its folders did not appear. Its cause is not known.
 
-Not tested: a real mailbox of Gmail, Outlook, iCloud or Yahoo; a sign-in with an ID of one's own; **Sign in with the account I use for Windows**; the F6 key by hand; the GitHub workflow, which has not run yet; the 1.7.0 package installed on a desktop.
+Not tested: a real mailbox of Gmail, Outlook, iCloud or Yahoo; a sign-in with an ID of one's own; **Sign in with the account I use for Windows**; the F6 key by hand; the GitHub workflow, which had not run at that time; the 1.7.0 package installed on a desktop.
 
 ## Version 1.6.0
 
