@@ -31,6 +31,7 @@ Run on 27 December 2026.
 | Automated suite | 552 tests. 5 need the mail server and were skipped in the last run | 547 pass |
 | Programs and links | After an update from 1.8.0: 16 programs, each with a link in the Start menu that Windows lists, and one link on the desktop to all | Pass |
 | Folder pictures | A program of its own asks the library for the picture of a folder and looks who owns it | Pass. With the library of 1.8.0 the check fails, as it should |
+| Hand-over of the glass library | On a fresh machine in the GitHub workflow, with Character Map in place of Explorer and an imitated leftover: the agent waits, then enters once, and leaves again | Pass |
 | Small window for updates | Asks once, keeps the answer, stays away without a newer version. Fetching, a wrong package, skipping: with a sample package | Pass |
 | Aero Browser | With its real engine and a web server on the same machine: pages, tabs, blocked pop-ups, location refused, download, favourites, end by force and restart, private window leaves nothing on disk | Pass, 26 checks. With real keys, full screen and menus 7 more, in the GitHub workflow |
 | Design rules | Every icon in every size, and the source of all programs, against [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Pass |

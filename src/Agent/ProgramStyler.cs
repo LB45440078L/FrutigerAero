@@ -25,6 +25,8 @@ namespace FrutigerAero.Agent
         readonly Log _log; readonly string _file; volatile HashSet<string> _bad; readonly HashSet<uint> _seen = new HashSet<uint>(); readonly List<uint> _styled = new List<uint>(); readonly BlockingCollection<IntPtr> _work = new BlockingCollection<IntPtr>(200); readonly EventWaitHandle _exit; readonly Win.WinEventProc _proc; readonly IntPtr _hook; readonly Thread _thread; HashSet<string> _added = new HashSet<string>(), _excluded = new HashSet<string>(); volatile bool _end;
         /// <summary>For tests: when set, no other program is even looked at.</summary>
         public static string Only = null;
+        /// <summary>Programs that run as administrator are left alone. A test on a machine where everything runs as administrator replaces this in its own process.</summary>
+        internal static Func<IntPtr, bool> Refuse = Elevated;
         public int Count { get { lock (_styled) return _styled.Count; } }
 
         public ProgramStyler(ProductPaths p, Log log)
@@ -49,7 +51,7 @@ namespace FrutigerAero.Agent
             lock (_styled) if (_styled.Contains(pid)) return true; if (Present(pid)) { if (!_later.Any(x => x.Item2 == pid)) { _later.Add(Tuple.Create(thread, pid, name, DateTime.UtcNow)); _log.Info(name + " still holds the Aero controls of an earlier run. They are put in anew as soon as it has let go."); } return false; } var p = OpenProcess(0x101000, false, pid); if (p == IntPtr.Zero) return false; bool keep = false; // query limited information, synchronise
             try
             {
-                if (!IsWow64Process(p, out var wow) || wow || Elevated(p)) return false; var hook = SkinAttach(thread); if (hook == IntPtr.Zero) { _log.Info("Windows declined to style " + name + " (" + Marshal.GetLastWin32Error() + ")"); return false; }
+                if (!IsWow64Process(p, out var wow) || wow || Refuse(p)) return false; var hook = SkinAttach(thread); if (hook == IntPtr.Zero) { _log.Info("Windows declined to style " + name + " (" + Marshal.GetLastWin32Error() + ")"); return false; }
                 bool here = false; for (int i = 0; i < 60 && !_end && !(here = Present(pid)); i++) { if (WaitForSingleObject(p, 50) == 0) break; } SkinDetach(hook); // the library holds itself from now on
                 if (here) { lock (_styled) _styled.Add(pid); _log.Info("Styled " + name); keep = true; Watch(p, pid, name); } return here;
             }
