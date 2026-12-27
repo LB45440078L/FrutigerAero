@@ -44,8 +44,10 @@ namespace FrutigerAero.Tests
         static IEnumerable<Match> Map() => File.ReadAllLines(Path.Combine(Root, @"assets\Icons\icons.map")).Where(l => l.Trim().Length > 0 && l[0] != '#').Select(l => { var m = Regex.Match(l.Trim(), @"^(\S+) (\S+) = ([^,]+?)(?:,(\d+))?$"); Assert.True(m.Success, "Not understood: " + l); return m; });
         [Fact] public void Every_replacement_icon_exists()
         {
-            var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); foreach (var m in Map()) { var src = m.Groups[3].Value; if (src[0] == '@') Assert.True(File.Exists(Path.Combine(Root, @"assets\Icons", src.Substring(1))), src); else Assert.True(m.Groups[4].Success && (File.Exists(Path.Combine(win, "System32", src)) || File.Exists(Path.Combine(win, src))), src); }
+            var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); foreach (var m in Map()) { var src = m.Groups[3].Value; if (src[0] == '@') Assert.True(File.Exists(Path.Combine(Root, @"assets\Icons", src.Substring(1))), src); else { Assert.True(m.Groups[4].Success, src); Assert.True(File.Exists(Path.Combine(win, "System32", src)) || File.Exists(Path.Combine(win, src)) || Server, src); } }
         }
+        /// <summary>Windows Server, on which GitHub runs these tests, lacks some libraries of the desktop editions. An icon whose source is missing stays as it is.</summary>
+        static bool Server => "Server".Equals(Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "InstallationType", null));
         [Fact] public void No_icon_is_replaced_twice() { var all = Map().SelectMany(m => m.Groups[2].Value.Split(',').Select(i => m.Groups[1].Value + " " + i)).ToList(); Assert.Equal(all.Count, all.Distinct().Count()); }
         [Fact] public void Security_shields_keep_their_picture() { var shields = new[] { "78", "104", "105", "106", "107" }; Assert.DoesNotContain(Map(), m => m.Groups[1].Value == "imageres.dll" && m.Groups[2].Value.Split(',').Intersect(shields).Any()); }
         [Fact] public void File_type_icons_are_part_of_the_product()
