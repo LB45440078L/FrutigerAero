@@ -29,7 +29,7 @@ Run on 27 December 2026.
 | Area | Test | Result |
 |---|---|---|
 | Automated suite | 532 tests. 5 need the mail server and were skipped in the last run | 527 pass |
-| Aero Browser | With its real engine and a web server on the same machine: pages, tabs, blocked pop-ups, location refused, download, favourites, end by force and restart, private window leaves nothing on disk | Pass, 26 checks |
+| Aero Browser | With its real engine and a web server on the same machine: pages, tabs, blocked pop-ups, location refused, download, favourites, end by force and restart, private window leaves nothing on disk | Pass, 26 checks. With real keys, full screen and menus 7 more, in the GitHub workflow |
 | Design rules | Every icon in every size, and the source of all programs, against [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Pass |
 | Update while a part of the theme is in use inside Explorer | On a fresh Windows Server 2025 in the GitHub workflow | Pass, Explorer is never closed. With the earlier way of setup the same test hung until the limit of 45 minutes |
 | Taskbar panels | Over a real Explorer in the GitHub workflow: open, close, a program's icon appears, is renamed, is clicked and disappears, the listener leaves | Pass |

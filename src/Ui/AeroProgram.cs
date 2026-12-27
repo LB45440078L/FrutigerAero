@@ -53,7 +53,7 @@ namespace FrutigerAero.Ui
         public static T Command<T>(string text, string tip, Action a, ImageSource icon = null) where T : ButtonBase, new()
         {
             var p = new StackPanel { Orientation = Orientation.Horizontal }; if (icon != null) p.Children.Add(new Image { Source = icon, Width = 18, Height = 18, Margin = new Thickness(0, 0, text.Length > 0 ? 6 : 0, 0) }); if (text.Length > 0) p.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center });
-            var b = new T { Style = Parts.Style("Command"), Content = p, ToolTip = tip }; AutomationProperties.SetName(b, text.Length > 0 ? text : tip); if (a != null) b.Click += (s, e) => a(); return b;
+            var b = new T { Style = Parts.Style("Command"), Content = p, ToolTip = tip }; AutomationProperties.SetName(b, text.Length > 0 ? text.TrimEnd('\u25be', ' ') : tip); if (a != null) b.Click += (s, e) => a(); return b;
         }
         public static Button Command(string text, string tip, Action a, ImageSource icon = null) => Command<Button>(text, tip, a, icon);
         public static UIElement Gap() { var b = new Border { Width = 1, Margin = new Thickness(5, 6, 5, 6) }; b.SetResourceReference(Border.BackgroundProperty, "Line"); return b; }
