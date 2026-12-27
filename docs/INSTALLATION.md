@@ -32,7 +32,7 @@ Every look puts a few gadgets on the desktop. Vista Glass docks them in a sideba
 
 ## Default programs
 
-To open text files and pictures in Aero Notepad and Aero Photo Viewer, go to **Aero programs** in the Aero Control Panel and press **Choose default programs**. Windows lets only you make that choice.
+To open text files, pictures and e-mail links in Aero Notepad, Aero Photo Viewer and Aero Mail, go to **Aero programs** in the Aero Control Panel and press **Choose default programs**. Windows lets only you make that choice.
 
 ## Searching
 
@@ -60,4 +60,4 @@ Enter opens, Ctrl+Enter shows the folder, Ctrl+Shift+C copies the path, F5 reads
 
 ## Upgrading and removing
 
-Installing a newer package keeps your look and your original backup. Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them. If you wrote notes in the Notes gadget, `gadgets.json` stays there too.
+Installing a newer package keeps your look and your original backup. Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them. If you wrote notes in the Notes gadget, `gadgets.json` stays there too. The accounts, passwords and copies of Aero Mail are removed; mail on the server stays, and messages that were never sent are saved to **Documents > Rescued by Frutiger Aero**.

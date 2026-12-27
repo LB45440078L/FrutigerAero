@@ -70,6 +70,7 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
 - Test sign-out, restart, battery mode, and a real Windows update.
 - Check with Narrator and other screen readers.
+- Try Aero Mail with real mailboxes, and decide whether to register it with Microsoft and Google.
 - Sign the programs and the installer. This needs a code-signing certificate.
 - Choose a licence for the project. None has been set.
 - Translations. The interface is English only.

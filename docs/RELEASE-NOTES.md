@@ -1,5 +1,24 @@
 # Release notes
 
+## 1.6.0 (27 December 2026)
+
+**New**
+
+- **Aero Mail,** a mail program in the style of Windows Vista for several mailboxes at once: Gmail, Outlook, iCloud, Yahoo and any other mailbox with IMAP. Folders, search, offline reading, drafts, attachments, new-mail notices and undo. See the [guide](MAIL.md).
+
+**Fixed**
+
+- **Windows could not always be dragged by the glass frame** of Discord and similar apps. The frame asked the app to move itself, which failed while the app was busy or in the background. It now moves and sizes the window itself, and snaps to the edges of the screen.
+- **Some folders kept the Windows 11 icon,** among them folders on the desktop and those whose name starts with a dot. With "Aero buttons, scroll bars and icons" turned on, File Explorer and the desktop now show the Aero folder at every size.
+
+**Know before you use it**
+
+- Outlook opens as Outlook on the web inside Aero Mail. To have it in the normal message list, you need your own program ID from Microsoft.
+- Gmail, iCloud and Yahoo need an app password.
+- Aero Mail opens in place of the Outlook app only after you have set up an account in it.
+- Folders no longer show a preview of what is inside while the Aero icons are on.
+- The frame cannot move programs that run as administrator.
+
 ## 1.5.1 (27 December 2026)
 
 **Fixed**

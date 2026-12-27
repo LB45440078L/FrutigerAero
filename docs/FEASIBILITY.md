@@ -36,8 +36,10 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Changing the inside of Discord | Needs a modified client, which its terms forbid | Not done by this product. For people who already use Vencord there is an optional theme file, off by default |
 | Restyling the Settings app of Windows | The app refuses outside code | Not possible |
 | Faster folder opening in Explorer | Explorer decides this itself. No setting was found and verified | Not built |
-| Ordinary folder icons | Not possible per user: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Optional administrator step for the whole PC, not verified |
-| Documents, Downloads, Pictures icons | Not possible: Windows ignores an icon in their `desktop.ini` | Not built |
+| Ordinary folder icons | Not possible with per-user settings: build 26300 ignores `Folder`, `Directory` and `Shell Icons` values under HKCU | Replaced inside File Explorer in memory, optional. Administrator step for the whole PC, not verified |
+| Documents, Downloads, Pictures icons | Windows ignores an icon in their `desktop.ini`. Replaced inside File Explorer in memory, as for all folders | Part of the optional icons in classic programs |
+| Mail program with Gmail, iCloud, Yahoo and others | Open standards (IMAP, SMTP) and app passwords | Built as Aero Mail |
+| Outlook in the own message list | Microsoft requires a program ID registered in the name of a person or company. The project has none, and borrowing the ID of another program would deceive the user and Microsoft | Outlook on the web in a window of Aero Mail; own ID can be entered |
 | Windows 7 frames and buttons through `.msstyles` | Third-party extension that bypasses the theme signature check | Rejected |
 | Real Aero blur or gloss inside the frame | Third-party extension injected into DWM | Rejected |
 | Restyling the Windows taskbar itself, its Start menu, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |

@@ -22,6 +22,27 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.6.0
+
+Run on 27 December 2026 from the build folder with separate data. The mail server was GreenMail on the same PC, with invented mailboxes.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 363 tests: 358 run on their own, 5 need the mail server | 363 pass |
+| Aero Mail | Set-up, wrong password, list, folders, reply with original, attachments, delete, search, new mail, no password on disk | Pass, 209 MB |
+| Aero Mail, safety | Remote pictures blocked and nothing fetched until asked; false sender; risky attachments | Pass |
+| Aero Mail, trouble | Server gone and back, message waiting to be sent, unsaved message when the program is told to end, account removed | Pass |
+| Outlook on the web | Microsoft's sign-in page opens and shows its address | Pass. Signing in not tried |
+| Folder icons | Medium and large, ordinary and special folders, icons back after leaving | Pass in test windows |
+| Glass frame | Dragging and sizing by the frame around a test window that is busy or behind | Pass. Real Discord not tried |
+| Other programs | Interface tests of 1.4 and 1.5 repeated | Pass |
+
+Not tested: a real mailbox of Gmail, Outlook, iCloud or Yahoo; browser sign-in with a real ID (only against an imitation); the notice for new mail on the real desktop; several displays.
+
+![Aero Mail](images/mail.png)
+
+Tests that open menus close each other's menus when they run at the same time. They run one after the other.
+
 ## Version 1.5.1
 
 Run on 27 December 2026.

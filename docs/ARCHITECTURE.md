@@ -50,9 +50,18 @@
 - `src/Core/StandIns.cs` lists which program stands in for which app. Only Aero Start, the Aero taskbar and Aero Explorer ask it. No file, association or registry redirection of Windows is changed.
 - `AeroProgram.Run` hosts them: all windows of a program share one process, which waits two minutes after the last window closes.
 - Turning the theme off leaves them open. An update signals them to end; Notepad and Paint first save unsaved work to Documents.
-- The installer registers Notepad and Photo Viewer as candidates under Default apps. Only the user can make them the default.
+- The installer registers Notepad, Photo Viewer and Mail as candidates under Default apps. Only the user can make them the default.
 - Terminal runs shells through ConPTY, the documented pseudo console. `VtScreen` interprets their output.
 - Store starts `winget.exe` with the source fixed to `winget`. Package names are checked against a strict pattern, and the hash check of winget is never turned off.
+
+## Aero Mail
+
+- `src/MailCore` is the engine without any window: accounts, IMAP and SMTP through MailKit, browser sign-in (RFC 8252 with PKCE), cleaning of HTML, drafts, attachments. `src/Mail` is the program.
+- `Vault` keeps passwords and sign-ins in the Windows Credential Manager. Settings and copies of messages are in the `mail` folder of the data directory.
+- A message is shown by WebView2 in private mode, with scripts off and a strict content policy. It is handed over from memory under an address that does not exist on the internet. Every other request is refused, except pictures after consent.
+- Outlook on the web has a WebView2 profile of its own for each account. Signing in with the Windows account is turned off.
+- `StandIns` offers Aero Mail for the Outlook app only when `MailTraces.Used` finds an account. `MailTraces.Remove` clears passwords and copies on uninstall and saves unsent messages first.
+- The libraries and their licences are listed in `licenses/Third-party notices.txt`, which is installed with the program.
 
 ## The file index
 
@@ -64,7 +73,7 @@
 
 ## Network
 
-Only `src/Gadgets/Online.cs` uses the network itself, through one function. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
+Two parts use the network themselves: the gadgets, through one function in `src/Gadgets/Online.cs`, and Aero Mail, which talks to the servers of the mailboxes the user has set up. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
 
 ## Findings worth keeping
 
