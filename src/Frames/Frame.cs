@@ -31,13 +31,15 @@ namespace AeroFrames
                 var m = new Native.MARGINS { L = -1, R = -1, T = -1, B = -1 }; Native.DwmExtendFrameIntoClientArea(_me, ref m); Native.SetDwm(_me, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 2); Restyle();
             };
             DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => { _last = default(RECT); Follow(); })); // WPF has just resized this window for the new display; the app decides how big it is
-            _rest.Tick += (s, e) => { _rest.Stop(); if (!_moving) MakeRoom(); }; Name(); LoadIcon(); if (target != IntPtr.Zero) { MakeRoom(); Follow(); }
+            _step.Tick += (s, e) => { if (_due) Drag(_click); else if (Escaped()) End(false); }; _rest.Tick += (s, e) => { _rest.Stop(); if (!_moving) MakeRoom(); }; Name(); LoadIcon(); if (target != IntPtr.Zero) { MakeRoom(); Follow(); }
         }
         IntPtr Messages(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)
         {
             if (m == 0x21) { done = true; return new IntPtr(3); } // a click never takes the focus from the app
             if (m == 0x84) { var p = PointFromScreen(new Point((short)(l.ToInt64() & 0xFFFF), (short)(l.ToInt64() >> 16 & 0xFFFF))); int at = Edge(p); if (at != 0) { done = true; return new IntPtr(at); } }
-            if (m == 0xA1 && w.ToInt32() >= 10 && w.ToInt32() <= 17) { done = true; Win.SetForegroundWindow(Target); Win.PostMessageW(Target, 0xA1, w, l); } // the glass edges resize the app, as its own edges do
+            if (m == 0xA1 && w.ToInt32() >= 10 && w.ToInt32() <= 17) { done = true; Front(); Begin(w.ToInt32(), OnScreen(l)); } // the glass edges resize the app, as its own edges do
+            if (m == 0x201 || m == 0x203) { if (OnButtons(l) || Target == IntPtr.Zero) return IntPtr.Zero; done = true; Press(l); }
+            if (_drag != null) { if (m == 0x200) { done = true; if ((w.ToInt64() & 1) == 0) End(true); else Drag(ToScreen(l)); } else if (m == 0x202) { done = true; Drag(ToScreen(l), true); End(true); } else if (m == 0x215 && l != _me) End(false); else if (m == 0x1F) End(false); }
             return IntPtr.Zero;
         }
         /// <summary>Which edge or corner a point of the frame belongs to, in the numbers of Windows, or 0.</summary>
@@ -46,11 +48,45 @@ namespace AeroFrames
             if ((Win.GetWindowLongW(Target, -16) & 0x40000) == 0) return 0; bool l = p.X < Side, r = p.X > ActualWidth - Side, t = p.Y < 4, b = p.Y > ActualHeight - Side; if (p.Y < 20 && p.X > ActualWidth - 116) return 0; return t && l ? 13 : t && r ? 14 : b && l ? 16 : b && r ? 17 : l ? 10 : r ? 11 : t ? 12 : b ? 15 : 0;
         }
 
+        // --- moving and sizing ------------------------------------------------------------------------------------------
+        // The frame does this itself. Asking the app to do it ("you were clicked on your title bar") failed whenever the app was busy, was not in front yet, or
+        // heard of the click only after the button was up again: then it stayed where it was, or stuck to the pointer.
+        MoveSize _drag; SnapGlass _snap; RECT _normal, _snapped; bool _isSnapped, _due; int _clickAt, _sentAt; System.Drawing.Point _click; readonly System.Windows.Threading.DispatcherTimer _step = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(15) };
+        static System.Drawing.Point OnScreen(IntPtr l) => new System.Drawing.Point((short)(l.ToInt64() & 0xFFFF), (short)(l.ToInt64() >> 16 & 0xFFFF)); System.Drawing.Point ToScreen(IntPtr l) { var p = OnScreen(l); Win.ClientToScreen(_me, ref p); return p; }
+        bool OnButtons(IntPtr l) { var b = _bar.Buttons; if (b == null || !b.IsVisible) return false; var p = OnScreen(l); var k = VisualTreeHelper.GetDpi(this).DpiScaleX; return new Rect(b.TranslatePoint(new Point(0, 0), this), b.RenderSize).Contains(new Point(p.X / k, p.Y / k)); }
+        Win.MONITORINFO Display(System.Drawing.Point at, out IntPtr m) { var mi = new Win.MONITORINFO { Size = Marshal.SizeOf(typeof(Win.MONITORINFO)) }; m = Win.MonitorFromPoint(at, 2); Win.GetMonitorInfoW(m, ref mi); return mi; }
+        void Press(IntPtr l)
+        {
+            var at = ToScreen(l); Front(); int now = Environment.TickCount; bool twice = unchecked(now - _clickAt) < Win.GetDoubleClickTime() && Math.Abs(at.X - _click.X) < 5 && Math.Abs(at.Y - _click.Y) < 5; _clickAt = twice ? now - 100000 : now; _click = at; if (twice) { Do(0xF030); return; } Begin(2, at);
+        }
+        void Begin(int part, System.Drawing.Point at)
+        {
+            if (Target == IntPtr.Zero || !Win.IsWindow(Target)) return; Native.GetWindowRect(Target, out var r); var seen = Win.Bounds(Target); var min = Win.Smallest(Target); var normal = _isSnapped && r.Equals(_snapped) ? _normal : Win.IsWindowArranged(Target) ? Win.NormalOf(Target, r) : r;
+            _drag = new MoveSize(part, at, r, normal, min.Width, min.Height, Win.Setting(0x82) && Win.Setting(0x90), new RECT { Left = seen.Left - r.Left, Top = seen.Top - r.Top, Right = r.Right - seen.Right, Bottom = r.Bottom - seen.Bottom }); Win.SetCapture(_me);
+        }
+        void Drag(System.Drawing.Point at, bool last = false)
+        {
+            var d = _drag; if (d == null) return; if (Escaped()) { End(false); return; } if (!d.Started) { if (!d.Begin(at, Native.GetSystemMetrics(68))) return; Moving(true); _step.Start(); }
+            Native.GetWindowRect(Target, out var now); int tick = Environment.TickCount; bool arrived = now.Left == d.Now.Left && now.Top == d.Now.Top; if (!last && !arrived && unchecked(tick - _sentAt) < 60) { _due = true; _click = at; return; } // the app has not caught up yet: one wish at a time, so that none pile up while it is busy
+            _due = false; _sentAt = tick; d.Follow(at, now); Put(d.Now, d.Resizes); var mi = Display(at, out _); var s = d.Aim(at, mi.Monitor); if (s != Snap.None) (_snap ?? (_snap = new SnapGlass(_c))).Show(MoveSize.Area(s, mi.Work), _me); else _snap?.Away();
+        }
+        void Front() { if (!AeroApp.Quiet) Win.SetForegroundWindow(Target); }
+        static bool Escaped() => (Win.GetAsyncKeyState(0x1B) & 0x8000) != 0;
+        void Put(RECT r, bool size) => Win.SetWindowPos(Target, IntPtr.Zero, r.Left, r.Top, r.Width, r.Height, 0x14 | 0x4000 | (size ? 0u : 1u));
+        /// <param name="drop">False when the move was broken off: the window goes back to where it was.</param>
+        void End(bool drop)
+        {
+            var d = _drag; if (d == null) return; _drag = null; _due = false; _step.Stop(); Win.ReleaseCapture(); _snap?.Away(); if (!d.Started) return;
+            if (!drop) { if (Escaped()) { d.Cancel(); Put(d.Now, true); } }
+            else if (d.Place == Snap.Maximise) { _isSnapped = false; Put(d.Origin, true); Do(0xF030); }
+            else if (d.Place != Snap.None) { var mi = Display(d.Last, out var m); double k = Win.GetDpiForMonitor(m, 0, out var dpi, out _) == 0 ? dpi / 96.0 : 1; _snapped = d.Inside(MoveSize.Area(d.Place, mi.Work), (int)Math.Round(CaptionBar.Strip * k), (int)Math.Round(Side * k)); _normal = d.Origin; _isSnapped = true; Put(_snapped, true); }
+            else _isSnapped = false; Moving(false);
+        }
+
         UIElement Build()
         {
             _bar.Put(new CaptionButtons(() => Do(0xF020), () => Do(Win.IsZoomed(Target) ? 0xF120 : 0xF030), () => Do(0xF060))); _bar.Margin = new Thickness(1, 0, 1, 0);
-            _bar.MouseLeftButtonDown += (s, e) => { if (Target == IntPtr.Zero) return; if (e.ClickCount == 2) { Do(0xF030); return; } Win.SetForegroundWindow(Target); Win.GetCursorPos(out var p); Win.ReleaseCapture(); Win.PostMessageW(Target, 0xA1, new IntPtr(2), Point(p)); }; // the app moves itself, so snapping works as always
-            _bar.MouseRightButtonUp += (s, e) => { if (Target == IntPtr.Zero) return; Win.SetForegroundWindow(Target); Win.GetCursorPos(out var p); Win.PostMessageW(Target, 0x313, IntPtr.Zero, Point(p)); };
+            _bar.MouseRightButtonUp += (s, e) => { if (Target == IntPtr.Zero) return; Front(); Win.GetCursorPos(out var p); Win.PostMessageW(Target, 0x313, IntPtr.Zero, Point(p)); };
             return new Grid { Children = { _tint, new Border { Height = 15, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(1), Background = new LinearGradientBrush(Color.FromArgb(150, 255, 255, 255), Color.FromArgb(40, 255, 255, 255), 90) }, _edge, _hole, _bar } };
         }
         static IntPtr Point(System.Drawing.Point p) => new IntPtr(p.Y << 16 | p.X & 0xFFFF);
@@ -101,7 +137,7 @@ namespace AeroFrames
         }
         public void Moving(bool on) { _moving = on; if (!on) { _tries = 0; MakeRoom(); } }
         void Off() { Join(false); if (!_shown) return; _shown = false; Win.SetWindowPos(_me, IntPtr.Zero, 0, 0, 0, 0, 0x10 | 0x80 | 0x1 | 0x2 | 0x4); }
-        public void Release() { _rest.Stop(); Join(false); Close(); }
+        public void Release() { End(false); _snap?.Close(); _rest.Stop(); Join(false); Close(); }
 
         public static void RenderTo(AeroContext c, string folder)
         {
