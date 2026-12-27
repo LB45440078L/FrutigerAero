@@ -1,8 +1,16 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <!-- Per user: everything the theme changes belongs to one user, so no administrator rights are needed or requested. -->
-  <Package Name="Frutiger Aero" Manufacturer="Frutiger Aero Project" Version="1.7.0" UpgradeCode="6A0B0C52-7E0B-4C1E-9A55-2F3C1B8D7E40" Scope="perUser" Language="1033" Compressed="yes">
+  <Package Name="Frutiger Aero" Manufacturer="Frutiger Aero Project" Version="$(Version)" UpgradeCode="6A0B0C52-7E0B-4C1E-9A55-2F3C1B8D7E40" Scope="perUser" Language="1033" Compressed="yes">
     <SummaryInformation Description="Frutiger Aero visual transformation for Windows 11"/>
-    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Frutiger Aero is already installed." Schedule="afterInstallInitialize"/>
+    <!-- An update is laid over the installed version: Windows Installer writes only the files that differ, and afterwards removes what the old version had and the
+         new one does not. This works because every file keeps its component ID, which WiX derives from its place. -->
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Frutiger Aero is already installed." Schedule="afterInstallFinalize"/>
+    <!-- A new build of the same version has the same file versions, so its files are written in any case. -->
+    <Upgrade Id="6A0B0C52-7E0B-4C1E-9A55-2F3C1B8D7E40"><UpgradeVersion Property="SAMEVERSION" Minimum="$(Version)" Maximum="$(Version)" IncludeMinimum="yes" IncludeMaximum="yes" OnlyDetect="yes"/></Upgrade>
+    <SetProperty Id="REINSTALLMODE" Value="emus" Before="CostInitialize" Sequence="execute" Condition="SAMEVERSION"/>
+    <!-- The version that is installed now, for the text of the setup window. -->
+    <Property Id="OLDVERSION" Secure="yes"><RegistrySearch Id="OldM" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\[WIX_UPGRADE_DETECTED]" Name="DisplayVersion" Type="raw"/><RegistrySearch Id="OldU" Root="HKCU" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\[WIX_UPGRADE_DETECTED]" Name="DisplayVersion" Type="raw"/></Property>
+    <Property Id="AEROOPEN" Secure="yes"/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
     <Icon Id="AppIcon" SourceFile="$(Stage)\Assets\Icons\app.ico"/>
     <Property Id="ALLUSERS" Value="2"/><Property Id="MSIINSTALLPERUSER" Value="1"/>
@@ -53,6 +61,8 @@
     <CustomAction Id="UndoTheme" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet uninstall-cleanup" Execute="rollback" Impersonate="yes" Return="ignore"/>
     <CustomAction Id="ApplyTheme" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet installer-apply [AEROPROFILE]" Execute="deferred" Impersonate="yes" Return="ignore"/>
     <CustomAction Id="RestoreLook" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet uninstall-cleanup" Execute="deferred" Impersonate="yes" Return="ignore"/>
+    <CustomAction Id="ApplyUpdate" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet installer-apply keep" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="OpenUpdated" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /page Updates" Execute="immediate" Return="asyncNoWait"/>
     <CustomAction Id="OpenApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot;" Execute="immediate" Return="asyncNoWait"/>
     <InstallExecuteSequence>
       <Custom Action="StopAgent" Before="InstallValidate" Condition="Installed OR WIX_UPGRADE_DETECTED"/>
@@ -60,9 +70,12 @@
       <Custom Action="UndoTheme" After="InstallFiles" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED"/>
       <!-- Must run before the product is registered: a per-user install without administrator rights cannot roll its
            registration back, so a failure or Cancel after that point would leave an entry that blocks later installs. -->
-      <Custom Action="ApplyTheme" Before="RegisterUser" Condition="NOT (REMOVE=&quot;ALL&quot;)"/>
+      <Custom Action="ApplyTheme" Before="RegisterUser" Condition="NOT (REMOVE=&quot;ALL&quot;) AND NOT WIX_UPGRADE_DETECTED"/>
+      <!-- In an update the old version is removed last, and stops the agent once more while it goes. The look is therefore refreshed after that. -->
+      <Custom Action="ApplyUpdate" After="RemoveExistingProducts" Condition="WIX_UPGRADE_DETECTED AND NOT (REMOVE=&quot;ALL&quot;)"/>
+      <Custom Action="OpenUpdated" After="ApplyUpdate" Condition="WIX_UPGRADE_DETECTED AND AEROOPEN"/>
     </InstallExecuteSequence>
-    <UI><ProgressText Action="RestoreLook" Message="Bringing back your original Windows appearance"/><ProgressText Action="ApplyTheme" Message="Backing up your settings and applying the theme"/></UI>
+    <UI><ProgressText Action="RestoreLook" Message="Bringing back your original Windows appearance"/><ProgressText Action="ApplyTheme" Message="Backing up your settings and applying the theme"/><ProgressText Action="ApplyUpdate" Message="Refreshing your look"/><ProgressText Action="RemoveExistingProducts" Message="Removing what the old version no longer needs"/></UI>
 
     <WixVariable Id="WixUIBannerBmp" Value="art\banner.bmp"/><WixVariable Id="WixUIDialogBmp" Value="art\dialog.bmp"/>
     <UIRef Id="AeroUI"/>
@@ -92,7 +105,15 @@
         <Control Id="Note" Type="Text" X="20" Y="190" Width="330" Height="36" NoPrefix="yes" Text="Your current colours, wallpaper, icons, pointers, sounds and Explorer options are backed up first. Uninstalling puts them back."/>
         <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="!(loc.WixUIBack)"><Publish Event="NewDialog" Value="WelcomeDlg"/></Control><Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="!(loc.WixUINext)"><Publish Event="NewDialog" Value="VerifyReadyDlg"/></Control><Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)"><Publish Event="SpawnDialog" Value="CancelDlg"/></Control>
       </Dialog>
-      <InstallUISequence><Show Dialog="override WelcomeDlg" Before="ProgressDlg" Condition="NOT Installed OR PATCH"/></InstallUISequence>
+      <Dialog Id="UpdateDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="WixUI_Bmp_Dialog"/><Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0"/>
+        <Control Id="Title" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Text="{\WixUI_Font_Bigger}Update Frutiger Aero to [ProductVersion]"/>
+        <Control Id="Known" Type="Text" X="135" Y="66" Width="220" Height="22" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="Version [OLDVERSION] is installed. Only the files that have changed are replaced." ShowCondition="OLDVERSION"/><Control Id="Unknown" Type="Text" X="135" Y="66" Width="220" Height="22" Transparent="yes" NoPrefix="yes" Hidden="yes" Text="An earlier version is installed. Only the files that have changed are replaced." ShowCondition="NOT OLDVERSION"/>
+        <Control Id="Keeps" Type="Text" X="135" Y="96" Width="220" Height="34" Transparent="yes" NoPrefix="yes" Text="Your look, settings, mail accounts and the backup of your original Windows appearance stay as they are."/>
+        <Control Id="Closes" Type="Text" X="135" Y="138" Width="220" Height="56" Transparent="yes" NoPrefix="yes" Text="All Aero programs close while the update runs. Unsaved text in Notepad and Paint is saved to Documents. Commands running in Aero Terminal are ended."/>
+        <Control Id="Update" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Update"><Publish Event="EndDialog" Value="Return"/></Control><Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="!(loc.WixUICancel)"><Publish Event="SpawnDialog" Value="CancelDlg"/></Control>
+      </Dialog>
+      <InstallUISequence><Show Dialog="override WelcomeDlg" Before="ProgressDlg" Condition="(NOT Installed OR PATCH) AND NOT WIX_UPGRADE_DETECTED"/><Show Dialog="UpdateDlg" Before="ProgressDlg" Condition="NOT Installed AND WIX_UPGRADE_DETECTED"/></InstallUISequence>
     </UI>
     <UIRef Id="WixUI_Common"/>
   </Fragment>

@@ -11,6 +11,7 @@ $ErrorActionPreference = 'Stop'; $root = $PSScriptRoot; $tools = "$root\.tools"
 $sdk = '10.0.405'; $wixVersion = '5.0.2'
 $sdkHash = '0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'; $env:DOTNET_NOLOGO = '1'; $env:DOTNET_ROOT = "$tools\dotnet"
+$version = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.Version  # the only place where the version is written
 $dotnet = "$tools\dotnet\dotnet.exe"; $wix = "$tools\wix\wix.exe"
 function Invoke-Tool([string]$what, [string]$exe, [string[]]$arguments) { Write-Host "  $what"; & $exe @arguments; if ($LASTEXITCODE -ne 0) { throw "$what failed (exit code $LASTEXITCODE)." } }
 
@@ -46,7 +47,7 @@ foreach ($p in $projects) { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage 
 Copy-Item "$native\AeroSkin.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\LICENSE" "$stage\License.txt"; Copy-Item "$root\TRADEMARKS.md" "$stage\Trademarks.txt"; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
 Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
-try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
+try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-d', "Version=$version", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
 Invoke-Tool 'Validate MSI (one ICE61 notice about same-version upgrades is expected)' $wix @('msi', 'validate', $msi)
 }
 New-Item -ItemType Directory -Force "$root\release\docs" | Out-Null
