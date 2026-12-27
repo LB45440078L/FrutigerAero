@@ -31,14 +31,6 @@ namespace FrutigerAero.Ui
         {
             var d = Dispatcher.CurrentDispatcher; Queue.Add(() => { var i = Get(parsingName, size, thumbnail); if (i != null) d.BeginInvoke(DispatcherPriority.Background, new Action(() => done(i))); });
         }
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHDefExtractIconW(string f, int i, uint fl, out IntPtr large, IntPtr small, uint size);
-        static readonly Dictionary<string, ImageSource> Stock = new Dictionary<string, ImageSource>();
-        /// <summary>One of the older icons that Windows still ships, read from where it is.</summary>
-        public static ImageSource FromWindows(string library, int id, int size)
-        {
-            var key = library + id + "/" + size; if (Stock.TryGetValue(key, out var s)) return s; var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows); var f = Path.Combine(win, "SystemResources", library + ".mun"); if (!File.Exists(f)) f = Path.Combine(win, "System32", library);
-            if (SHDefExtractIconW(f, -id, 0, out var h, IntPtr.Zero, (uint)size) == 0 && h != IntPtr.Zero) try { s = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(h, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions()); s.Freeze(); } finally { DestroyIcon(h); } return Stock[key] = s;
-        }
         /// <summary>Where the glossy program icons are, or null while they are switched off.</summary>
         public static ProductPaths Glossy;
         static readonly Dictionary<string, ImageSource> GlossyCache = new Dictionary<string, ImageSource>();

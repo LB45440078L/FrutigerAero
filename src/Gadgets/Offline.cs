@@ -110,7 +110,7 @@ namespace AeroGadgets
         public override void Tick()
         {
             if (Data["sample"] == "1") return; GetSystemTimes(out var i, out var k, out var u); long t = k + u; double cpu = _t == 0 || t == _t ? 0 : 100.0 * (1 - (double)(i - _i) / (t - _t)); bool first = _t == 0; _i = i; _t = t; var m = new MEM { Size = 64 }; GlobalMemoryStatusEx(ref m); double at = (double)_c.GetValue(NeedleProperty); _from += (_cpu - _from) * at; _fromM += (_mem - _fromM) * at; _cpu = Math.Max(0, Math.Min(100, cpu)); _mem = m.Load; _c.ToolTip = "Processor " + _cpu.ToString("0") + "%, memory " + _mem + "%"; AutomationProperties.SetName(_c, (string)_c.ToolTip);
-            if (first || !SystemParameters.ClientAreaAnimation || Math.Abs(_cpu - _from) < 4 && Math.Abs(_mem - _fromM) < 4) { _c.BeginAnimation(NeedleProperty, null); _c.SetValue(NeedleProperty, 1.0); _c.Redraw(); return; } var a = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(300)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } }; Timeline.SetDesiredFrameRate(a, 24); _c.BeginAnimation(NeedleProperty, a);
+            if (first || !SystemParameters.ClientAreaAnimation || Math.Abs(_cpu - _from) < 4 && Math.Abs(_mem - _fromM) < 4) { _c.BeginAnimation(NeedleProperty, null); _c.SetValue(NeedleProperty, 1.0); _c.Redraw(); return; } var a = Motion.From(0, 1, 300); Timeline.SetDesiredFrameRate(a, 24); _c.BeginAnimation(NeedleProperty, a);
         }
         void Draw(DrawingContext d) { double k = Data["sample"] == "1" ? 1 : (double)_c.GetValue(NeedleProperty); Dial(d, 50, 68, 47, _from + (_cpu - _from) * k, "CPU"); Dial(d, 110, 40, 35, _fromM + (_mem - _fromM) * k, "RAM"); }
         void Dial(DrawingContext d, double x, double y, double r, double v, string name)
@@ -140,7 +140,7 @@ namespace AeroGadgets
         void Go(int step)
         {
             if (_files.Count == 0 || _busy) return; _busy = true; _at = (_at + step + _files.Count) % _files.Count; var f = _files[_at]; Task.Run(() => { try { return Art.Thumb(f, 480); } catch (Exception e) when (e is IOException || e is NotSupportedException || e is UnauthorizedAccessException || e is ArgumentException || e is OverflowException || e is COMException) { return null; } })
-                .ContinueWith(t => { _busy = false; if (t.Result == null) { _files.Remove(f); if (_files.Count > 0) { _at = Math.Max(-1, _at - 1); Go(1); } return; } _a.Source = _b.Source; _b.Source = t.Result; _b.ToolTip = IOPath.GetFileName(f); _b.BeginAnimation(UIElement.OpacityProperty, SystemParameters.ClientAreaAnimation && _a.Source != null ? new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(700)) : null); }, TaskScheduler.FromCurrentSynchronizationContext());
+                .ContinueWith(t => { _busy = false; if (t.Result == null) { _files.Remove(f); if (_files.Count > 0) { _at = Math.Max(-1, _at - 1); Go(1); } return; } _a.Source = _b.Source; _b.Source = t.Result; _b.ToolTip = IOPath.GetFileName(f); _b.BeginAnimation(UIElement.OpacityProperty, Motion.On && _a.Source != null ? Motion.From(0, 1, 700) : null); }, TaskScheduler.FromCurrentSynchronizationContext());
         }
         public override bool Options(OptionsPanel p)
         {
@@ -187,7 +187,7 @@ namespace AeroGadgets
         void Did(bool ok) { if (!ok) return; if (!_playing && !_p.Solved) { _playing = true; _start = DateTime.UtcNow; } Place(true); if (_p.Solved && _playing) { _playing = false; _info.Text = Clock() + " done!"; } else Info(); }
         string Clock() => _secs / 60 + ":" + (_secs % 60).ToString("00"); void Info() => _info.Text = Clock() + "  " + _p.Moves;
         public override void Tick() { if (!_playing) return; _secs = (int)(DateTime.UtcNow - _start).TotalSeconds; Info(); }
-        void Place(bool move) { for (int at = 0; at < 16; at++) if (_tiles.TryGetValue(_p.Tiles[at], out var t)) { double x = at % 4 * S, y = at / 4 * S; if (move && SystemParameters.ClientAreaAnimation && t.IsLoaded) { t.BeginAnimation(Canvas.LeftProperty, new DoubleAnimation(x, TimeSpan.FromMilliseconds(110))); t.BeginAnimation(Canvas.TopProperty, new DoubleAnimation(y, TimeSpan.FromMilliseconds(110))); } else { t.BeginAnimation(Canvas.LeftProperty, null); t.BeginAnimation(Canvas.TopProperty, null); Canvas.SetLeft(t, x); Canvas.SetTop(t, y); } } }
+        void Place(bool move) { for (int at = 0; at < 16; at++) if (_tiles.TryGetValue(_p.Tiles[at], out var t)) { double x = at % 4 * S, y = at / 4 * S; if (move && SystemParameters.ClientAreaAnimation && t.IsLoaded) { t.BeginAnimation(Canvas.LeftProperty, Motion.To(x, 110)); t.BeginAnimation(Canvas.TopProperty, Motion.To(y, 110)); } else { t.BeginAnimation(Canvas.LeftProperty, null); t.BeginAnimation(Canvas.TopProperty, null); Canvas.SetLeft(t, x); Canvas.SetTop(t, y); } } }
         public override bool Options(OptionsPanel p) { p.Pick("Picture", Pics.Select(IOPath.GetFileNameWithoutExtension), Pics.Count == 0 ? -1 : Data.Int("picture", 3) % Pics.Count, i => Data["picture"] = i.ToString()); p.Switch("Numbers on the tiles", Data["numbers"] == "1", v => Data["numbers"] = v ? "1" : null); return true; }
     }
 

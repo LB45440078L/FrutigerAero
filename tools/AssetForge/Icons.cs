@@ -1,190 +1,112 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Media;
 using static AssetForge.Draw;
+using static AssetForge.Kit;
 using D = System.Windows.Media.DrawingContext;
 
 namespace AssetForge
 {
+    /// <summary>Icons of the system: places, drives, kinds of files.</summary>
     static class Icons
     {
         public static readonly int[] Sizes = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
-        public static Dictionary<string, Action<D>> All = new Dictionary<string, Action<D>>
+        /// <summary>The descriptions, before they become pictures. Tests read them.</summary>
+        static readonly Dictionary<string, Action<Scene>> Scenes = new Dictionary<string, Action<Scene>>
         {
-            ["app"] = d => AppOrb(d, 128, 126, 112), ["folder"] = d => Folder(d, null), ["folder_open"] = d => Folder(d, null), ["folder_network"] = d => Folder(d, x => Globe(x, 164, 158, 58)),
-            ["user"] = d => Person(d, 128, 138, 1.5), ["cloud"] = Cloud, ["pin"] = Pin,
-            ["documents"] = d => Folder(d, x => Sheet(x, 128, 96, 78, 98)), ["downloads"] = d => Folder(d, DownArrow), ["music"] = d => Folder(d, x => Note(x, 150, 134, 1.02)),
-            ["pictures"] = d => Folder(d, x => Photo(x, 106, 108, 106, 78)), ["videos"] = d => Folder(d, x => Film(x, 108, 104, 100, 84)), ["desktop"] = d => Folder(d, x => Monitor(x, 100, 98, 116, 78, true)),
-            ["user_folder"] = d => Folder(d, x => Person(x, 158, 140, .86)),
-            ["computer"] = Computer, ["network"] = Network, ["recycle_empty"] = d => Bin(d, false), ["recycle_full"] = d => Bin(d, true), ["control_panel"] = ControlPanel, ["settings"] = SettingsGear,
-            ["drive"] = d => Drive(d, null), ["drive_system"] = d => Drive(d, x => AppOrb(x, 92, 92, 47)), ["drive_network"] = d => Drive(d, x => Globe(x, 92, 90, 48)), ["drive_usb"] = Usb, ["drive_disc"] = Disc,
-            ["file"] = d => Page(d, null), ["file_text"] = d => Page(d, x => Lines(x, 78, 96, 100, 6)), ["file_config"] = d => Page(d, x => Gear(x, 128, 150, 44, "#8FA9BA", "#4C6A7E")), ["file_script"] = d => Page(d, ScriptBox),
-            ["file_library"] = d => Page(d, x => { Gear(x, 112, 136, 34, "#8FD0EE", "#1F7FB4"); Gear(x, 156, 176, 25, "#A9E08A", "#3E9A3A"); }), ["file_archive"] = d => Page(d, Zip), ["file_image"] = d => Page(d, x => Photo(x, 76, 108, 104, 80)),
-            ["file_audio"] = d => Page(d, x => Note(x, 128, 144, 1)), ["file_video"] = d => Page(d, x => Film(x, 78, 106, 100, 84)), ["application"] = AppWindow, ["restore"] = Restore, ["wallpaper"] = d => { d.Shadow(128, 222, 110, 18); Photo(d, 26, 46, 204, 160); }, ["search"] = Magnifier, ["gadgets"] = Gadgets, ["flip"] = Flip,
-        };
-
-        /// <summary>Two small panes and a clock: the sidebar of the period.</summary>
-        static void Gadgets(D d)
-        {
-            d.Shadow(128, 226, 104, 16); Pane(d, 30, 30, 118, 86, "#CFF2FF", "#4FB6E3", "#1C7FB2"); Pane(d, 30, 128, 118, 86, "#E6F9C8", "#8CCB4E", "#4C8F22"); d.Line(Pn("#FFFFFF", 9, .95), G("M52,96 L78,72 L98,86 L126,56")); foreach (var y in new[] { 152, 172, 192 }) d.Line(Pn("#FFFFFF", 8, .9), G("M52," + y + " L" + (y == 192 ? 98 : 126) + "," + y));
-            d.Fill(L(90, "#FFFFFF", 0, "#B9CAD4", .5, "#7F95A2", .5, "#EEF4F7", 1), El(172, 138, 66, 66)); d.Line(Pn("#3A5464", 4), El(172, 138, 66, 66)); d.Fill(L(90, "#FFFFFF", 0, "#DDEAF1", 1), El(172, 138, 53, 53)); for (int i = 0; i < 12; i++) { d.PushTransform(new RotateTransform(i * 30, 172, 138)); d.Line(Pn("#3A5464", i % 3 == 0 ? 6 : 3), G("M172,91 L172,97")); d.Pop(); }
-            d.Line(Pn("#1B3242", 9), G("M172,138 L172,104")); d.Line(Pn("#1B3242", 7), G("M172,138 L198,152")); d.Fill(S("#E2562C"), El(172, 138, 7, 7)); d.Fill(L(90, "#FFFFFF@0.85", 0, "#FFFFFF@0.08", 1), And(El(172, 138, 51, 51), El(172, 98, 58, 38)));
-        }
-        static void Pane(D d, double x, double y, double w, double h, string a, string b, string c) { d.Fill(L(90, a, 0, b, .5, c, .5, b, 1), RR(x, y, w, h, 14)); d.Line(Pn(c, 5), RR(x, y, w, h, 14)); d.Line(Pn("#FFFFFF", 3, .7), RR(x + 5, y + 5, w - 10, h - 10, 10)); }
-        /// <summary>A stack of windows seen from the side.</summary>
-        static void Flip(D d)
-        {
-            d.Shadow(128, 222, 112, 16); for (int i = 0; i < 3; i++) { double x = 116 - i * 44, y = 26 + i * 24; var o = G(FormattableString.Invariant($"M{x},{y} L{x + 104},{y + 22} L{x + 104},{y + 128} L{x},{y + 150} Z")); d.Fill(L(90, "#E4F8FF@0.96", 0, "#8FD6F2@0.94", .3, "#3AA0D0@0.95", 1), o); d.Line(Pn("#17668F", 5), o); d.Fill(L(90, "#FFFFFF", 0, "#DCEEF6", 1), G(FormattableString.Invariant($"M{x + 9},{y + 34} L{x + 95},{y + 48} L{x + 95},{y + 118} L{x + 9},{y + 134} Z"))); d.Line(Pn("#FFFFFF", 3, .8), G(FormattableString.Invariant($"M{x + 7},{y + 10} L{x + 97},{y + 29}"))); }
-        }
-
-        // --- shared parts ---------------------------------------------------------------------------------------
-        /// <summary>The product mark: a glass drop of water and sky holding a leaf.</summary>
-        public static void AppOrb(D d, double cx, double cy, double r)
-        {
-            d.PushTransform(new TranslateTransform(cx - 128, cy - 126)); d.PushTransform(new ScaleTransform(r / 112, r / 112, 128, 126));
-            d.Shadow(128, 236, 92, 14, .5); var c = El(128, 126, 112, 112);
-            d.Fill(R(.5, .98, .95, "#B6F7EC", 0, "#35C3DC", .32, "#0F7CC2", .68, "#08457F", 1), c);
-            d.PushClip(c);
-            d.Fill(L(90, "#8BE36B", 0, "#2E9E3E", .55, "#0C5A3A", 1), G("M0,176 C54,138 112,196 168,166 C206,146 236,158 260,170 L260,260 L0,260 Z"));
-            d.Fill(L(90, "#D9FF9E@.8", 0, "#6FD25A@0", 1), G("M0,176 C54,138 112,196 168,166 C206,146 236,158 260,170 L260,182 C214,168 190,178 168,186 C112,212 54,156 0,192 Z"));
-            d.Pop();
-            d.Fill(L(60, "#F4FFD9", 0, "#A8EA5A", .4, "#3DA935", 1), G("M84,176 C70,112 112,70 190,62 C194,134 156,182 98,172 L88,190 L78,186 Z"));
-            d.Line(Pn("#FFFFFF", 5, .75), G("M90,176 C108,136 136,108 172,82")); d.Line(Pn("#FFFFFF", 3, .5), G("M113,142 L112,116 M133,120 L134,96 M112,143 L138,146 M134,120 L160,122"));
-            d.Fill(L(90, "#FFFFFF@.92", 0, "#FFFFFF@.18", 1), G("M128,20 C186,20 222,60 226,104 C196,124 160,112 128,112 C96,112 60,124 30,104 C34,60 70,20 128,20 Z"));
-            d.Line(new Pen(L(90, "#0A4C82", 0, "#07375F", 1), 5), El(128, 126, 111, 111)); d.Line(new Pen(L(90, "#FFFFFF@.9", 0, "#BFF6FF@.25", .6, "#E8FFFF@.85", 1), 4), El(128, 126, 106, 106));
-            d.Pop(); d.Pop();
-        }
-        static void Folder(D d, Action<D> emblem)
-        {
-            DrawnFolder(d); emblem?.Invoke(d);
-        }
-        static void DrawnFolder(D d)
-        {
-            d.Shadow(128, 224, 116, 17, .5);
-            d.Fill(L(90, "#F6C95B", 0, "#D58F1D", 1), G("M22,58 Q22,44 36,44 L92,44 Q101,44 106,52 L114,64 L212,64 Q226,64 226,78 L226,200 L22,200 Z"));
-            d.Line(new Pen(L(90, "#FFF0B8", 0, "#B87412", 1), 3), G("M24,198 L24,58 Q24,46 36,46 L92,46 Q100,46 104,53 L112,66 L212,66 Q224,66 224,78 L224,198"));
-            d.Fill(L(90, "#FFFFFF", 0, "#CFE6F2", 1), G("M38,78 L210,78 L210,170 L38,170 Z")); d.Fill(L(90, "#F3FBFF", 0, "#B5D8EA", 1), G("M34,88 L214,88 L214,170 L34,170 Z"));
-            var f = G("M10,112 Q9,98 23,98 L233,98 Q247,98 246,112 L238,206 Q236,220 222,220 L34,220 Q20,220 18,206 Z");
-            d.Fill(L(90, "#FFEFA6", 0, "#FFD35A", .42, "#F5B22C", .68, "#FFCF58", 1), f);
-            d.Fill(L(90, "#FFFFFF@.85", 0, "#FFFFFF@.12", 1), And(f, G("M0,96 L256,96 L256,138 C176,164 80,140 0,170 Z")));
-            d.Line(new Pen(L(90, "#FFFDEB", 0, "#FFE28A", 1), 3), G("M13,112 Q12,101 23,101 L233,101 Q244,101 243,112 L235,205 Q233,217 222,217 L34,217 Q23,217 21,205 Z")); d.Line(Pn("#A9670A", 2.5, .8), f);
-        }
-        static void Cloud(D d)
-        {
-            d.Shadow(128, 214, 100, 14); var c = G("M66,196 C28,196 12,172 14,148 C16,124 34,110 54,110 C58,72 88,50 122,52 C152,54 172,72 180,96 C214,92 242,112 242,146 C242,176 220,196 190,196 Z");
-            d.Fill(L(90, "#EAF9FF", 0, "#8FD6F5", .5, "#3FA9DE", .5, "#8ADCF7", 1), c); d.Fill(L(90, "#FFFFFF@.9", 0, "#FFFFFF@.15", 1), And(c, G("M0,40 L256,40 L256,122 C180,150 90,104 0,142 Z"))); d.Line(Pn("#1B6E9E", 5), c);
-        }
-        static void Pin(D d)
-        {
-            d.PushTransform(new RotateTransform(38, 128, 128)); d.Fill(L(0, "#F4F8FA", 0, "#8FA3AF", 1), G("M117,160 L139,160 L131,246 L125,246 Z")); var h = G("M70,10 L186,10 L176,36 L170,94 L212,134 L212,164 L44,164 L44,134 L86,94 L80,36 Z");
-            d.Fill(L(0, "#BDEBFF", 0, "#3FA9E0", .45, "#1A78B4", .55, "#5FC4EE", 1), h); d.Line(Pn("#0F4F7C", 5), h); d.Pop();
-        }
-        static void Sheet(D d, double x, double y, double w, double h)
-        {
-            d.Fill(S("#5A3A00", .28), G($"M{x + 6},{y + 8} h{w} v{h} h{-w} Z").Clone()); d.Fill(L(70, "#FFFFFF", 0, "#D8ECF7", 1), RR(x, y, w, h, 4)); d.Line(Pn("#5E92AE", 2.5), RR(x, y, w, h, 4));
-            for (int i = 0; i < 6; i++) d.Fill(S(i == 0 ? "#1B86C4" : "#8DB9CF"), RR(x + 11, y + 14 + i * 13.5, i == 0 ? w * .45 : i == 5 ? w * .5 : w - 22, 5.5, 2));
-        }
-        static void DownArrow(D d)
-        {
-            var a = G("M134,96 h44 v46 h28 L156,200 L106,142 h28 Z"); d.PushTransform(new TranslateTransform(3, 6)); d.Fill(S("#4A3000", .35), a); d.Pop();
-            d.Fill(L(90, "#BDF28A", 0, "#52C13C", .5, "#1E8B2B", 1), a); d.Fill(L(90, "#FFFFFF@.85", 0, "#FFFFFF@.1", 1), G("M140,102 h16 v90 L118,148 h22 Z")); d.Line(Pn("#0F5E1C", 3.5), a);
-        }
-        static void Note(D d, double cx, double cy, double k)
-        {
-            d.PushTransform(new TranslateTransform(cx - 128, cy - 128)); d.PushTransform(new ScaleTransform(k, k, 128, 128));
-            var n = Or(Or(new EllipseGeometry(new Point(102, 172), 25, 18, new RotateTransform(-20, 102, 172)), new EllipseGeometry(new Point(168, 156), 25, 18, new RotateTransform(-20, 168, 156))), G("M114,84 L192,66 L192,156 L180,156 L180,96 L126,108 L126,172 L114,172 Z"));
-            d.PushTransform(new TranslateTransform(4, 6)); d.Fill(S("#062A40", .35), n); d.Pop(); d.Fill(L(80, "#8FE3FF", 0, "#1C9BE0", .45, "#0A4F9E", 1), n); d.Fill(L(90, "#FFFFFF@.8", 0, "#FFFFFF@0", 1), G("M118,88 L188,72 L188,84 L118,100 Z")); d.Fill(S("#FFFFFF", .55), new EllipseGeometry(new Point(96, 164), 11, 5, new RotateTransform(-20, 96, 164))); d.Fill(S("#FFFFFF", .55), new EllipseGeometry(new Point(162, 148), 11, 5, new RotateTransform(-20, 162, 148))); d.Line(Pn("#073A73", 3), n); d.Pop(); d.Pop();
-        }
-        public static void Photo(D d, double x, double y, double w, double h)
-        {
-            d.Fill(S("#04273A", .3), RR(x + 4, y + 6, w, h, w * .04)); d.Fill(L(90, "#FFFFFF", 0, "#DDEDF6", 1), RR(x, y, w, h, w * .035)); d.Line(Pn("#6B95AC", Math.Max(2, w * .015)), RR(x, y, w, h, w * .035));
-            double m = w * .06, iw = w - 2 * m, ih = h - 2 * m, ix = x + m, iy = y + m; var r = new RectangleGeometry(new Rect(ix, iy, iw, ih)); d.PushClip(r); d.PushTransform(new TranslateTransform(ix, iy)); d.PushTransform(new ScaleTransform(iw / 100, ih / 70));
-            d.Fill(L(90, "#1B7FD4", 0, "#7FD6F7", .6, "#D9F7FF", 1), RR(0, 0, 100, 70, 0)); d.Fill(R(.5, .5, .5, "#FFFFFF", 0, "#FFF6B0", .35, "#FFF1A0@0", 1), El(78, 16, 17, 17)); d.Fill(S("#FFFFFF", .85), Or(Or(El(26, 20, 13, 6), El(35, 16, 9, 7)), El(43, 21, 10, 5)));
-            d.Fill(L(90, "#4DB06A", 0, "#1F7A4C", 1), G("M0,44 L22,26 L40,42 L62,22 L100,48 L100,70 L0,70 Z")); d.Fill(L(90, "#B7EF63", 0, "#4CAF35", 1), G("M0,52 C24,40 52,62 100,44 L100,70 L0,70 Z")); d.Fill(L(90, "#FFFFFF@.55", 0, "#FFFFFF@.05", 1), G("M0,0 H100 V20 C60,40 30,22 0,36 Z")); d.Pop(); d.Pop(); d.Pop();
-        }
-        static void Film(D d, double x, double y, double w, double h)
-        {
-            d.Fill(S("#04273A", .35), RR(x + 4, y + 6, w, h, 7)); d.Fill(L(90, "#5B7282", 0, "#22323E", .5, "#111B23", 1), RR(x, y, w, h, 7));
-            for (int i = 0; i < 5; i++) { double yy = y + h * (.075 + i * .18); d.Fill(S("#E8F6FC"), RR(x + w * .05, yy, w * .1, h * .1, 2)); d.Fill(S("#E8F6FC"), RR(x + w * .85, yy, w * .1, h * .1, 2)); }
-            d.Fill(L(90, "#9BE8FF", 0, "#1D8FD0", .6, "#0A4F8F", 1), RR(x + w * .2, y + h * .08, w * .6, h * .84, 3)); d.Fill(L(90, "#FFFFFF", 0, "#CFF1FF", 1), G(FormattableString.Invariant($"M{x + w * .4},{y + h * .28} L{x + w * .66},{y + h * .5} L{x + w * .4},{y + h * .72} Z")));
-            d.Fill(L(90, "#FFFFFF@.5", 0, "#FFFFFF@.03", 1), RR(x + 2, y + 2, w - 4, h * .42, 5)); d.Line(Pn("#0A141B", 2.5), RR(x, y, w, h, 7));
-        }
-        static void Person(D d, double cx, double cy, double k)
-        {
-            d.PushTransform(new TranslateTransform(cx - 128, cy - 128)); d.PushTransform(new ScaleTransform(k, k, 128, 128)); d.Fill(S("#4A3000", .3), El(132, 200, 66, 12));
-            var b = G("M66,196 C66,150 96,134 128,134 C160,134 190,150 190,196 Q128,214 66,196 Z"); d.Fill(L(90, "#A6EE8A", 0, "#43B649", .5, "#167A38", 1), b); d.Fill(L(90, "#FFFFFF@.7", 0, "#FFFFFF@0", 1), G("M78,176 C84,148 106,140 128,140 C150,140 172,148 178,176 C150,160 106,160 78,176 Z")); d.Line(Pn("#0E5427", 3.5), b);
-            d.Fill(R(.38, .3, .8, "#FFF4E2", 0, "#F8CF9F", .55, "#D59A5E", 1), El(128, 96, 37, 41)); d.Fill(L(90, "#FFFFFF@.75", 0, "#FFFFFF@0", 1), El(124, 78, 25, 17)); d.Line(Pn("#94602C", 3), El(128, 96, 37, 41)); d.Pop(); d.Pop();
-        }
-        static void Monitor(D d, double x, double y, double w, double h, bool small)
-        {
-            double b = w * .05, cx = x + w / 2, by = y + h;
-            d.Fill(L(0, "#8FA6B4", 0, "#EAF4F9", .5, "#7E97A6", 1), G(FormattableString.Invariant($"M{cx - w * .09},{by - 2} L{cx + w * .09},{by - 2} L{cx + w * .13},{by + h * .16} L{cx - w * .13},{by + h * .16} Z")));
-            d.Fill(L(90, "#FFFFFF", 0, "#A9BECB", 1), El(cx, by + h * .17, w * .27, h * .065)); d.Line(Pn("#5F7988", 2), El(cx, by + h * .17, w * .27, h * .065));
-            if (small) d.Fill(S("#04273A", .3), RR(x + 3, y + 5, w, h, w * .05)); d.Fill(L(90, "#5D7180", 0, "#26343F", .5, "#0F1A22", 1), RR(x, y, w, h, w * .05));
-            var s = RR(x + b, y + b, w - 2 * b, h - 2 * b, w * .02); d.PushClip(s); d.PushTransform(new TranslateTransform(x + b, y + b)); d.PushTransform(new ScaleTransform((w - 2 * b) / 100, (h - 2 * b) / 62));
-            d.Fill(R(.6, .15, 1.1, "#C9FBFF", 0, "#46C4EC", .35, "#0E74C4", .75, "#07407F", 1), RR(0, 0, 100, 62, 0)); d.Fill(L(0, "#3FBE5A@.95", 0, "#B6F08C@.9", .6, "#4CC79A@.4", 1), G("M0,50 C28,30 58,58 100,30 L100,62 L0,62 Z")); d.Fill(L(0, "#FFFFFF@.7", 0, "#FFFFFF@0", 1), G("M0,48 C28,28 58,56 100,28 L100,31 C58,60 28,33 0,52 Z")); d.Fill(L(90, "#FFFFFF@.6", 0, "#FFFFFF@.08", 1), G("M0,0 H100 L100,10 C64,34 30,26 0,34 Z")); d.Pop(); d.Pop(); d.Pop();
-            d.Line(new Pen(L(90, "#FFFFFF@.85", 0, "#FFFFFF@.1", .5, "#FFFFFF@.3", 1), Math.Max(1.5, w * .012)), RR(x + 2.5, y + 2.5, w - 5, h - 5, w * .042)); d.Line(Pn("#0B151C", 2), RR(x, y, w, h, w * .05));
-        }
-        static void Computer(D d) { d.Shadow(128, 222, 108, 18, .5); Monitor(d, 18, 34, 220, 150, false); }
-        public static void Globe(D d, double cx, double cy, double r)
-        {
-            d.PushTransform(new TranslateTransform(cx - 128, cy - 128)); d.PushTransform(new ScaleTransform(r / 100, r / 100, 128, 128)); var c = El(128, 128, 100, 100); d.Fill(R(.42, .36, .72, "#D4FBFF", 0, "#4CC4EE", .38, "#1274C2", .78, "#083F7C", 1), c); d.PushClip(c);
-            d.Fill(L(80, "#C9F58C", 0, "#4FB545", .5, "#1D7C3C", 1), G("M44,78 C64,40 104,34 126,44 C140,56 122,68 110,72 C118,86 98,92 92,104 C84,118 66,112 58,100 C52,96 40,92 44,78 Z M106,124 C126,112 156,122 158,140 C158,160 138,172 132,196 C126,214 112,196 112,178 C112,160 96,140 106,124 Z M162,62 C184,54 212,78 226,104 C230,130 214,150 200,142 C188,130 178,122 172,106 C160,94 152,74 162,62 Z"));
-            d.Line(Pn("#FFFFFF", 2.5, .3), G("M28,128 H228 M128,28 V228 M128,28 C66,72 66,184 128,228 M128,28 C190,72 190,184 128,228 M44,78 C96,100 160,100 212,78 M44,178 C96,156 160,156 212,178")); d.Pop();
-            d.Fill(L(90, "#FFFFFF@.88", 0, "#FFFFFF@.1", 1), G("M128,34 C178,34 210,66 216,100 C186,120 158,104 128,106 C98,104 70,120 40,100 C46,66 78,34 128,34 Z")); d.Line(Pn("#07335F", 4), c); d.Line(new Pen(L(90, "#FFFFFF@.6", 0, "#FFFFFF@0", .5, "#C9FAFF@.8", 1), 4), El(128, 128, 95, 95)); d.Pop(); d.Pop();
-        }
-        static void Network(D d) { d.Shadow(128, 224, 110, 17, .5); Globe(d, 160, 90, 74); Monitor(d, 14, 92, 142, 96, true); }
-        static void Bin(D d, bool full)
-        {
-            d.Shadow(128, 228, 84, 15, .5); d.Fill(L(90, "#3B6E8C@.75", 0, "#9BD2EA@.55", 1), El(128, 62, 80, 19));
-            if (full)
+            ["app"] = Orb, ["cloud"] = s => s.Ground(128, 214, 90, .8, "#8FD8FF").Glass(CloudShape, "#BDEBFF", "#2389D2", 64), ["user"] = s => { s.Ground(128, 242, 84); Person(s); },
+            ["pin"] = s => { s.Ground(96, 236, 50, .7); s.At(132, 128, .92, x => x.Chrome(G("M120,150 L136,150 L130,250 L126,250 Z"), 7, 0).Glass(One(G("M70,14 Q70,6 78,6 L178,6 Q186,6 186,14 L176,34 L170,92 Q212,112 212,150 Q212,160 202,160 L54,160 Q44,160 44,150 Q44,112 86,92 L80,34 Z")), "#6FDBFF", "#0B5CA8", 30), 38); },
+            ["folder"] = Folder(), ["folder_open"] = s => { s.Ground(134, 222, 112).Add(G("M22,56 Q22,42 36,42 L92,42 Q101,42 106,50 L114,62 L200,62 Q214,62 214,76 L214,200 L22,200 Z"), Mat.Satin, "#F3BF4C", "#B9760F", 7, 0).Paper(Turn(RR(44, 70, 164, 120, 4), -3), 1).Paper(Turn(RR(40, 82, 170, 110, 4), 2), .6).Lacquer(G("M46,130 Q50,116 64,116 L240,116 Q254,116 250,130 L228,206 Q223,220 210,220 L30,220 Q17,220 21,206 Z"), "#FFEB9C", "#EE9F16", 13, 1.4); },
+            ["folder_network"] = Folder(Globe), ["documents"] = Folder(s => { s.Paper(RR(52, 6, 160, 240, 6), 1.6); Rows(s, 76, s.Small ? 50 : 38, s.Small ? 44 : 34, "#1583CC", "#8DB7CD", s.Small ? new double[] { 80, 112, 112, 112 } : new double[] { 66, 112, 112, 112, 112, 70 }); }, 176, 150, .62), ["downloads"] = Folder(s => s.Glass(ArrowDown, "#B5F57A", "#178A2C", 26, 2), 172, 152, .62),
+            ["music"] = Folder(Note, 172, 150, .62), ["pictures"] = Folder(Photo, 168, 160, .60), ["videos"] = Folder(Film, 168, 160, .58), ["desktop"] = Folder(Monitor(), 168, 160, .58), ["user_folder"] = Folder(Person, 176, 154, .58),
+            ["computer"] = s => { s.Ground(128, 236, 70); Monitor()(s); }, ["network"] = s => { s.Ground(128, 232, 100); s.At(164, 94, .80, Globe); s.At(92, 156, .68, Monitor()); },
+            ["recycle_empty"] = s => Bin(s, false), ["recycle_full"] = s => Bin(s, true),
+            ["settings"] = s => { s.Ground(128, 236, 84); s.At(106, 110, .92, Gear); s.At(188, 184, .56, Gear("#7BE0FF", "#0B62B0")); },
+            ["control_panel"] = s =>
             {
-                void Paper(string p, string a, string b) { var g = G(p); d.Fill(L(60, a, 0, b, 1), g); d.Line(Pn("#6F9BB3", 2), g); }
-                Paper("M66,72 L58,38 L88,22 L112,36 L108,74 Z", "#FFFFFF", "#C9DFEC"); Paper("M100,74 L98,30 L128,14 L156,30 L150,76 Z", "#F6FCFF", "#B8D6E6"); Paper("M144,74 L152,34 L184,30 L196,58 L186,76 Z", "#FFFFFF", "#CFE4EF"); d.Line(Pn("#8FB4C8", 2), G("M72,40 L88,56 L104,44 M112,26 L126,46 L146,34 M160,42 L170,58 L188,48"));
-            }
-            var body = G("M48,62 C60,84 196,84 208,62 L188,216 C176,232 80,232 68,216 Z"); d.Fill(L(0, "#5FAECF@.82", 0, "#E8FAFF@.62", .22, "#8FD3EC@.55", .5, "#D7F5FF@.6", .78, "#4B9CC0@.85", 1), body);
-            d.Fill(L(90, "#FFFFFF@.5", 0, "#FFFFFF@0", .5, "#BDF3FF@.45", 1), body); d.Fill(L(90, "#FFFFFF@.9", 0, "#FFFFFF@.12", 1), G("M62,86 C70,90 78,92 88,93 L98,214 C88,212 82,210 78,206 Z"));
-            d.PushTransform(new TranslateTransform(134, 154)); for (int i = 0; i < 3; i++) { d.PushTransform(new RotateTransform(i * 120)); var a = G("M-14,-42 L10,-42 L24,-18 L34,-24 L26,8 L-6,-1 L5,-7 L-3,-22 L-15,-3 L-33,-13 Z"); d.Fill(L(90, "#C7F58A", 0, "#46B236", .6, "#187A2B", 1), a); d.Line(Pn("#0F5E22", 2.2), a); d.Pop(); } d.Pop();
-            d.Line(Pn("#2D6F90", 3), body); d.Line(new Pen(L(0, "#4C8FAF", 0, "#FFFFFF", .3, "#A9DDF1", .6, "#3F83A5", 1), 9), G("M48,62 C48,38 208,38 208,62 C208,86 48,86 48,62 Z")); d.Line(Pn("#2D6F90", 2), El(128, 62, 85, 22)); if (full) { d.PushClip(new RectangleGeometry(new Rect(0, 62, 256, 40))); d.Line(new Pen(L(0, "#4C8FAF", 0, "#FFFFFF", .3, "#A9DDF1", .6, "#3F83A5", 1), 9), El(128, 62, 80, 19)); d.Pop(); }
-        }
-        public static void Gear(D d, double cx, double cy, double r, string hi, string lo)
+                Window(s, "#9FE4FF", "#1573BC"); s.Paper(RR(26, 62, 204, 142, 5), .5).Glass(El(86, 132, 46, 46), "#6FDBFF", "#0B5CA8", 42, .7).Lacquer(G("M86,132 L86,86 A46,46 0 0 1 130,146 Z"), "#D6F77A", "#4AA31E", 12, .5);
+                if (s.Small) { foreach (var y in new[] { 96, 134, 172 }) s.Lacquer(El(186, y, 16, 16), y == 96 ? "#FFD36B" : y == 134 ? "#6FDBFF" : "#B5F57A", y == 96 ? "#D9820A" : y == 134 ? "#0B62B0" : "#2E9A1E", 14, .4); return; }
+                var c = new[] { "#FFD36B", "#D9820A", "#6FDBFF", "#0B62B0", "#B5F57A", "#2E9A1E" }; for (int i = 0; i < 3; i++) { double y = 94 + i * 36; s.Add(RR(148, y - 4, 70, 8, 4), Mat.Satin, "#D5E4EC", "#86A5B6", 4, 0).Lacquer(El(new[] { 168, 202, 184 }[i], y, 12, 12), c[i * 2], c[i * 2 + 1], 11, .5); }
+            },
+            ["drive"] = Drive(), ["drive_system"] = Drive(s => { s.Glass(El(128, 126, 111, 111), "#5CE3F5", "#07508F", 104, 1.5); s.At(128, 128, 1.1, Leaf); }), ["drive_network"] = Drive(Globe),
+            ["drive_usb"] = s => { s.Ground(120, 226, 84, .8); s.At(128, 126, 1, x => { x.Chrome(RR(182, 92, 66, 72, 5), 8, 0).Add(One(Or(RR(206, 106, 18, 14, 2), RR(206, 136, 18, 14, 2))), Mat.Flat, "#2B4252", "#2B4252", 1, 0).Glass(RR(6, 78, 188, 100, 28), "#6FDBFF", "#0A54A2", 44, .6).Add(El(40, 128, 11, 11), Mat.Glass, "#E0FFB0", "#4DB524", 10, 0); }, -32); },
+            ["drive_disc"] = s => { s.Ground(128, 236, 60, .9); Disc(s); },
+            ["file"] = Page(), ["file_text"] = Page(s => Rows(s, s.Small ? 60 : 72, s.Small ? 88 : 92, s.Small ? 36 : 22, "#1583CC", "#8DB7CD", s.Small ? new double[] { 90, 134, 134, 90 } : new double[] { 66, 112, 112, 112, 112, 64 })),
+            ["file_config"] = Page(On(Gear)), ["file_library"] = Page(s => { s.At(104, 134, .44, Gear("#7BE0FF", "#0B62B0")); s.At(162, 184, .34, Gear("#B5F57A", "#2E9A1E")); }), ["file_script"] = Page(On(Console, .62)), ["file_archive"] = Page(Zip), ["file_image"] = Page(On(Photo, .62)), ["file_audio"] = Page(On(Note, .6)), ["file_video"] = Page(On(Film, .58)),
+            ["application"] = s => { Window(s, "#9FE4FF", "#1573BC"); s.Paper(RR(26, 62, 204, 142, 5), .5); s.At(128, 134, .54, x => { x.Glass(El(128, 126, 111, 111), "#5CE3F5", "#07508F", 104, 1); x.At(128, 128, 1, Leaf); }); },
+            ["restore"] = s => s.Ground(128, 236, 60, 1, "#9BE86A").Glass(Ball, "#B2F27A", "#0F7A26", 100).White(One(Or(Tube("M176,148 A54,54 0 1 1 160,82", 22), G("M186,46 L194,116 L126,100 Z"))), 9), ["wallpaper"] = s => { s.Ground(128, 224, 104); Photo(s); }, ["search"] = s => { s.Ground(120, 236, 70, .8); s.At(128, 126, .98, Lens); },
+            ["gadgets"] = s =>
+            {
+                s.Ground(128, 234, 100).Glass(RR(10, 18, 128, 98, 18), "#7BE0FF", "#0F6DB8", 18).White(Tube("M32,86 L58,60 L80,76 L112,42", 12), 6, .6).Glass(RR(10, 130, 128, 98, 18), "#C3F57A", "#2E8F1E", 18).White(One(Or(Or(RR(30, 152, 84, 10, 5), RR(30, 172, 84, 10, 5)), RR(30, 192, 54, 10, 5))), 4, .5); s.At(174, 136, .68, Clock);
+            },
+            ["flip"] = s => { s.Ground(140, 232, 100); for (int i = 0; i < 3; i++) { double x = 124 - i * 50, y = 14 + i * 26; s.Glass(One(Tube(Poly(x + 8, y + 8, x + 108, y + 30, x + 108, y + 132, x + 8, y + 154), 16)), "#8FE4FF", "#1470BA", 11, i == 0 ? 0 : 1.6).Paper(Poly(x + 12, y + 38, x + 104, y + 54, x + 104, y + 122, x + 12, y + 140), .3); } },
+            // --- parts of the Control Panel ------------------------------------------------------------------------------
+            ["security"] = s => { s.Ground(128, 236, 84); s.At(112, 116, .88, Monitor()); s.At(182, 160, .58, x => x.Glass(Shield, "#8FE4FF", "#0B4FA6", 46, 1.6).White(Tube("M84,122 L116,156 L176,86", 26), 12, 1)); },
+            ["shield"] = s => s.Ground(128, 236, 56).Glass(Shield, "#8FE4FF", "#0B4FA6", 46).White(Tube("M84,122 L116,156 L176,86", 26), 12, 1),
+            ["users"] = s => { s.Ground(128, 236, 100); s.At(176, 112, .74, x => x.Glass(G("M36,232 C36,166 74,142 128,142 C182,142 220,166 220,232 Q128,250 36,232 Z"), "#8FE4FF", "#0B5CA8", 44, 0).Add(El(128, 86, 54, 60), Mat.Lacquer, "#EBC79E", "#8E5226", 52, 1)); s.At(92, 132, .84, x => Person(x)); },
+            ["key"] = s => { s.Ground(128, 234, 78, .8); s.At(128, 124, 1, x => x.Lacquer(One(Minus(Or(Or(El(76, 124, 58, 58), RR(120, 108, 122, 32, 8)), Or(RR(186, 128, 20, 44, 6), RR(218, 128, 20, 34, 6))), El(60, 124, 17, 17))), "#FFE98A", "#CC7E0A", 15), -32); },
+            ["printer"] = s => { s.Ground(128, 226, 108).Paper(Poly(66, 14, 190, 14, 196, 110, 60, 110), 0).Lacquer(G("M14,116 Q14,92 38,92 L218,92 Q242,92 242,116 L242,184 Q242,206 220,206 L36,206 Q14,206 14,184 Z"), "#F2F8FB", "#7C9AAC", 20, .4).Lacquer(RR(46, 140, 164, 22, 8), "#4E6272", "#0E1A22", 6, 0).Paper(Poly(58, 152, 198, 152, 212, 232, 44, 232), .8); if (!s.Small) Rows(s, 74, 178, 20, "#1583CC", "#8DB7CD", 66, 108); s.Glass(El(214, 116, 9, 9), "#D4FF9A", "#3CA51E", 8); },
+            ["hardware"] = s => { s.Ground(128, 236, 110); s.At(104, 104, .80, x => Scenes["printer"](x)); s.At(188, 182, .56, Speakers); },
+            ["sound"] = s => { s.Ground(120, 230, 84).Chrome(Speaker, 20, 0); s.Glass(Tube("M162,92 Q184,128 162,164", 19), "#7BE0FF", "#0B5CA8", 9).Glass(Tube("M192,62 Q232,128 192,194", 19), "#7BE0FF", "#0B5CA8", 9); },
+            ["date"] = s => { s.Ground(128, 236, 96); s.At(110, 120, .86, Leafs); s.At(184, 178, .54, Clock); }, ["region"] = s => { s.Ground(128, 236, 84); s.At(112, 116, .90, Globe); s.At(186, 180, .54, Clock); },
+            ["programs"] = s => { s.Ground(128, 236, 92); Box(s); s.At(178, 172, .58, Disc); }, ["autoplay"] = s => { s.Ground(128, 236, 70); s.At(120, 118, .96, Disc); s.At(186, 182, .50, x => x.Glass(Ball, "#B2F27A", "#0F7A26", 100, 1.6).White(One(G("M96,66 L186,124 L96,182 Z")), 12)); },
+            ["access"] = s => s.Ground(128, 236, 60, 1, "#7BE0FF").Glass(Ball, "#7BD6FF", "#0A469E", 100).White(El(128, 62, 21, 21), 18).White(One(Or(Tube("M62,100 L108,108 L148,108 L194,100", 20), Or(Tube("M116,112 L116,146 L96,198", 21), Or(Tube("M140,112 L140,146 L160,198", 21), RR(106, 100, 44, 52, 8))))), 10),
+            ["battery"] = s => { s.Ground(128, 236, 74); s.Chrome(RR(96, 8, 64, 30, 8), 12, 0).Add(RR(58, 26, 140, 206, 26), Mat.Glass, "#F2FBFF", "#7FA6BB", 40, 0).Glass(RR(74, 92, 108, 124, 14), "#C6F57A", "#1E8A1E", 30, 0).White(One(G("M140,96 L98,160 L124,160 L112,212 L160,142 L132,142 Z")), 8).Cover(RR(58, 26, 140, 206, 26), 30); },
+            ["keyboard"] = s => { s.Ground(128, 206, 112).Lacquer(RR(8, 70, 240, 124, 18), "#F2F8FB", "#7C9AAC", 13, 0); int rows = s.Small ? 2 : 3, cols = s.Small ? 5 : 9; double w = 212.0 / cols, h = 104.0 / (rows + 1); for (int r = 0; r <= rows; r++) for (int c = 0; c < cols; c++) { bool last = r == rows; if (last && c > 0 && c < cols - 1) continue; s.Lacquer(RR(22 + c * w + 1.5, 80 + r * h + 1.5, w - 4, h - 4, 4), "#FFFFFF", "#B4CBD8", 5, .4); } s.Lacquer(RR(22 + w + 1.5, 80 + rows * h + 1.5, 212 - 2 * w - 4, h - 4, 4), "#FFFFFF", "#B4CBD8", 5, .4); },
+            ["mouse"] = s => { s.Ground(128, 236, 64); s.Lacquer(Tube("M128,30 Q128,10 160,14 Q196,20 214,9", 8), "#8FA9B8", "#33485A", 4, 0); var b = G("M128,24 C176,24 200,58 200,122 C200,192 176,232 128,232 C80,232 56,192 56,122 C56,58 80,24 128,24 Z"); s.Lacquer(b, "#FFFFFF", "#86A4B6", 56, .5).Add(One(Or(And(b, RR(125.5, 0, 5, 112, 0)), And(b, RR(0, 108, 256, 5, 0)))), Mat.Flat, "#5E7C8E", "#5E7C8E", 1, 0, .8).Glass(RR(114, 50, 28, 50, 14), "#7BE0FF", "#0B5CA8", 13, .8); },
+            ["firewall"] = s => { s.Ground(128, 232, 112); int n = s.Small ? 3 : 5; double h = 170.0 / n, w = s.Small ? 106 : 70; for (int r = 0; r < n; r++) for (double x = r % 2 == 0 ? 0 : -w / 2; x < 210; x += w) { double a = Math.Max(0, x), e = Math.Min(210, x + w); if (e - a > 8) s.Lacquer(RR(12 + a, 54 + r * h, e - a - 5, h - 5, 4), "#F2A088", "#9E3A22", 7, 0); } s.At(180, 84, .62, x => { x.Glass(Ball, "#5FE0FA", "#0A4F9E", 100, 1.6).Add(One(And(Land, El(128, 124, 100, 100))), Mat.Lacquer, "#C9F57A", "#2E9438", 9, .4).Cover(Ball, 100); }); },
+            ["fonts"] = Folder(s => s.Glass(Word("A", 250, FontWeights.Bold, 128, 128), "#7BE0FF", "#0B4FA6", 24, 2), 172, 150, .66), ["index"] = s => { Page(x => Rows(x, x.Small ? 60 : 72, 92, x.Small ? 40 : 22, "#1583CC", "#8DB7CD", x.Small ? new double[] { 100, 134, 90 } : new double[] { 66, 112, 112, 112, 64 }))(s); s.At(172, 170, .60, Lens); },
+            ["repair"] = s => { s.Ground(128, 236, 84); s.At(116, 116, .92, Gear("#7BE0FF", "#0B62B0")); s.At(150, 150, .82, x => x.Chrome(One(Minus(Or(Or(El(76, 56, 46, 46), RR(58, 70, 36, 150, 16)), El(76, 214, 22, 22)), Or(RR(60, -10, 32, 62, 6), El(76, 214, 9, 9)))), 13, 1.8), -42); },
+            ["sync"] = s => { s.Ground(128, 236, 64); var a = One(Or(Tube("M52,150 A78,78 0 0 1 176,64", 32), G("M160,14 L232,66 L150,112 Z"))); s.Glass(a, "#B5F57A", "#178A2C", 16).Glass(Turn(a, 180, 128, 124), "#7BE0FF", "#0B5CA8", 16); },
+            ["palette"] = s => { s.Ground(120, 226, 96); s.Lacquer(One(Minus(G("M128,34 C196,34 244,74 244,124 C244,164 208,164 186,160 C164,158 156,176 164,194 C170,214 150,222 126,220 C62,216 12,180 12,126 C12,72 62,34 128,34 Z"), El(116, 176, 17, 14))), "#FFE4B8", "#B8742A", 14, 0); var c = new[] { "#FF9A80", "#C01E14", "#FFE98A", "#E09A0A", "#B5F57A", "#1E8A1E", "#7BD6FF", "#0B5CB8", "#E0A6FF", "#6A1EA8" }; var at = new[] { 58, 142, 66, 92, 112, 66, 162, 72, 204, 108 }; for (int i = 0; i < 5; i++) s.Glass(El(at[i * 2], at[i * 2 + 1], 20, 18), c[i * 2], c[i * 2 + 1], 17, .3); },
+            ["phone"] = s => { s.Ground(128, 236, 74); s.At(122, 122, 1.18, x => x.Lacquer(Handset, "#C9DAE4", "#4E6E84", 16)); }, ["backup"] = s => { DriveBox(s); s.At(128, 76, .62, x => x.Glass(ArrowDown, "#B5F57A", "#178A2C", 26, 2)); }, ["storage"] = s => { s.Ground(128, 236, 104); foreach (var y in new[] { 176, 128, 80 }) s.At(128, y, .86, DriveBox); },
+            // --- signs and further things, for places where Windows shows them -------------------------------------------
+            ["globe"] = s => { s.Ground(128, 235, 60); Globe(s); }, ["favorites"] = s => s.Ground(128, 230, 74, 1, "#FFE98A").Glass(Star, "#FFF08A", "#E88A06", 44), ["home"] = s => s.Ground(128, 232, 92).Chrome(RR(176, 30, 28, 60, 4), 7, 0).Lacquer(Poly(46, 108, 210, 108, 210, 230, 46, 230), "#FFFFFF", "#B4CBD8", 9, 0).Lacquer(RR(66, 148, 44, 82, 5), "#FFD79A", "#A85A10", 6, .3).Glass(RR(134, 146, 56, 48, 6), "#A6EFFF", "#1470BA", 11, .2).Glass(Soft(Poly(128, 20, 240, 118, 212, 124, 128, 54, 44, 124, 16, 118), 12), "#FF9A80", "#B81A10", 16, 1),
+            ["lock"] = s => s.Ground(128, 238, 78).Chrome(One(Tube("M78,130 L78,82 Q78,24 128,24 Q178,24 178,82 L178,130", 24)), 12, 0).Lacquer(RR(42, 108, 172, 126, 22), "#FFE98A", "#D08208", 20, .8).Lacquer(One(Or(El(128, 158, 17, 17), G("M120,160 L136,160 L142,204 L114,204 Z"))), "#6B5210", "#2E2004", 5, 0),
+            ["ok"] = Sign("#B2F27A", "#0F7A26", s => s.White(Tube("M76,128 L114,166 L184,86", 30), 13)), ["error"] = Sign("#FF9A80", "#A80C08", s => s.White(One(Or(Tube("M88,84 L168,164", 30), Tube("M168,84 L88,164", 30))), 13)), ["help"] = Sign("#7BD6FF", "#0A469E", s => s.White(One(Or(Tube("M88,96 Q90,60 130,60 Q170,62 170,94 Q170,116 146,128 Q130,136 130,154", 26), El(130, 190, 16, 16))), 11)), ["info"] = Body(Bubble, s => s.White(One(Or(RR(118, 98, 28, 74, 10), El(132, 68, 17, 17))), 12)),
+            ["warning"] = s => s.Ground(128, 232, 100, 1, "#FFE98A").Glass(Soft(Poly(128, 32, 230, 210, 26, 210), 34), "#FFF08A", "#EC920A", 34).Lacquer(One(Or(G("M112,84 Q128,74 144,84 L137,158 Q128,164 119,158 Z"), El(128, 188, 14, 14))), "#6B5210", "#2A1C04", 9, .3),
+            ["forbidden"] = s => { s.Ground(128, 235, 60).Glass(One(Or(Minus(Ball, El(128, 124, 76, 76)), Turn(RR(40, 108, 176, 32, 0), 45, 128, 124))), "#FF9A80", "#B0100A", 16); }, ["delete"] = s => s.Ground(128, 226, 78).Glass(One(Or(Tube("M54,50 L202,198", 50), Tube("M202,50 L54,198", 50))), "#FF9A80", "#B0100A", 25),
+            ["history"] = s => { s.Ground(132, 235, 60); s.At(134, 126, .93, Past); }, ["folder_history"] = Folder(Past, 172, 156, .58), ["folder_archive"] = s => { FolderBack(s); FolderFront(s); int n = s.Small ? 4 : 7; double w = 196.0 / n; for (int i = 0; i < n; i++) s.Chrome(RR(30 + i * w, i % 2 == 0 ? 134 : 152, w * .72, 22, 4), 6, .5); s.At(214, 178, .60, x => x.Chrome(Minus(RR(92, 54, 72, 134, 24), RR(114, 138, 28, 32, 9)), 14)); }, ["folder_search"] = Folder(Lens, 172, 156, .62),
+            ["file_font"] = Page(On(s => s.Glass(Word("A", 270, FontWeights.Bold, 128, 124), "#7BE0FF", "#0B4FA6", 26, 1.4), .52)), ["file_mail"] = Page(On(Letter, .62)),
+            ["personalise"] = s => { s.Ground(128, 236, 84); s.At(116, 120, .92, Monitor()); s.At(180, 132, .86, Brush, 32); }, ["sleep"] = Sign("#8FA6D8", "#0E1C4E", s => s.Add(One(Minus(El(118, 124, 66, 66), El(150, 104, 58, 58))), Mat.Porcelain, "#FFFBE0", "#E8CF7A", 16, 1)),
+            ["scanner"] = s => s.Ground(128, 216, 110).Lacquer(Poly(56, 40, 236, 66, 244, 132, 30, 118), "#8FA9B8", "#33485A", 9, 0).Lacquer(G("M12,136 Q12,122 28,122 L228,122 Q244,122 244,136 L244,194 Q244,208 230,208 L26,208 Q12,208 12,194 Z"), "#F2F8FB", "#7C9AAC", 14, .4).Add(RR(32, 130, 192, 26, 5), Mat.Glass, "#A6EFFF", "#1470BA", 9, 0).Glass(El(216, 182, 10, 10), "#D4FF9A", "#3CA51E", 9),
+            ["mobile"] = s => s.Ground(128, 244, 50).Lacquer(RR(58, 6, 140, 236, 28), "#5F7686", "#16222C", 14, 0).Print(RR(70, 34, 116, 168, 5), d => Wallpaper(d, 20, 34, 230, 168)).Cover(RR(70, 34, 116, 168, 5), 6).Add(Poly(70, 34, 146, 34, 92, 202, 70, 202), Mat.Flat, "#FFFFFF", "#FFFFFF", 1, 0, .16).Chrome(El(128, 221, 11, 11), 9, .3),
+            ["player"] = s => { s.Ground(128, 240, 60).Lacquer(RR(58, 12, 140, 226, 24), "#FFFFFF", "#8DABBD", 18, 0).Print(RR(76, 32, 104, 78, 5), d => Wallpaper(d, 50, 32, 150, 78)).Cover(RR(76, 32, 104, 78, 5), 5).Chrome(El(128, 172, 48, 48), 9, .3).White(El(128, 172, 17, 17), 9, .3); if (!s.Small) foreach (var a in new[] { 0, 180 }) s.Add(Turn(Poly(158, 164, 168, 172, 158, 180), a, 128, 172), Mat.Flat, "#3F5F76", "#3F5F76", 1, 0); },
+            ["camcorder"] = s => { s.Ground(124, 214, 104).Lacquer(One(Or(RR(20, 82, 166, 118, 24), RR(54, 48, 92, 50, 12))), "#F2F8FB", "#6F8EA2", 18, 0).Lacquer(Soft(Poly(196, 110, 232, 92, 232, 176, 196, 158), 12), "#6B8292", "#16222C", 13, 0).Chrome(El(86, 142, 44, 44), 9, .5).Glass(El(86, 142, 34, 34), "#5FB8FF", "#0A1238", 32); if (!s.Small) s.Lacquer(El(160, 108, 9, 9), "#FF9A80", "#B81A10", 8, .3); },
+        };
+        static Action<Scene> On(Action<Scene> what, double k = .5) => s => s.At(128, 148, s.Small ? k * 1.35 : k, what);
+        internal static void Console(Scene s) => s.Lacquer(RR(10, 40, 236, 176, 16), "#41596A", "#07121A", 10).Add(Tube("M48,86 L92,128 L48,170", 22), Mat.Glass, "#C9FFA6", "#3DB52A", 9, .4).White(Tube("M116,176 L186,176", 20), 8, .4);
+        static void Disc(Scene s)
         {
-            Geometry g = El(cx, cy, r * .78, r * .78); for (int i = 0; i < 8; i++) { var t = G(FormattableString.Invariant($"M{cx - r * .2},{cy - r} L{cx + r * .2},{cy - r} L{cx + r * .28},{cy - r * .6} L{cx - r * .28},{cy - r * .6} Z")).Clone(); t.Transform = new RotateTransform(i * 45, cx, cy); g = Or(g, t); } g = Minus(g, El(cx, cy, r * .33, r * .33));
-            d.PushTransform(new TranslateTransform(r * .05, r * .09)); d.Fill(S("#04273A", .3), g); d.Pop(); d.Fill(L(90, "#FFFFFF", 0, hi, .35, lo, 1), g); d.Fill(L(90, "#FFFFFF@.75", 0, "#FFFFFF@.05", 1), And(g, El(cx, cy - r * .62, r * 1.1, r * .62))); d.Line(new Pen(S(lo), Math.Max(2, r * .045)), g);
+            var ring = Minus(El(128, 124, 110, 110), El(128, 124, 17, 17)); string[] h = { "#FFB3CC", "#FFE9A6", "#BDF5B8", "#9BEBFA", "#C2C0FA" }; s.Add(ring, Mat.Satin, "#F4FAFD", "#A9BECB", 3, 0, 1, d => { d.Fill(L(55, "#FFFFFF", 0, "#BCCDD8", .45, "#F2F8FB", .7, "#B4C7D3", 1), El(128, 124, 112, 112)); for (int k = 0; k < 2; k++) for (int i = 0; i < 25; i++) { double a = (k * 180 + 196 + i * 3.2) * Math.PI / 180, e = a + .07, t = i / 24.0 * 4; int q = Math.Min(3, (int)t); var c1 = C(h[q]); var c2 = C(h[q + 1]); double f = t - q; var c = Color.FromArgb((byte)(210 * Math.Sin(Math.PI * (i + .5) / 25)), (byte)(c1.R + (c2.R - c1.R) * f), (byte)(c1.G + (c2.G - c1.G) * f), (byte)(c1.B + (c2.B - c1.B) * f)); d.Fill(new SolidColorBrush(c), Poly(128, 124, 128 + 150 * Math.Cos(a), 124 + 150 * Math.Sin(a), 128 + 150 * Math.Cos(e), 124 + 150 * Math.Sin(e))); } });
+            s.Add(Minus(El(128, 124, 40, 40), El(128, 124, 17, 17)), Mat.Glass, "#FFFFFF", "#8FB0C2", 8, .3, .85).Cover(ring, 6);
         }
-        static void SettingsGear(D d) { d.Shadow(128, 228, 96, 15, .45); Gear(d, 112, 116, 100, "#A9C9DA", "#4E7489"); Gear(d, 186, 184, 58, "#8FE0F4", "#1580B8"); }
-        static void ControlPanel(D d)
+        static void Speakers(Scene s) => s.Lacquer(RR(56, 6, 144, 236, 20), "#6B8292", "#0E1A22", 16, 1.4).Chrome(El(128, 158, 58, 58), 9, .4).Lacquer(El(128, 158, 47, 47), "#22323E", "#4E6272", 40, 0).Chrome(El(128, 158, 16, 16), 14, .4).Chrome(El(128, 58, 32, 32), 7, .4).Lacquer(El(128, 58, 24, 24), "#22323E", "#4E6272", 20, 0);
+        /// <summary>The leaf of a calendar.</summary>
+        static void Leafs(Scene s) { s.Paper(RR(20, 26, 216, 206, 14), 0).Lacquer(G("M20,42 Q20,26 36,26 L220,26 Q236,26 236,42 L236,86 L20,86 Z"), "#7BD6FF", "#0B5CB8", 13, .4); int n = s.Small ? 3 : 5, m = s.Small ? 2 : 4; for (int r = 0; r < m; r++) for (int c = 0; c < n; c++) s.Add(RR(38 + c * (184.0 / n), 104 + r * (116.0 / m), 184.0 / n - 10, 116.0 / m - 10, 4), Mat.Satin, r == 1 && c == 1 ? "#FFB09A" : "#BFE0F2", r == 1 && c == 1 ? "#D8402A" : "#7FB2CF", 3, 0); foreach (var x in new[] { 72, 184 }) s.Chrome(RR(x - 9, 8, 18, 44, 9), 8, .5); }
+        static void Box(Scene s) => s.Lacquer(Poly(26, 62, 150, 30, 222, 58, 100, 96), "#D6F2FF", "#6FB9DE", 5, 0).Lacquer(Poly(26, 62, 100, 96, 100, 236, 26, 196), "#7BC4F0", "#1A66AE", 7, 0).Lacquer(Poly(100, 96, 222, 58, 222, 196, 100, 236), "#A6E0FF", "#2F8FD0", 9, 0).White(Poly(118, 128, 176, 110, 176, 138, 118, 157), 4, .3);
+        static Action<Scene> Sign(string lit, string deep, Action<Scene> on) => s => { s.Ground(128, 235, 60, 1, lit).Glass(Ball, lit, deep, 100); on(s); };
+        static Action<Scene> Body(Geometry g, Action<Scene> on) => s => { s.Ground(118, 234, 66, 1, "#7BD6FF").Glass(g, "#7BD6FF", "#0A469E", 78); on(s); };
+        /// <summary>A clock whose rim turns back.</summary>
+        static void Past(Scene s) { s.At(136, 126, .84, Clock); s.Glass(One(Or(Tube("M128,18 A108,108 0 0 0 26,100", 26), G("M-4,84 L62,96 L22,152 Z"))), "#B5F57A", "#178A2C", 13, 1.2); }
+        static void Letter(Scene s) => s.Paper(RR(10, 48, 236, 160, 12), 1.4, "#FFFFFF", "#BFDDED").Add(G("M12,58 Q14,48 24,48 L232,48 Q242,48 244,58 L144,146 Q128,160 112,146 Z"), Mat.Satin, "#FFFFFF", "#B5D8EA", 8, 1.3).Glass(El(128, 146, 27, 27), "#C6F57A", "#1E8A1E", 25, 1);
+        static void Zip(Scene s) { for (int i = 0; i < (s.Small ? 4 : 7); i++) { double h = s.Small ? 26 : 15, t = 20 + i * h; s.Chrome(RR(i % 2 == 0 ? 104 : 126, t, 26, h * .72, 3), 5, .4); } s.At(128, s.Small ? 168 : 174, s.Small ? 1.2 : 1, x => x.Lacquer(Minus(RR(92, 84, 72, 94, 18), RR(114, 142, 28, 24, 7)), "#FFE48A", "#CC7E0A", 12)); }
+        internal static void Clock(Scene s)
         {
-            d.Shadow(128, 226, 108, 16, .5); d.Fill(L(90, "#D9F6FF", 0, "#6FC5EA", .5, "#1B7DB8", 1), RR(16, 32, 224, 184, 14)); d.Fill(L(90, "#FFFFFF@.85", 0, "#FFFFFF@.1", 1), RR(20, 36, 216, 26, 10)); d.Fill(L(90, "#FFFFFF", 0, "#E4F1F8", 1), RR(28, 64, 200, 140, 6)); d.Line(Pn("#0C4C78", 3), RR(16, 32, 224, 184, 14)); d.Line(Pn("#FFFFFF", 2.5, .8), RR(19.5, 35.5, 217, 177, 11)); d.Line(Pn("#7FA9BF", 2), RR(28, 64, 200, 140, 6));
-            d.Fill(R(.4, .3, .8, "#C9F7FF", 0, "#2FA3DF", .6, "#0B5A9E", 1), El(82, 116, 36, 36)); d.Fill(L(90, "#E9FFB5", 0, "#58B934", 1), G("M82,116 L82,80 A36,36 0 0 1 116,128 Z")); d.Line(Pn("#FFFFFF", 3), G("M82,116 L82,80 M82,116 L116,128")); d.Line(Pn("#0A4878", 2.5), El(82, 116, 36, 36));
-            string[] col = { "#FFB52E", "#37B4E6", "#58B934" }; double[] pos = { .3, .72, .48 }; for (int i = 0; i < 3; i++) { double y = 90 + i * 30; d.Fill(L(90, "#9DB8C6", 0, "#E7F2F7", 1), RR(134, y - 4, 80, 8, 4)); d.Fill(L(90, "#FFFFFF", 0, col[i], .55, col[i], 1), El(134 + 80 * pos[i], y, 11, 11)); d.Line(Pn("#3E5F70", 2), El(134 + 80 * pos[i], y, 11, 11)); } d.Fill(S("#9FBFCE"), G("M44,174 h100 v7 h-100 Z M44,187 h66 v6 h-66 Z")); d.Fill(L(90, "#C7F58A", 0, "#46B236", 1), RR(172, 172, 42, 22, 6)); d.Line(Pn("#1C6E24", 2), RR(172, 172, 42, 22, 6));
+            s.Chrome(Ball, 16, 1).Paper(El(128, 124, 88, 88), 0, "#FFFFFF", "#D6E6EF"); for (int i = 0; i < 12; i++) if (!s.Small || i % 3 == 0) s.Add(Turn(RR(i % 3 == 0 ? 122 : 125, 44, i % 3 == 0 ? 12 : 6, i % 3 == 0 ? 22 : 14, 2), i * 30, 128, 124), Mat.Flat, "#24485E", "#24485E", 1, 0);
+            double k = s.Small ? 1.6 : 1; s.Lacquer(Tube("M128,124 L92,98", 13 * k), "#3E6076", "#0F2636", 6, .6).Lacquer(Tube("M128,124 L164,70", 10 * k), "#3E6076", "#0F2636", 5, .8); if (!s.Small) s.Lacquer(Tube("M118,142 L144,196", 5), "#FF9A7A", "#C9321A", 2, .8); s.Lacquer(El(128, 124, 11, 11), "#FF9A7A", "#B52A14", 10, .4).Cover(El(128, 124, 88, 88), 60);
         }
-        static void Drive(D d, Action<D> emblem)
+        static void Bin(Scene s, bool full)
         {
-            d.Shadow(128, 220, 118, 18, .5); var top = G("M52,96 L204,96 L244,164 L12,164 Z"); var front = G("M12,164 L244,164 L244,196 Q244,208 232,208 L24,208 Q12,208 12,196 Z");
-            d.Fill(L(90, "#FFFFFF", 0, "#CBDDE7", .6, "#9DB6C4", 1), top); d.Fill(L(30, "#FFFFFF@.9", 0, "#FFFFFF@0", .55), top); d.Fill(L(90, "#F2F9FC", 0, "#A9C0CD", .2, "#6E8A9A", .6, "#8DA7B5", 1), front); d.Line(Pn("#4A6574", 3), top); d.Line(Pn("#4A6574", 3), front); d.Line(Pn("#FFFFFF", 2.5, .9), G("M16,167 L240,167"));
-            d.Fill(S("#1F3644"), RR(26, 181, 118, 13, 4)); d.Fill(L(0, "#5FE3F7", 0, "#2AA7E0", 1), RR(28, 183, 72, 9, 3)); d.Fill(R(.5, .5, .5, "#F2FFE0", 0, "#7BE04A", .4, "#54C12A@0", 1), El(216, 187, 17, 17)); d.Fill(S("#A9F56B"), El(216, 187, 6, 6)); emblem?.Invoke(d);
+            s.Ground(128, 238, 74, 1, "#BDEBFA").Add(El(128, 56, 92, 24), Mat.Satin, "#8FC2DA", "#2B627F", 12, 0);
+            if (full) s.Paper(Turn(Poly(62, 66, 48, 30, 84, 8, 116, 26, 112, 70), 0), 1).Paper(Poly(98, 74, 96, 22, 132, 2, 164, 22, 156, 74), 1.2, "#FFFFFF", "#BFD9E7").Paper(Poly(148, 72, 158, 26, 192, 22, 208, 54, 198, 72), 1.2).Add(Tube("M66,36 L88,52 L104,34 M112,22 L130,44 L150,26 M170,36 L182,54", 3), Mat.Flat, "#8FB4C8", "#8FB4C8", 1, 0);
+            var body = G("M36,58 C54,84 202,84 220,58 L196,222 C182,240 74,240 60,222 Z"); s.Add(body, Mat.Glass, "#D3F5FF", "#4E9FC6", 34, 0, .84); s.At(128, 158, s.Small ? 1.35 : 1.1, x => { for (int i = 0; i < 3; i++) x.Lacquer(One(Turn(G("M114,86 L138,86 L152,110 L162,104 L154,136 L122,127 L133,121 L125,106 L113,125 L95,115 Z"), i * 120)), "#C9F77A", "#24902C", 7, .5); });
+            s.Chrome(One(Minus(El(128, 56, 98, 28), El(128, 54, 84, 19))), 6, .8); if (full) s.Paper(And(Poly(98, 74, 96, 22, 132, 2, 164, 22, 156, 74), RR(0, 0, 256, 60, 0)), 0, "#FFFFFF", "#CFE3EE");
         }
-        static void Usb(D d)
-        {
-            d.Shadow(128, 222, 100, 16, .45); d.PushTransform(new RotateTransform(-32, 128, 128)); d.Fill(L(90, "#FFFFFF", 0, "#B4C8D3", .5, "#7C95A3", 1), RR(188, 98, 56, 60, 4)); d.Fill(S("#3E5564"), G("M208,110 h14 v12 h-14 Z M208,134 h14 v12 h-14 Z")); d.Line(Pn("#4A6574", 3), RR(188, 98, 56, 60, 4)); d.Fill(L(90, "#B9F3FF", 0, "#35B4E8", .45, "#0C66AE", .55, "#2E9AD6", 1), RR(14, 84, 178, 88, 22)); d.Fill(L(90, "#FFFFFF@.9", 0, "#FFFFFF@.15", 1), RR(24, 90, 158, 34, 15)); d.Line(Pn("#07406F", 3.5), RR(14, 84, 178, 88, 22)); d.Fill(R(.5, .5, .5, "#F2FFE0", 0, "#7BE04A", .5, "#54C12A@0", 1), El(44, 142, 13, 13)); d.Pop();
-        }
-        static void Disc(D d)
-        {
-            d.Shadow(128, 230, 96, 14, .45); var ring = Minus(El(128, 124, 104, 104), El(128, 124, 15, 15)); d.Fill(L(45, "#F7FCFF", 0, "#B9CBD6", .5, "#E8F3F8", 1), ring); string[] h = { "#FF9FC0", "#FFE08A", "#A5F2A0", "#7FE3F7", "#A9A7F5" };
-            for (int s = 0; s < 2; s++) for (int i = 0; i < 5; i++) { double a0 = (s * 180 + 200 + i * 15) * Math.PI / 180, a1 = a0 + 17 * Math.PI / 180; d.Fill(S(h[i], .5), And(ring, G(FormattableString.Invariant($"M128,124 L{128 + 150 * Math.Cos(a0)},{124 + 150 * Math.Sin(a0)} L{128 + 150 * Math.Cos(a1)},{124 + 150 * Math.Sin(a1)} Z")))); }
-            d.Fill(L(90, "#FFFFFF@.6", 0, "#FFFFFF@0", 1), And(ring, El(128, 74, 92, 52))); d.Line(Pn("#5C7888", 3), ring); d.Fill(S("#DDEBF2", .9), Minus(El(128, 124, 36, 36), El(128, 124, 15, 15))); d.Line(Pn("#8AA5B3", 2), El(128, 124, 36, 36));
-        }
-        static void Page(D d, Action<D> content)
-        {
-            d.Shadow(128, 236, 84, 13, .45); var p = G("M46,14 L160,14 L210,64 L210,232 L46,232 Z"); d.Fill(L(70, "#FFFFFF", 0, "#F4FAFD", .5, "#CFE3EE", 1), p); content?.Invoke(d); d.Line(Pn("#6A93A9", 3), p); var f = G("M160,14 L210,64 L160,64 Z"); d.Fill(L(45, "#8FB4C7", 0, "#F4FBFF", 1), f); d.Line(Pn("#6A93A9", 3), f); d.Line(Pn("#FFFFFF", 2.5, .9), G("M50,228 L50,18 L156,18"));
-        }
-        static void Lines(D d, double x, double y, double w, int n) { for (int i = 0; i < n; i++) d.Fill(S(i == 0 ? "#1B86C4" : "#93B9CC"), RR(x, y + i * 20, i == 0 ? w * .6 : i == n - 1 ? w * .55 : w, 8, 3)); }
-        static void ScriptBox(D d) { d.Fill(L(90, "#3E5868", 0, "#142430", .5, "#0A151D", 1), RR(68, 100, 120, 92, 8)); d.Fill(L(90, "#FFFFFF@.45", 0, "#FFFFFF@.04", 1), RR(71, 103, 114, 38, 6)); d.Line(Pn("#7DF0A2", 9), G("M86,128 L104,144 L86,160 M116,164 L148,164")); d.Line(Pn("#0A151D", 2.5), RR(68, 100, 120, 92, 8)); }
-        static void Zip(D d) { for (int i = 0; i < 7; i++) { d.Fill(L(90, "#B9CCD6", 0, "#6D8B9B", 1), RR(i % 2 == 0 ? 112 : 128, 18 + i * 17, 18, 11, 2)); } var b = RR(104, 138, 50, 66, 10); d.Fill(L(90, "#FFF0B0", 0, "#F5B22C", .5, "#C9850F", 1), b); d.Fill(S("#7A4A00", .75), RR(118, 170, 22, 24, 5)); d.Fill(L(90, "#FFFFFF@.8", 0, "#FFFFFF@.1", 1), RR(108, 142, 42, 20, 7)); d.Line(Pn("#8E5A06", 3), b); }
-        static void AppWindow(D d) { d.Shadow(128, 224, 108, 16, .5); d.Fill(L(90, "#D9F6FF", 0, "#6FC5EA", .4, "#1B7DB8", 1), RR(18, 38, 220, 176, 13)); d.Fill(L(90, "#FFFFFF@.9", 0, "#FFFFFF@.1", 1), RR(22, 42, 212, 22, 9)); d.Fill(L(90, "#FFB59A", 0, "#D9401F", 1), RR(202, 44, 26, 16, 4)); d.Fill(L(90, "#FFFFFF", 0, "#E1F0F8", 1), RR(30, 70, 196, 132, 5)); AppOrb(d, 128, 136, 46); d.Line(Pn("#0C4C78", 3), RR(18, 38, 220, 176, 13)); }
-        static void Restore(D d) { d.Shadow(128, 228, 92, 14, .45); d.Fill(R(.42, .3, .85, "#E8FFD0", 0, "#74CF4B", .45, "#1F8A34", .85, "#0E5C26", 1), El(128, 124, 104, 104)); d.Line(new Pen(S("#FFFFFF"), 19) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Flat }, G("M178,150 A54,54 0 1 1 164,84")); d.Fill(S("#FFFFFF"), G("M184,58 L188,116 L132,104 Z")); d.Fill(L(90, "#FFFFFF@.7", 0, "#FFFFFF@.05", 1), G("M128,26 C180,26 214,60 220,98 C190,116 160,104 128,104 C96,104 66,116 36,98 C42,60 76,26 128,26 Z")); d.Line(Pn("#0A4A1D", 4), El(128, 124, 104, 104)); }
-        static void Magnifier(D d) { d.Shadow(120, 226, 80, 12, .35); d.Line(new Pen(L(0, "#F7C04A", 0, "#A9670A", 1), 30) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, G("M158,162 L214,218")); d.Fill(R(.4, .3, .8, "#FFFFFF@.85", 0, "#9BE4FA@.6", .6, "#2E9AD6@.65", 1), El(104, 104, 74, 74)); d.Line(new Pen(L(90, "#FFFFFF", 0, "#7C95A3", 1), 15), El(104, 104, 76, 76)); d.Line(Pn("#3E5564", 3), El(104, 104, 84, 84)); d.Fill(L(90, "#FFFFFF@.9", 0, "#FFFFFF@0", 1), El(92, 76, 40, 26)); }
+        public static Dictionary<string, Action<D>> All = Scenes.ToDictionary(x => x.Key, x => Scene.Of(x.Value));
+        /// <summary>The mark, for places that are not icons: installer pictures.</summary>
+        public static void AppOrb(D d, double cx, double cy, double r) { d.PushTransform(new TranslateTransform(cx - 128, cy - 126)); d.PushTransform(new ScaleTransform(r / 111, r / 111, 128, 126)); All["app"](d); d.Pop(); d.Pop(); }
     }
 }

@@ -17,6 +17,7 @@ namespace FrutigerAero.Ui
         static readonly IEasingFunction Out = Frozen(new CubicEase { EasingMode = EasingMode.EaseOut }), In = Frozen(new QuadraticEase { EasingMode = EasingMode.EaseIn });
         static IEasingFunction Frozen(EasingFunctionBase e) { e.Freeze(); return e; }
         public static DoubleAnimation To(double to, int ms, bool leaving = false) => new DoubleAnimation(to, TimeSpan.FromMilliseconds(On ? ms : 0)) { EasingFunction = leaving ? In : Out };
+        public static DoubleAnimation From(double from, double to, int ms) { var a = To(to, ms); a.From = from; return a; }
         public static void Fade(UIElement e, double to, int ms = Normal) => e.BeginAnimation(UIElement.OpacityProperty, To(to, ms));
         /// <summary>A glow under the pointer: on at once, off gently.</summary>
         public static void Glow(UIElement e, bool on, double full = 1) => Fade(e, on ? full : 0, on ? Fast : Slow);

@@ -96,7 +96,7 @@ namespace AeroGadgets
             _tick.Tick += (s, e) => { if (!_body.IsVisible || DateTime.UtcNow - _drawn < TimeSpan.FromSeconds(10) && Gadget.Every < TimeSpan.FromSeconds(10) && Win.Covered(new WindowInteropHelper(this).Handle)) return; _drawn = DateTime.UtcNow; try { Gadget.Tick(); } catch (Exception x) when (!(x is OutOfMemoryException)) { _tick.Stop(); _h.C.Engine.Log.Error(Type.Name + " gadget stopped", x); } }; SourceInitialized += (s, e) => { Win.Tool(this); HwndSource.FromHwnd(new WindowInteropHelper(this).Handle).AddHook(Hook); Layer(); }; Rebuild(); Inside();
         }
         static bool Inside<T>(DependencyObject o) where T : DependencyObject { for (; o != null; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o)) if (o is T) return true; return false; }
-        static void Fade(UIElement e, double to) => e.BeginAnimation(OpacityProperty, SystemParameters.ClientAreaAnimation ? new DoubleAnimation(to, TimeSpan.FromMilliseconds(160)) : new DoubleAnimation(to, TimeSpan.Zero));
+        static void Fade(UIElement e, double to) => Motion.Fade(e, to);
 
         /// <summary>The shadow is drawn once from the outline and kept, so a moving needle does not cause it to be blurred again.</summary>
         static UIElement Shadow(Geometry shape)
@@ -132,7 +132,7 @@ namespace AeroGadgets
         void Release() { if (!_down) return; _down = false; ReleaseMouseCapture(); if (!Dragging) return; Dragging = false; Cursor = null; Inside(); _h.Dropped(this); }
         public void Glide(double x, double y)
         {
-            Data.X = x; Data.Y = y; if (!IsLoaded || !SystemParameters.ClientAreaAnimation) { Left = x; Top = y; return; } void A(DependencyProperty p, double to) { var a = new DoubleAnimation(to, TimeSpan.FromMilliseconds(220)) { EasingFunction = new QuadraticEase(), FillBehavior = FillBehavior.Stop }; a.Completed += (s, e) => { if (!Dragging) SetValue(p, to); }; BeginAnimation(p, a); } A(LeftProperty, x); A(TopProperty, y);
+            Data.X = x; Data.Y = y; if (!IsLoaded || !SystemParameters.ClientAreaAnimation) { Left = x; Top = y; return; } void A(DependencyProperty p, double to) { var a = Motion.To(to, Motion.Normal); a.FillBehavior = FillBehavior.Stop; a.Completed += (s, e) => { if (!Dragging) SetValue(p, to); }; BeginAnimation(p, a); } A(LeftProperty, x); A(TopProperty, y);
         }
         protected override void OnPreviewKeyDown(KeyEventArgs e) { if (e.Key == Key.Apps || e.Key == Key.F10 && (Keyboard.Modifiers & ModifierKeys.Shift) != 0) if (!(e.OriginalSource is TextBox)) { var m = Menu(); m.PlacementTarget = this; m.IsOpen = true; e.Handled = true; } base.OnPreviewKeyDown(e); }
 

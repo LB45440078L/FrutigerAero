@@ -50,7 +50,7 @@ namespace FrutigerAero.Ui
     public sealed class CaptionBar : Grid
     {
         public const double Strip = 30; public readonly TextBlock Name1 = new TextBlock { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, Margin = new Thickness(7, 0, 12, 1) }; public readonly Image Picture = new Image { Width = 16, Height = 16, Margin = new Thickness(9, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center }; public CaptionButtons Buttons;
-        readonly Border _glow = new Border { Height = 20, CornerRadius = new CornerRadius(10), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-6, 0, 0, 0), IsHitTestVisible = false }; readonly StackPanel _left = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+        readonly Border _glow = new Border { Height = 20, CornerRadius = new CornerRadius(8), VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-6, 0, 0, 0), IsHitTestVisible = false }; readonly StackPanel _left = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
         public CaptionBar()
         {
             Height = Strip; Background = Brushes.Transparent; ColumnDefinitions.Add(new ColumnDefinition()); ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); _glow.Effect = new BlurEffect { Radius = 9 };

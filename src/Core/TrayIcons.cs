@@ -46,7 +46,11 @@ namespace FrutigerAero
         void Drop(TrayIcon i) { All.Remove(i); if (i.Picture != IntPtr.Zero) _free(i.Picture); i.Picture = IntPtr.Zero; }
         /// <summary>Forgets icons whose program has ended without saying goodbye.</summary>
         public void Sweep() { var gone = All.Where(i => !_exists(i.Window)).ToList(); foreach (var i in gone) Drop(i); if (gone.Count > 0) Changed?.Invoke(); }
-        public IEnumerable<TrayIcon> Visible => All.Where(i => !i.Hidden && i.Picture != IntPtr.Zero);
+        /// <summary>Volume, network, battery and notifications of Windows itself. The Aero taskbar has buttons of its own for them.</summary>
+        static bool OwnButton(Guid g) { var s = g.ToString(); return s.EndsWith("-23e3-4229-82c1-e41cb67d5b9c", StringComparison.Ordinal) && (s.StartsWith("7820ae73", StringComparison.Ordinal) || s.StartsWith("7820ae74", StringComparison.Ordinal) || s.StartsWith("7820ae75", StringComparison.Ordinal) || s.StartsWith("7820ae76", StringComparison.Ordinal)); }
+        public IEnumerable<TrayIcon> Visible => All.Where(i => !i.Hidden && i.Picture != IntPtr.Zero && !OwnButton(i.Guid));
+        /// <summary>Whether a picture (32 bits per pixel, blue first) is nearly white, as symbols made for a dark taskbar are. It needs something dark behind it then.</summary>
+        public static bool IsPale(byte[] p) { double light = 0, all = 0; for (int i = 0; i + 3 < p.Length; i += 4) { double a = p[i + 3] / 255.0; light += a * Math.Min(p[i], Math.Min(p[i + 1], p[i + 2])) / 255; all += a; } return all > 0 && light / all > .8; }
 
         public enum Click { Left, Double, Right, Middle, Hover }
         /// <summary>The messages a program expects for one click: which ones, and in which form, depends on the version it asked for.</summary>

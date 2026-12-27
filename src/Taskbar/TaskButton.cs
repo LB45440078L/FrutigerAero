@@ -38,7 +38,7 @@ namespace AeroTaskbar
         public ImageSource Picture { get => _icon.Source; set { if (_icon.Source == value) return; _icon.Source = value; if (value is BitmapSource b) { _hue = MainColour(b); Hue(); } } }
         void Hue() { _glow.GradientStops = new GradientStopCollection { new GradientStop(Color.FromArgb(235, Up(_hue.R), Up(_hue.G), Up(_hue.B)), 0), new GradientStop(Color.FromArgb(150, _hue.R, _hue.G, _hue.B), .42), new GradientStop(Color.FromArgb(0, _hue.R, _hue.G, _hue.B), 1) }; }
         static byte Up(byte v) => (byte)(v + (255 - v) * .55);
-        void Light(bool on) => _light.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(!SystemParameters.ClientAreaAnimation ? 0 : on ? 120 : 260)));
+        void Light(bool on) => Motion.Glow(_light, on);
 
         /// <param name="label">Null for an icon alone.</param>
         public void Set(string name, bool running, bool active, int count, bool attention, string label, double width)

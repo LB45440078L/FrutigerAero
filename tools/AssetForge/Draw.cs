@@ -11,6 +11,8 @@ namespace AssetForge
     /// <summary>Small vector toolkit: every icon is drawn on a 256x256 canvas and rasterised per size.</summary>
     static class Draw
     {
+        /// <summary>The size being drawn, so that a picture can leave out what would be noise when small.</summary>
+        [ThreadStatic] public static int Size;
         public static Color C(string hex, double a = 1) { var c = (Color)ColorConverter.ConvertFromString(hex); c.A = (byte)(255 * a); return c; }
         public static Brush S(string hex, double a = 1) => new SolidColorBrush(C(hex, a));
         public static Pen Pn(string hex, double w, double a = 1) => new Pen(S(hex, a), w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
@@ -45,7 +47,7 @@ namespace AssetForge
         /// <summary>Rasterises at up to 8x and averages down in premultiplied space, which keeps small sizes crisp.</summary>
         public static byte[] Raster(Action<DrawingContext> paint, int size, double canvas = 256)
         {
-            int k = size <= 48 ? 8 : size <= 128 ? 4 : 2, n = size * k; var v = new DrawingVisual();
+            int k = size <= 48 ? 8 : size <= 128 ? 4 : 2, n = size * k; Size = size; var v = new DrawingVisual(); RenderOptions.SetBitmapScalingMode(v, BitmapScalingMode.HighQuality);
             using (var d = v.RenderOpen()) { d.PushTransform(new ScaleTransform(n / canvas, n / canvas)); paint(d); d.Pop(); }
             var rt = new RenderTargetBitmap(n, n, 96, 96, PixelFormats.Pbgra32); rt.Render(v);
             var src = new byte[n * n * 4]; rt.CopyPixels(src, n * 4, 0); var dst = new byte[size * size * 4];

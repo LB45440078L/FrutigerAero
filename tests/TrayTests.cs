@@ -37,6 +37,8 @@ namespace FrutigerAero.Tests
             var i = new TrayIcon { Id = 5, Callback = 0x8001, Version = version }; foreach (var c in new[] { Tuple.Create(TrayIcons.Click.Left, left), Tuple.Create(TrayIcons.Click.Right, right) }) { var m = TrayIcons.Messages(i, c.Item1, 100, 200); Assert.Equal(c.Item2, m.Select(x => x.Item3.ToInt32())); Assert.All(m, x => Assert.Equal(new IntPtr(5), x.Item2)); }
         }
         [Fact] public void Newer_programs_get_the_place_too() { var i = new TrayIcon { Id = 5, Callback = 0x8001, Version = 4 }; var m = TrayIcons.Messages(i, TrayIcons.Click.Right, -20, 300).Last(); Assert.Equal(-20, (short)(m.Item2.ToInt64() & 0xFFFF)); Assert.Equal(300, (short)(m.Item2.ToInt64() >> 16 & 0xFFFF)); Assert.Equal(0x7B, m.Item3.ToInt32() & 0xFFFF); Assert.Equal(5, m.Item3.ToInt32() >> 16); }
+        [Fact] public void Icons_of_windows_that_have_a_button_already_are_left_out() { var t = New(); t.Read(Say(0, flags: 0x27, guid: new Guid("7820ae74-23e3-4229-82c1-e41cb67d5b9c"))); t.Read(Say(0, id: 2, flags: 0x27, guid: new Guid("7820ae78-23e3-4229-82c1-e41cb67d5b9c"))); Assert.Equal(2, t.All.Count); Assert.Equal(2u, Assert.Single(t.Visible).Id); }
+        [Fact] public void White_symbols_are_recognised() { Assert.True(TrayIcons.IsPale(new byte[] { 255, 255, 255, 255, 0, 0, 0, 0 })); Assert.False(TrayIcons.IsPale(new byte[] { 200, 90, 20, 255, 255, 255, 255, 255 })); Assert.False(TrayIcons.IsPale(new byte[8])); }
         [Fact] public void Setting_the_version_is_remembered() { var t = New(); t.Read(Say(0)); t.Read(Say(4, version: 4)); Assert.Equal(4u, t.All[0].Version); }
 
         // --- wireless networks ------------------------------------------------------------------------------------------------

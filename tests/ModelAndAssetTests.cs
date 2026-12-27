@@ -22,6 +22,11 @@ namespace FrutigerAero.Tests
         {
             var p = new ProductPaths(Repo, Path.GetTempPath()); foreach (var n in Profiles.Names) { var s = Profiles.Create(n); Assert.True(File.Exists(Asset("Wallpapers", s.Wallpaper)), s.Wallpaper); foreach (var c in Planner.Build(s, p, DriveSlot.Detect())) { var v = c.Value.Data; if (v == null || !v.Contains("\\Assets\\")) continue; if (v.EndsWith(",0")) v = v.Substring(0, v.Length - 2); Assert.True(File.Exists(v), v); } }
         }
+        [Fact] public void Every_icon_the_programs_name_exists()
+        {
+            var own = Directory.GetFiles(Path.Combine(Repo, "src"), "*.cs", SearchOption.AllDirectories).Where(f => !f.Contains("\\obj\\")).SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"Art\.Icon\(\w+(?:\.Icons)?, ""([a-z_]+)""|Icon = ""([a-z_]+)"", Links|\[""(?:\{[0-9A-F-]{36}\}|Fonts)""\] = ""([a-z_]+)""").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value)).Distinct().ToList();
+            Assert.True(own.Count > 30, own.Count + " names found"); Assert.Empty(own.Where(n => !File.Exists(Asset("Icons", n + ".ico")) && !File.Exists(Asset("Icons", "Apps", n + ".ico"))));
+        }
         [Fact] public void Icons_have_every_size_with_real_pixels()
         {
             foreach (var f in Directory.GetFiles(Asset("Icons"), "*.ico")) { var b = File.ReadAllBytes(f); int n = BitConverter.ToInt16(b, 4); Assert.Equal(9, n); Assert.Equal(1, BitConverter.ToInt16(b, 2)); for (int i = 0; i < n; i++) { int len = BitConverter.ToInt32(b, 6 + i * 16 + 8), off = BitConverter.ToInt32(b, 6 + i * 16 + 12); Assert.True(off + len <= b.Length && len > 100, f); } foreach (var s in new[] { 16, 32, 48 }) using (var ic = new System.Drawing.Icon(f, s, s)) using (var bm = ic.ToBitmap()) { Assert.Equal(s, bm.Width); int solid = 0; for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) if (bm.GetPixel(x, y).A > 200) solid++; Assert.True(solid > s * s / 8, Path.GetFileName(f) + " " + s + ": " + solid); } }

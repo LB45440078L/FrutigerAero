@@ -1,6 +1,18 @@
 # Design system
 
-**Idea:** clean air, clear water, polished glass. Light is the primary variant; dark uses the same shapes over deep blue.
+This document defines what Frutiger Aero means in this project. The rules are numbered. Those marked **[test]** are checked by `tests/DesignTests.cs` or the test named, and a build that breaks one fails. The others are checked by eye before a release.
+
+## What makes it Frutiger Aero
+
+The style was common from about 2004 to 2013. We take five things from it and leave the rest:
+
+1. **Things look like things.** A folder is a folder with paper in it. A control looks as if it can be pressed.
+2. **Glass, water, air and leaves.** Materials let light through. Colours come from sky, sea and grass.
+3. **One light.** It falls from above, slightly from the left, through a large window. Everything on the screen stands in the same room.
+4. **Depth with a reason.** What lies on top is closer, so it throws a shadow. What is only decoration has no depth.
+5. **Clear, humanist type.** Text stays plain, dark on light or light on dark, and never shines.
+
+It is **not**: bubbles on every surface, lens flares, neon edges, rainbow gradients, a white half-moon on top of everything, or a coloured square with a white symbol for every program.
 
 ## Colour
 
@@ -12,41 +24,39 @@
 | Lagoon | `#0E8C97` | | Sunlight | `#C98A10` |
 | Turquoise | `#12A5A0` | | Graphite | `#4C6070` |
 
-One accent produces the seven shades Windows needs, the taskbar tone, the frame tint and the app's own colours. Selection colours are darkened until white text reaches a contrast of 4.5:1. Exact values live in `src/Core/Settings.cs` (`Tint`) and `src/App/GlassWindow.cs` (`Tokens`).
+- **C1 [test]** Windows and controls take their colours from the palette (`Tokens` in `src/Ui/GlassWindow.cs`, `Tint` in `src/Core/Settings.cs`). Only files that draw pictures or hold colours as data may name colours, and the test limits how many.
+- **C2 [test: `ModelAndAssetTests`]** White text on a selection has a contrast of at least 4.5 : 1 in every palette.
+- **C3** One accent per window. Red means close, delete or danger; green means go, done or healthy; amber means attention. Colour is never the only sign.
+- **C4** A shadow or a dark edge is a dark blue, never black.
 
-## Materials
+## Materials of windows
 
 | Level | Use | Made of |
 |---|---|---|
-| A. Glass | Title bars, the app's outer frame, Aero Start | Windows acrylic, tinted |
-| B. Gloss | Taskbar, hero banner, buttons | Upper highlight, thin bright edge, darker lower half |
-| C. Frost | Navigation, cards | Translucent white or navy with a fine border |
-| D. Paper | Text areas | Nearly solid, so text is always readable |
+| A. Glass | Title bars, outer frames, taskbar, its panels, Aero Start | What is behind, tinted; a bright inner edge and a dark outer edge |
+| B. Gloss | Buttons, tabs, headers | Light upper half, a step in the middle, light again at the bottom |
+| C. Frost | Navigation, cards, footers | Translucent white or navy with a fine edge |
+| D. Paper | Text, lists, tables | Nearly solid, so that text is always readable |
 
-When transparency is off or unavailable, every level has a solid colour.
+- **G1** Text longer than a label stands on frost or paper, never on glass.
+- **G2** Glass holds paper; paper does not hold glass. No glass on glass.
+- **G3** When transparency is off or not available, every level has a solid colour.
 
-## Shape, type, motion
+## Shape
 
-- Windows use the system corner setting. In the app, corners are small on controls and slightly larger on cards and panels.
-- Text uses Segoe UI from Windows. No font is shipped.
-- Every window has the same title bar: icon and title on a soft white glow, and three glass buttons that hang from the top edge. Close is red.
-- Tabs, tables, menus and scroll bars are glossy and defined once, in `src/Ui/Theme.xaml`.
-- On/off choices are check boxes with a blue tick, and places to go are blue links.
-- Folder windows and the Control Panel share one glass strip: round buttons, breadcrumb, search (`src/Ui/Chrome`).
+- **S1 [test]** Corners follow one scale: 3 for controls, 5 for cards and menus, 8 for windows and panels. A shape one unit inside another uses 2, 4 or 7, so that the edges stay parallel.
+- **S2** Every window has the same title bar: icon and title on a soft glow, and three glass buttons that hang from the top edge.
+- **S3** Tabs, tables, menus and scroll bars are defined once, in `src/Ui/Theme.xaml`. Folder windows and the Control Panel share one strip in `src/Ui/Chrome`.
 
-## Accessibility
+## Type
 
-`src/Ui/Access.cs` holds what all windows share.
+- **T1 [test]** Segoe UI for everything, Consolas for code and the terminal, the symbol fonts of Windows, and Segoe Print on the paper of the notes gadget. No font is shipped.
+- **T2** At most three sizes in one window: title, text, note. Emphasis by weight, not by colour.
 
-- **Contrast themes:** the palette is replaced by the system colours, and glass and gloss are turned off.
-- **Text size:** text and controls grow with the setting of Windows.
-- **Screen readers:** headings, names for every control, and announcements for results, errors and progress.
-- **Keyboard:** F6 moves between the parts of a window. Every step of an assistant sets the focus.
-- **Progress bars** move a light inside the bar with a mask, so that nothing can leave its edges at any size.
+## Movement
 
-## Motion
-
-All movement goes through `src/Ui/Motion.cs`.
+- **M1 [test]** All movement goes through `src/Ui/Motion.cs`, which knows the times below.
+- **M2** Nothing moves when Windows is set to show no animations.
 
 | What | Time |
 |---|---|
@@ -55,8 +65,57 @@ All movement goes through `src/Ui/Motion.cs`.
 | New page, panel or menu: fades in and slides 8 to 14 pixels | 200 ms |
 | Leaving | 110 ms |
 
-Things arrive fast and settle gently, and leave faster than they came. Nothing moves when Windows is set to show no animations. The times follow the research summarised by the [Nielsen Norman Group](https://www.nngroup.com/articles/animation-duration/) and Microsoft's [guidelines for animations](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-animations).
+Things arrive fast and settle gently, and leave faster than they came. The times follow the research summarised by the [Nielsen Norman Group](https://www.nngroup.com/articles/animation-duration/) and Microsoft's [guidelines for animations](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-animations).
+
+## Patterns
+
+| Situation | Use | Not |
+|---|---|---|
+| On or off | Check box with a blue tick, or a lit tile in a taskbar panel | A sliding switch |
+| Go somewhere | Blue link, underlined under the pointer | A button |
+| Do something | Glossy button; the main one of a window is tinted | Two tinted buttons side by side |
+| Choose one of few | Radio buttons | A list that must be opened |
+| Set an amount | Slider with a glass thumb and the number beside it | A slider without a number |
+| Taskbar panel | One glass frame, paper inside, one link to more settings at the bottom | Several floating cards |
+
+- **P1** Every control works. A switch that does nothing is not shown; a function that this computer lacks is left out or explained.
+- **P2** A panel opens above its button, closes with the same button, with Esc and with a click elsewhere, and never covers the taskbar.
+- **P3** An action that loses something asks first and says what is lost.
+
+## Icons
+
+Icons are not painted. `tools/AssetForge/Relief.cs` gives every part a rounded body and a material and lights it, so all icons share the same light because they are made by the same lamp.
+
+- **I1 [test]** An icon is described by parts and materials only. It never paints its own shine or shadow.
+- **I2 [test]** Free outline first. A program is shown as an object or as its mark standing free. A pane of glass behind it is allowed only where the mark is letters or a symbol in a frame. Nothing is cut off at the edge.
+- **I3 [test]** Light comes from above. A window is reflected in the upper part of glass, light that went through gathers at the bottom, and that light has the colour of the glass.
+- **I4 [test]** Every object stands on a small, soft, dark blue shadow. It floats only if the thing itself flies.
+- **I5 [test]** No pure black. Edges are a darker tone of the object's own colour.
+- **I6 [test]** At 16 pixels the icon is still seen on white and on dark. For 24 pixels and below there is a drawing of its own with fewer and larger parts.
+- **I7** One idea per icon, at most three materials and two strong colours, unless the mark itself has more.
+- **I8** Nothing is copied. Icons for Microsoft programs show the kind of program, not a logo. Marks of other companies are drawn anew and credited in [TRADEMARKS](../TRADEMARKS.md).
+
+| Material | For | Behaviour |
+|---|---|---|
+| Glass | Balls, bubbles, marks | Clear reflection, light gathers at the bottom |
+| Lacquer | Folders, handles, cases | Softer reflection, strong shading |
+| Porcelain | White signs on glass | Weak reflection, cool shading |
+| Satin | Drives, plastic | Almost no reflection |
+| Paper | Pages, photos | No reflection, thin edge |
+| Chrome | Gears, rings, stands | Reflects a bright sky above a dark ground |
+
+`AssetForge.exe try <folder> <names…>` draws a sheet with every size on light and dark. Look at it before an icon is accepted.
+
+## Accessibility
+
+`src/Ui/Access.cs` holds what all windows share.
+
+- **A1 [test: `AccessTests`]** Contrast themes: the palette is replaced by the system colours, and glass and gloss are turned off.
+- **A2** Text and controls grow with the text size of Windows.
+- **A3** Headings, names for every control, and announcements for results, errors and progress reach a screen reader.
+- **A4** Everything works from the keyboard. F6 moves between the parts of a window.
+- **A5** Progress bars move a light inside the bar with a mask, so that nothing can leave its edges at any size.
 
 ## Artwork
 
-96 program icons, 40 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated, and none is copied from Windows. Icons for Microsoft programs show the kind of program, not a logo. The icons of 17 programs by other companies resemble their marks, see [TRADEMARKS](../TRADEMARKS.md).
+96 program icons, 40 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.

@@ -32,7 +32,14 @@ if (-not (Test-Path $dotnet) -or -not (Test-Path $wix)) { throw 'Build tools are
 if ($Assets) {
     Write-Host 'Assets'; $forge = "$root\build\forge"
     Invoke-Tool 'AssetForge' $dotnet @('build', "$root\tools\AssetForge", '-c', 'Release', '-v', 'q', '-o', $forge)
-    foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('apps', "$root\assets\Icons\Apps"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
+    # Every part draws on its own, so four processes at a time share the work.
+    $parts = @(, @('installer', "$root\installer\art")) + , @('cursors', "$root\assets\Cursors") + , @('sounds', "$root\assets\Sounds") + , @('icons', "$root\assets\Icons", '1/2') + , @('icons', "$root\assets\Icons", '2/2')
+    foreach ($i in 1..4) { $parts += , @('apps', "$root\assets\Icons\Apps", "$i/4") }; $parts += , @('walls', "$root\assets\Wallpapers", '3840', '2400')
+    $run = @(); foreach ($x in $parts) {
+        while (@($run | Where-Object { -not $_.HasExited }).Count -ge 4) { Start-Sleep -Milliseconds 200 }
+        $q = Start-Process "$forge\AssetForge.exe" (($x | ForEach-Object { '"' + $_ + '"' }) -join ' ') -NoNewWindow -PassThru; $null = $q.Handle; $run += $q
+    }
+    $run | ForEach-Object { $_.WaitForExit(); if ($_.ExitCode) { throw "Drawing the artwork failed ($($_.StartInfo.Arguments), exit code $($_.ExitCode))." } }
 }
 Write-Host 'Compile'
 $projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Calculator', 'Notepad', 'Paint', 'Photos', 'Snip', 'Tasks', 'Terminal', 'Store', 'Mail', 'Agent', 'Ctl', 'Screensaver'
