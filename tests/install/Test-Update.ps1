@@ -11,12 +11,31 @@ function Get-Entry { Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentV
 function Get-Ids { $h = @{}; Get-ChildItem $app -Recurse -File | ForEach-Object { $h[$_.FullName.Substring($app.Length + 1)] = @(((& fsutil file queryFileID $_.FullName) -replace '.*(0x\w+).*', '$1'), (Get-FileHash $_.FullName).Hash) }; $h }
 function Get-Version([string]$msi) { $i = New-Object -ComObject WindowsInstaller.Installer; $db = $i.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $i, @($msi, 0)); $v = $db.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $db, @("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='ProductVersion'")); [void]$v.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $v, $null); $r = $v.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $v, $null); $r.GetType().InvokeMember('StringData', 'GetProperty', $null, $r, 1); [void]$v.GetType().InvokeMember('Close', 'InvokeMethod', $null, $v, $null); foreach ($o in $r, $v, $db, $i) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($o) } }
 function Get-Originals { $b = Get-Content "$data\backup\baseline.json" -Raw -Encoding UTF8 | ConvertFrom-Json; $h = @{}; foreach ($e in $b.Registry) { $h["$($e.Path)|$($e.Name)"] = "$($e.Existed) $($e.Original | ConvertTo-Json -Compress -Depth 5)" }; $h['(created)'] = $b.Created; $h['(others)'] = $b.Facets | ConvertTo-Json -Compress -Depth 9; $h } # what the theme wrote is also in the file, and may change
+function Get-Shell { [uint32]$n = 0; $h = [Hold]::FindWindowW('Shell_TrayWnd', $null); if ($h -ne [IntPtr]::Zero) { [void][Hold]::GetWindowThreadProcessId($h, [ref]$n); [int]$n } }
+function Test-Holding([int]$n) { for ($i = 0; $i -lt 30; $i++) { if ((Get-Process -Id $n).Modules.ModuleName -contains 'AeroSkin.dll') { return $true }; Start-Sleep -Milliseconds 200 } }
+# Keeps the library in Explorer for as long as it runs, in the way the agent brings it there.
+function Start-Holder {
+    $code = @'
+$t = Add-Type -PassThru -Name H -MemberDefinition @"
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string n);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, IntPtr p);
+[DllImport(@"LIBRARY")] public static extern IntPtr SkinAttach(uint t);
+"@
+[void]$t::SkinAttach($t::GetWindowThreadProcessId($t::FindWindowW('Shell_TrayWnd', $null), [IntPtr]::Zero)); Start-Sleep 600
+'@
+    $code.Replace('LIBRARY', "$app\AeroSkin.dll") | Set-Content "$Out\holder.ps1" -Encoding UTF8; Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -File `"$Out\holder.ps1`"" -PassThru -WindowStyle Hidden
+}
 function Get-State { (& "$app\aeroctl.exe" status | Select-String '^State:').Line }
+$begin = Get-Date; Add-Type 'using System;using System.Runtime.InteropServices;public static class Hold{[DllImport("user32.dll",CharSet=CharSet.Unicode)]public static extern IntPtr FindWindowW(string c,string n);[DllImport("user32.dll")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}'
 $vOld = Get-Version $Old; $vNew = Get-Version $New; "update from $vOld to $vNew"
 
 '--- a theme that is on'
 Test-That 'the old version installs' ((Invoke-Msi 'old' "/i `"$Old`" /qn AEROPROFILE=`"Deep Glass`"") -eq 0); $before = Get-Ids; $s = Get-State; $s; Test-That 'its look is on' ($s -match 'Applied \(Deep Glass'); $base = Get-Originals
-Test-That 'the update installs' ((Invoke-Msi 'update' "/i `"$New`" /qn") -eq 0); $after = Get-Ids; $e = @(Get-Entry); Test-That 'one entry, with the new version' ($e.Count -eq 1 -and $e[0].DisplayVersion -eq $vNew)
+# Explorer has our library loaded, as on a real desktop. An installer that closes it leaves a black screen, which once happened.
+Start-Sleep 3; $shell = Get-Shell; Test-That 'Explorer runs' $shell; $holder = Start-Holder; Test-That 'it has the Aero library loaded' (Test-Holding $shell)
+$seen = Start-Job { param($n) while ($true) { if (-not (Get-Process -Id $n -ErrorAction SilentlyContinue)) { "gone at $(Get-Date -Format HH:mm:ss.fff)"; break }; Start-Sleep -Milliseconds 100 } } -ArgumentList $shell
+$code = Invoke-Msi 'update' "/i `"$New`" /qn"; Test-That "the update installs, and needs no restart ($code)" ($code -eq 0); Test-That 'Explorer was never closed' ((Get-Shell) -eq $shell -and $seen.State -eq 'Running'); Receive-Job $seen; Stop-Job $seen; Test-That 'the other program was not closed either' (-not $holder.HasExited); if (-not $holder.HasExited) { $holder.Kill() }
+Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Microsoft-Windows-RestartManager'; StartTime = $begin } -ErrorAction SilentlyContinue | Where-Object Id -notin 10000, 10001 | ForEach-Object { "$($_.Id) $($_.Message)" }; $after = Get-Ids; $e = @(Get-Entry); Test-That 'one entry, with the new version' ($e.Count -eq 1 -and $e[0].DisplayVersion -eq $vNew)
 $s = Get-State; $s; Test-That 'the look is kept' ($s -match 'Applied \(Deep Glass'); $now = Get-Originals; $lost = @($base.Keys | Where-Object { $now[$_] -ne $base[$_] }); Test-That "the original values are still in the backup ($($base.Count))" ($base.Count -gt 50 -and $lost.Count -eq 0); $lost | Select-Object -First 10 | ForEach-Object { "$_ : $($base[$_]) -> $($now[$_])" }
 $same = @($before.Keys | Where-Object { $after[$_] -and $after[$_][1] -eq $before[$_][1] }); $rewritten = @($same | Where-Object { $after[$_][0] -ne $before[$_][0] }); $changed = @($after.Keys | Where-Object { $before[$_] -and $after[$_][1] -ne $before[$_][1] }); "$($after.Count) files: $($same.Count) the same, $($changed.Count) changed, $(@($after.Keys | Where-Object { -not $before[$_] }).Count) new"
 Test-That 'files that are the same were not written again' ($same.Count -gt 0 -and $rewritten.Count -eq 0); $rewritten | Select-Object -First 10; Test-That 'the programs have the new version' ((Get-Item "$app\FrutigerAero.exe").VersionInfo.FileVersion -like "$vNew*")

@@ -400,6 +400,22 @@ namespace FrutigerAero
 
     public static class ExplorerControl
     {
+        static bool Taskbar => Native.FindWindowExW(IntPtr.Zero, IntPtr.Zero, "Shell_TrayWnd", null) != IntPtr.Zero; static string Exe => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        /// <summary>False on a PC that was set up with another shell; there nothing is started.</summary>
+        static bool Usual() { foreach (var root in new[] { Microsoft.Win32.Registry.CurrentUser, Microsoft.Win32.Registry.LocalMachine }) using (var k = root.OpenSubKey(@"Software\Microsoft\Windows NT\CurrentVersion\Winlogon")) if (k?.GetValue("Shell") is string s && s.Trim().Length > 0) return s.Trim().EndsWith("explorer.exe", StringComparison.OrdinalIgnoreCase); return true; }
+        /// <summary>
+        /// Without Explorer there is no desktop, only black. While and after an update this looks after it, and starts it when it has been gone for longer than
+        /// Windows needs to bring it back by itself. Returns how often it had to.
+        /// </summary>
+        public static int KeepAlive(Log log, TimeSpan watch, Func<bool> there = null, Action start = null, int patience = 3000)
+        {
+            if (there == null && !Usual()) return 0; there = there ?? (() => Taskbar); start = start ?? (() => Process.Start(Exe)?.Dispose()); int started = 0; var clock = Stopwatch.StartNew(); long gone = -1;
+            while (true)
+            {
+                if (there()) { gone = -1; if (clock.Elapsed >= watch) return started; } else if (gone < 0) gone = clock.ElapsedMilliseconds; else if (clock.ElapsedMilliseconds - gone >= patience) { if (started == 3) return started; log.Warn("Explorer was not running. It has been started."); start(); started++; gone = clock.ElapsedMilliseconds + patience; }
+                Thread.Sleep(Math.Min(250, patience / 4 + 1));
+            }
+        }
         /// <summary>Restarts only this session's shell. Only ever called after the user asks for it.</summary>
         public static bool Restart(ThemeEngine engine)
         {

@@ -11,6 +11,9 @@
     <!-- The version that is installed now, for the text of the setup window. -->
     <Property Id="OLDVERSION" Secure="yes"><RegistrySearch Id="OldM" Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\[WIX_UPGRADE_DETECTED]" Name="DisplayVersion" Type="raw"/><RegistrySearch Id="OldU" Root="HKCU" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\[WIX_UPGRADE_DETECTED]" Name="DisplayVersion" Type="raw"/></Property>
     <Property Id="AEROOPEN" Secure="yes"/>
+    <!-- Setup may look which programs use its files, but never closes one. It once closed Explorer and could not start it again, which left a black screen. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown"/><Property Id="MSIDISABLERMRESTART" Value="1"/>
+    <Binary Id="Helper" SourceFile="$(Helper)"/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
     <Icon Id="AppIcon" SourceFile="$(Stage)\Assets\Icons\app.ico"/>
     <Property Id="ALLUSERS" Value="2"/><Property Id="MSIINSTALLPERUSER" Value="1"/>
@@ -58,6 +61,7 @@
     <Icon Id="RestoreIcon" SourceFile="$(Stage)\Assets\Icons\restore.ico"/>
 
     <CustomAction Id="StopAgent" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet stop-agent" Execute="immediate" Return="ignore"/>
+    <CustomAction Id="FreeFiles" BinaryRef="Helper" ExeCommand="free &quot;[INSTALLFOLDER].&quot;" Execute="immediate" Return="ignore"/>
     <CustomAction Id="UndoTheme" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet uninstall-cleanup" Execute="rollback" Impersonate="yes" Return="ignore"/>
     <CustomAction Id="ApplyTheme" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet installer-apply [AEROPROFILE]" Execute="deferred" Impersonate="yes" Return="ignore"/>
     <CustomAction Id="RestoreLook" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot; /quiet uninstall-cleanup" Execute="deferred" Impersonate="yes" Return="ignore"/>
@@ -66,6 +70,7 @@
     <CustomAction Id="OpenApp" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]FrutigerAero.exe&quot;" Execute="immediate" Return="asyncNoWait"/>
     <InstallExecuteSequence>
       <Custom Action="StopAgent" Before="InstallValidate" Condition="Installed OR WIX_UPGRADE_DETECTED"/>
+      <Custom Action="FreeFiles" After="StopAgent" Condition="Installed OR WIX_UPGRADE_DETECTED"/>
       <Custom Action="RestoreLook" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE"/>
       <Custom Action="UndoTheme" After="InstallFiles" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED"/>
       <!-- Must run before the product is registered: a per-user install without administrator rights cannot roll its

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Travels inside the setup package and is never installed. It has no references, so it runs on its own. -->
+  <PropertyGroup><OutputType>WinExe</OutputType><AssemblyName>AeroSetupHelper</AssemblyName><RootNamespace>FrutigerAero.SetupHelper</RootNamespace></PropertyGroup>
+</Project>

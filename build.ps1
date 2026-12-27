@@ -37,6 +37,7 @@ if ($Assets) {
 Write-Host 'Compile'
 $projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Calculator', 'Notepad', 'Paint', 'Photos', 'Snip', 'Tasks', 'Terminal', 'Store', 'Mail', 'Agent', 'Ctl', 'Screensaver'
 foreach ($p in $projects) { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
+Invoke-Tool 'Setup helper' $dotnet @('build', "$root\src\Setup", '-c', 'Release', '-v', 'q')
 # AeroSkin.dll is the only native part. It needs the C++ build tools of Visual Studio 2022, which -GetTools does not download.
 $native = "$root\build\native"; New-Item -ItemType Directory -Force $native | Out-Null; Invoke-Tool 'AeroSkin (C++)' "$root\src\Skin\build.cmd" @($native)
 if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet @('test', "$root\tests", '-c', 'Release', '-v', 'm') }
@@ -47,7 +48,7 @@ foreach ($p in $projects) { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage 
 Copy-Item "$native\AeroSkin.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\LICENSE" "$stage\License.txt"; Copy-Item "$root\TRADEMARKS.md" "$stage\Trademarks.txt"; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
 Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
-try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-d', "Version=$version", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
+try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-d', "Version=$version", '-d', "Helper=$root\src\Setup\bin\Release\net48\AeroSetupHelper.exe", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
 Invoke-Tool 'Validate MSI (one ICE61 notice about same-version upgrades is expected)' $wix @('msi', 'validate', $msi)
 }
 New-Item -ItemType Directory -Force "$root\release\docs" | Out-Null

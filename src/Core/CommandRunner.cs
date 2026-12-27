@@ -35,6 +35,7 @@ namespace FrutigerAero
                     { var src = Path.Combine(e.Paths.Install, f); if (File.Exists(src)) File.Copy(src, Path.Combine(e.Paths.Data, f), true); }
                     return Print(r, o);
                 case "installer-apply": return InstallerApply(rest, e, o);
+                case "keep-shell": ExplorerControl.KeepAlive(e.Log, TimeSpan.FromSeconds(120)); return 0;
                 case "stop-agent": AgentControl.Stop(e.Log, true); return AgentControl.IsRunning ? 1 : 0;
                 default: o(Usage); return cmd == "help" ? 0 : 1;
             }
@@ -42,12 +43,15 @@ namespace FrutigerAero
         /// <summary>First install applies the chosen profile; upgrade and repair keep whatever the user has now.</summary>
         static int InstallerApply(string profile, ThemeEngine e, Action<string> o)
         {
+            ExplorerControl.KeepAlive(e.Log, TimeSpan.Zero); // the wallpaper needs Explorer, and so does the user
             var lines = new StringBuilder(); void Both(string x) { o(x); lines.AppendLine(x); }
             Both("Frutiger Aero installation report - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")); Both("Version " + typeof(CommandRunner).Assembly.GetName().Version.ToString(3) + " in " + e.Paths.Install);
             foreach (var x in Compatibility.Run()) Both("[" + x.Level + "] " + x.Title + ": " + x.Detail);
             int code = 0; bool active = e.State.Phase == EngineState.Applied; var name = Profiles.Names.FirstOrDefault(n => n.Equals(Profiles.Canonical(profile), StringComparison.OrdinalIgnoreCase)); // an update passes "keep": whoever has turned the theme off finds it off
             if (active) code = Print(e.Repair(), Both); else if (name == null) Both("Installed without changing how Windows looks."); else code = Print(e.Apply(Profiles.Create(name)), Both);
-            Directory.CreateDirectory(e.Paths.LogDir); File.WriteAllText(Path.Combine(e.Paths.LogDir, "install-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt"), lines.ToString()); return code;
+            Directory.CreateDirectory(e.Paths.LogDir); File.WriteAllText(Path.Combine(e.Paths.LogDir, "install-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt"), lines.ToString());
+            var app = Path.Combine(e.Paths.Install, "FrutigerAero.exe"); if (File.Exists(app) && !e.Paths.CustomData) try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(app, "/quiet keep-shell") { UseShellExecute = false })?.Dispose(); } catch (System.ComponentModel.Win32Exception) { } // looks on while setup finishes
+            return code;
         }
         static int Print(EngineResult r, Action<string> o) { foreach (var p in r.Problems) o("  ! " + p); o(r.Message); if (r.NeedsExplorerRestart) o("Restart File Explorer, or sign out and in, to finish."); return r.Success ? 0 : 1; }
     }
