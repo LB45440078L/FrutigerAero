@@ -1,6 +1,6 @@
 Third-party software in Frutiger Aero
 
-Aero Mail contains the libraries below, unchanged. Everything else is original.
+Aero Mail and Aero Browser contain the libraries below, unchanged. Aero Browser uses only the WebView2 SDK. Everything else is original.
 
 ==============================================================================
 

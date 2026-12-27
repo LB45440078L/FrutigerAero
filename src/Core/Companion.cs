@@ -11,7 +11,7 @@ namespace FrutigerAero
         public const string Start = "Start", Search = "Search", Gadgets = "Gadgets", Flip = "Flip", Taskbar = "Taskbar", Explorer = "Explorer", Frames = "Frames";
         public static readonly string[] All = { Start, Search, Gadgets, Flip, Taskbar, Explorer, Frames };
         /// <summary>Programs of their own. Turning the theme off leaves them open; only an update or removal, which replaces their files, closes them.</summary>
-        public static readonly string[] Programs = { "Calculator", "Notepad", "Paint", "Photos", "Snip", "Tasks", "Terminal", "Store", "Mail" };
+        public static readonly string[] Programs = { "Calculator", "Notepad", "Paint", "Photos", "Snip", "Tasks", "Terminal", "Store", "Mail", "Browser" };
         /// <summary>A build that runs with its own data folder is a world of its own, so trying it never disturbs the installed programs.</summary>
         static readonly string World = Isolated();
         static string Isolated() { var d = Environment.GetEnvironmentVariable("FRUTIGER_AERO_DATA"); if (string.IsNullOrEmpty(d)) return ""; uint h = 2166136261; foreach (var c in d.TrimEnd('\\').ToLowerInvariant()) h = unchecked((h ^ c) * 16777619); return "." + h.ToString("x8"); }

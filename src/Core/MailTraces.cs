@@ -20,9 +20,14 @@ namespace FrutigerAero
             int kept = 0; var d = Folder(p); if (Directory.Exists(d))
             {
                 foreach (var f in Directory.GetDirectories(d).Select(a => Path.Combine(a, "outbox")).Where(Directory.Exists).SelectMany(o => Directory.GetFiles(o, "*.eml"))) { keep = keep ?? (p.CustomData ? Path.Combine(p.Data, "Rescued") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Rescued by Frutiger Aero")); Directory.CreateDirectory(keep); File.Copy(f, Path.Combine(keep, "Not sent " + Path.GetFileName(f)), true); kept++; }
-                for (int i = 0; ; i++) try { foreach (var f in Directory.GetFiles(d, "*", SearchOption.AllDirectories)) if ((File.GetAttributes(f) & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(d, true); break; } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { if (i >= 12) break; Thread.Sleep(300); } // the page viewer lets go of its files a moment after the program has ended
+                Drop(d);
             }
             if (!p.CustomData) Vault.RemoveAll(); return kept;
+        }
+        /// <summary>What the page viewer of a program has kept: history, cookies, signed-in sites, copies of pages.</summary>
+        internal static void Drop(string d)
+        {
+            for (int i = 0; ; i++) try { foreach (var f in Directory.GetFiles(d, "*", SearchOption.AllDirectories)) if ((File.GetAttributes(f) & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, FileAttributes.Normal); Directory.Delete(d, true); break; } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { if (i >= 12) break; Thread.Sleep(300); } // the page viewer lets go of its files a moment after the program has ended
         }
     }
 }

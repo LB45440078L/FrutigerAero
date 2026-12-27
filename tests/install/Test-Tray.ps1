@@ -62,15 +62,16 @@ try
 }
 finally
 {
-    $e = $null; Get-ChildItem "$Out\data" -Recurse -Filter *.log | Get-Content | Select-Object -Last 12; if (-not $bar.HasExited) { $bar.Kill(); $bar.WaitForExit() }; if (-not $sample.HasExited) { $sample.Kill() }
+    $e = $null; Get-ChildItem "$Out\data" -Recurse -Filter *.log | Get-Content | Select-Object -Last 12; Add-Type -Path "$Stage\FrutigerAero.Core.dll"; Test-That 'the taskbar ends when it is asked to' ([FrutigerAero.Companion]::Close('Taskbar') -and $bar.WaitForExit(8000)); if (-not $bar.HasExited) { $bar.Kill(); $bar.WaitForExit() }; if (-not $sample.HasExited) { $sample.Kill() }
 }
 Test-That 'Explorer is still the same' ((Get-Shell) -eq $shell); Test-That 'the listener leaves Explorer when the taskbar ends' (Wait-For { (Get-Process -Id $shell).Modules.ModuleName -notcontains 'AeroTray.dll' }); Start-Sleep 7; Save-Screen 'after'
-if (Get-Process ShellHost -ErrorAction SilentlyContinue) { Test-That 'the listener leaves ShellHost too' (Wait-For { (Get-Process ShellHost).Modules.ModuleName -notcontains 'AeroTray.dll' }) }
+if (Get-Process ShellHost -ErrorAction SilentlyContinue) { Test-That 'the listener leaves ShellHost too' (Wait-For { (Get-Process ShellHost).Modules.ModuleName -notcontains 'AeroTray.dll' }); Send-Key 0x5B, 0x41; Test-That 'Windows+A opens the panel of Windows again' (Wait-For { Get-WindowsPanel }); Save-Screen 'key-windows'; Send-Key 0x1B }
 # keyboards and notifications, through the real interfaces of Windows
-Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $k = [FrutigerAero.Languages]::Available() | Where-Object Code -eq '0407:00000407'; Test-That 'a keyboard can be added' ([FrutigerAero.Languages]::Add($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -contains '0407:00000407' }))
+$k = [FrutigerAero.Languages]::Available() | Where-Object Code -eq '0407:00000407'; Test-That 'a keyboard can be added' ([FrutigerAero.Languages]::Add($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -contains '0407:00000407' }))
 Test-That 'and removed' ([FrutigerAero.Languages]::Remove($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -notcontains '0407:00000407' }))
-$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'; [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
-function Get-Rule { try { [string][Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Setting } catch { $_.Exception.Message } }
+$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'; [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $notifier = [Windows.UI.Notifications.ToastNotifier, Windows.UI.Notifications, ContentType = WindowsRuntime]
+function Get-Rule { try { [string]$notifier.GetProperty('Setting').GetValue([Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id)) } catch { $_.Exception.Message } }
+$toast = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText01); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $toast)); [void](Wait-For { (Get-Rule) -eq 'Enabled' } 8) # Windows knows a program only after its first notification
 "      notifications of PowerShell: $(Get-Rule)"; [FrutigerAero.NoticeRules]::Set($id, $false); $off = Wait-For { (Get-Rule) -like 'Disabled*' } 6; "      after switching off: $(Get-Rule)"; Test-That 'notifications of one program can be switched off' $off; [FrutigerAero.NoticeRules]::Set($id, $true); Test-That 'and on' (Wait-For { (Get-Rule) -eq 'Enabled' } 6)
 # the lock screen picture, through the real interface of Windows
 Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $was = "$Out\lock-before.jpg"; $has = [FrutigerAero.Modern]::SaveLockPicture($was); "      lock screen: the present picture $(if ($has) { 'is handed out' } else { 'is not handed out here' })"

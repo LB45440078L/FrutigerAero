@@ -36,6 +36,16 @@ jobs:
         run: .\build.ps1 -GetTools
       - name: Taskbar and panels over a real Explorer
         run: .\tests\install\Test-Tray.ps1 -Stage build\stage
+      - name: Browser with its engine and a local web server
+        if: ${{ !cancelled() && hashFiles('build/stage/AeroBrowser.exe') != '' }}
+        run: .\tests\install\Test-Browser.ps1 -Stage build\stage -Out browser-test -Keys
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: browser-test
+          path: |
+            browser-test/**/*.png
+            browser-test/**/*.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

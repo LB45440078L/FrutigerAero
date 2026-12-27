@@ -40,7 +40,7 @@ namespace FrutigerAero.Ui
         /// <summary>A picture of the window for the documentation.</summary>
         public static void Shot(GlassWindow w, AeroContext c, string icon, string file, Brush behind = null)
         {
-            w.Icon = Art.Icon(c.Paths.Icons, icon, 32); w.SetLook(c.Settings); var content = (FrameworkElement)w.Content; w.Content = null; content.DataContext = w.DataContext; AeroApp.Render(w.Picture(content), w.Width, w.Height + CaptionBar.Strip, file, behind ?? new LinearGradientBrush(Color.FromRgb(150, 208, 232), Color.FromRgb(70, 150, 190), 60)); w.Close();
+            w.Icon = Art.Icon(c.Paths.Icons, icon, 32); w.SetLook(c.Settings); var content = (FrameworkElement)w.Content; w.Content = null; content.Resources.MergedDictionaries.Add(w.Resources); content.DataContext = w.DataContext; AeroApp.Render(w.Picture(content), w.Width, w.Height + CaptionBar.Strip, file, behind ?? new LinearGradientBrush(Color.FromRgb(150, 208, 232), Color.FromRgb(70, 150, 190), 60)); w.Close();
         }
 
         // --- small builders that every program uses -----------------------------------------------------------------

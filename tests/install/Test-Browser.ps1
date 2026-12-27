@@ -1,0 +1,92 @@
+<#
+.SYNOPSIS  Starts Aero Browser with its real engine and visits pages of a small web server on this computer. Nothing on the internet is opened.
+.NOTES     The three parts do not depend on each other. All runs them side by side, each with its own data, and with -Keys the keys last, alone. Everything is written below -Out, also favourites and downloads. -Keys presses real keys and is for throw-away machines only.
+#>
+param([Parameter(Mandatory)][string]$Stage, [string]$Out = "$PWD\browser-test", [switch]$Keys, [ValidateSet('All', 'Pages', 'Asks', 'Traces')][string]$Part = 'All', [int]$Port = 47831)
+$ErrorActionPreference = 'Stop'; $Stage = (Resolve-Path $Stage).Path; New-Item -ItemType Directory -Force "$Out\data" | Out-Null; $Out = (Resolve-Path $Out).Path; $script:bad = 0; $script:at = Get-Date; function Test-That([string]$what, $ok) { $now = Get-Date; $s = ' ({0:0.0} s)' -f ($now - $script:at).TotalSeconds; $script:at = $now; if ($ok) { "ok    $what$s" } else { $script:bad++; "FAIL  $what$s" } }
+if ($Part -eq 'All')
+{
+    $n = 0; $runs = foreach ($x in 'Pages', 'Asks', 'Traces') { $n++; $o = "$Out\$($x.ToLowerInvariant())"; New-Item -ItemType Directory -Force $o | Out-Null; @{ Name = $x; Out = $o; P = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Stage `"$Stage`" -Out `"$o`" -Part $x -Port $($Port + $n)" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$o\result.txt" -RedirectStandardError "$o\errors.txt" } }
+    foreach ($r in $runs) { if (-not $r.P.WaitForExit(240000)) { $r.P.Kill(); $script:bad++; "FAIL  $($r.Name) did not finish" }; "--- $($r.Name)"; Get-Content "$($r.Out)\result.txt", "$($r.Out)\errors.txt"; if ((Get-Content "$($r.Out)\result.txt" | Select-Object -Last 1) -ne '0 failed') { $script:bad++ } }
+    if ($Keys) { '--- Keys'; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Stage $Stage -Out "$Out\keys" -Part Pages -Keys -Port $Port; if ($LASTEXITCODE) { $script:bad++ } }
+    exit [int]($script:bad -gt 0)
+}
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms; Add-Type -Path "$Stage\FrutigerAero.Core.dll"
+Add-Type 'using System;using System.Runtime.InteropServices;public static class B{[StructLayout(LayoutKind.Sequential)]public struct R{public int L,T,Ri,B;}[DllImport("user32.dll")]public static extern bool GetWindowRect(IntPtr h,out R r);[DllImport("user32.dll")]public static extern bool PrintWindow(IntPtr h,IntPtr d,uint f);[DllImport("user32.dll")]public static extern bool SetProcessDPIAware();[DllImport("user32.dll")]public static extern bool SetForegroundWindow(IntPtr h);}'
+[void][B]::SetProcessDPIAware(); $A = [Windows.Automation.AutomationElement]; $all = [Windows.Automation.TreeScope]::Descendants; $site = "http://localhost:$Port"
+function Wait-For([scriptblock]$what, [int]$seconds = 12) { $end = (Get-Date).AddSeconds($seconds); do { $r = & $what; if ($r) { return $r }; Start-Sleep -Milliseconds 150 } while ((Get-Date) -lt $end) }
+function Is($p, $v) { New-Object Windows.Automation.PropertyCondition $p, $v }
+function Get-Window { $p.Refresh(); if ($p.MainWindowHandle -ne 0) { $A::FromHandle($p.MainWindowHandle) } }
+function Find([string]$name) { $w = Get-Window; if ($w) { $w.FindFirst($all, (Is $A::NameProperty $name)) } }
+function Press([string]$name, [int]$seconds = 8) { $e = Wait-For { Find $name } $seconds; if (-not $e) { return $false }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); $true }
+function Get-Tabs { @((Get-Window).FindAll($all, (Is $A::ControlTypeProperty ([Windows.Automation.ControlType]::RadioButton))) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -notin 'Favourites', 'History', 'Downloads' }) }
+function Test-Title([string]$t, [int]$seconds = 15) { [bool](Wait-For { $p.Refresh(); $p.MainWindowTitle -like "$t*" } $seconds) }
+function Save-Window([string]$name) { $r = New-Object B+R; $p.Refresh(); [void][B]::GetWindowRect($p.MainWindowHandle, [ref]$r); $b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); $g = [Drawing.Graphics]::FromImage($b); $d = $g.GetHdc(); [void][B]::PrintWindow($p.MainWindowHandle, $d, 2); $g.ReleaseHdc($d); $g.Dispose(); $b.Save("$Out\$name.png"); $b.Dispose() }
+function Open([string]$arguments = '/new') { Start-Process "$Stage\AeroBrowser.exe" $arguments -PassThru }
+function Send-Keys([string]$k) { [void][B]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
+
+$server = Start-Job -ArgumentList $Port, "$Out\server.log" {
+    param($port, $log) $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$port/"); $l.Start()
+    $style = '<meta charset="utf-8"><link rel="icon" href="data:,"><style>body{font:17px Segoe UI;margin:40px}</style>'
+    $pages = @{
+        '/meadow' = "<title>Meadow notes</title>$style<h1>Meadow notes</h1><p>The river runs past the old mill. In June the river is warm, and by the river grow irises.<p><a href='/second'>Second page</a> <a href='/third' target='_blank'>Third page in a new window</a> <a href='/file.bin'>A file</a>"
+        '/second' = "<title>Second page</title>$style<h1>Second page</h1>"; '/third' = "<title>Third page</title>$style<h1>Third page</h1>"; '/secret' = "<title>Secret page</title>$style<h1>Secret page</h1>"
+        '/pushy'  = "<title>Pushy page</title>$style<h1>Pushy page</h1><script>window.open('/third')</script>"
+        '/where'  = "<title>Where page</title>$style<h1>Where page</h1><p id=a>waiting<script>navigator.geolocation.getCurrentPosition(()=>a.textContent='allowed',e=>{a.textContent='refused '+e.code;fetch('/told?refused'+e.code)})</script>"
+    }
+    while ($true) {
+        $c = $l.GetContext(); $u = $c.Request.Url; if ($u.AbsolutePath -eq '/stop') { $c.Response.Close(); $l.Stop(); return }; Add-Content $log "$($u.PathAndQuery) cookie=[$($c.Request.Headers['Cookie'])]"; $r = $c.Response
+        try {
+            if ($u.AbsolutePath -eq '/file.bin') { $r.ContentType = 'application/octet-stream'; $r.AddHeader('Content-Disposition', 'attachment; filename="meadow data.bin"'); $b = New-Object byte[] 300000 }
+            elseif ($pages[$u.AbsolutePath]) { $r.ContentType = 'text/html'; $r.AddHeader('Set-Cookie', 'visitor=known; Max-Age=9999'); $b = [Text.Encoding]::UTF8.GetBytes('<!DOCTYPE html>' + $pages[$u.AbsolutePath]) } else { $r.StatusCode = 404; $b = [Text.Encoding]::UTF8.GetBytes('nothing') }
+            $r.ContentLength64 = $b.Length; $r.OutputStream.Write($b, 0, $b.Length); $r.Close()
+        } catch { }
+    }
+}
+$env:FRUTIGER_AERO_DATA = "$Out\data"; $env:FRUTIGER_AERO_QUIET = '1'; $p = $null; $data = "$Out\data\browser"
+function Get-Log { if (Test-Path "$Out\server.log") { Get-Content "$Out\server.log" } }
+try
+{
+    if ($Part -eq 'Pages')
+    {
+        # pages and tabs
+        $p = Open "$site/meadow"; Test-That 'a page opens' (Test-Title 'Meadow notes' 40)
+        Test-That 'one tab' ((Get-Tabs).Count -eq 1); Test-That 'the address says that the connection is not encrypted' (Find 'The connection to this site is not encrypted')
+        Test-That 'a link opens' ((Press 'Second page') -and (Test-Title 'Second page')); Test-That 'back' ((Press 'Back (Alt+Left)') -and (Test-Title 'Meadow notes')); Test-That 'forward' ((Press 'Forward (Alt+Right)') -and (Test-Title 'Second page')); [void](Press 'Back (Alt+Left)'); [void](Test-Title 'Meadow notes')
+        Test-That 'a link for a new window opens one new tab' ((Press 'Third page in a new window') -and (Test-Title 'Third page') -and (Get-Tabs).Count -eq 2); Save-Window 'two-tabs'
+        Test-That 'the button for a new tab opens exactly one' ((Press 'New tab (Ctrl+T)') -and (Wait-For { (Get-Tabs).Count -eq 3 } 4)); Start-Sleep 1; Test-That 'and no more follow' ((Get-Tabs).Count -eq 3)
+        Test-That 'closing tabs' ((Press 'Close tab') -and (Wait-For { (Get-Tabs).Count -eq 2 } 4))
+        (Open "$site/meadow").WaitForExit(9000) | Out-Null; Test-That 'a second start gives its page to the open window' (Test-Title 'Meadow notes')
+
+        if ($Keys) {
+            Send-Keys '^f'; Send-Keys 'river'; Test-That 'find counts the matches' (Wait-For { Find '1 of 3' } 6); Save-Window 'find'; Send-Keys '{ESC}'
+            Send-Keys '^l'; Send-Keys "localhost:$Port/second{ENTER}"; Test-That 'an address is typed' (Test-Title 'Second page'); Send-Keys '%{LEFT}'; Test-That 'Alt+Left goes back' (Test-Title 'Meadow notes')
+            $n = (Get-Tabs).Count; Send-Keys '^t'; Test-That 'Ctrl+T' (Wait-For { (Get-Tabs).Count -eq $n + 1 } 4); Send-Keys '^w'; Test-That 'Ctrl+W' (Wait-For { (Get-Tabs).Count -eq $n } 4); Send-Keys '^+t'; Start-Sleep 1
+            Send-Keys '{F11}'; $r = New-Object B+R; [void][B]::GetWindowRect($p.MainWindowHandle, [ref]$r); $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds; Test-That 'F11 fills the screen' ($r.L -eq 0 -and $r.T -eq 0 -and $r.Ri -eq $s.Width -and $r.B -eq $s.Height); Send-Keys '{F11}'; [void][B]::GetWindowRect($p.MainWindowHandle, [ref]$r); Test-That 'and F11 gives it back' ($r.Ri - $r.L -lt $s.Width -or $r.T -ne 0)
+            foreach ($m in 'Page', 'Safety', 'Tools') { [void](Press $m); Start-Sleep -Milliseconds 600; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $c = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($c); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $c.Save("$Out\menu-$m.png"); $g.Dispose(); $c.Dispose(); [Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Milliseconds 300 }
+        }
+    }
+    if ($Part -eq 'Asks')
+    {
+        # what a page may not do by itself
+        $p = Open "$site/pushy"; [void](Test-Title 'Pushy page' 40); $n = (Get-Tabs).Count; Test-That 'a window that opens by itself is blocked, and it is said' ((Wait-For { Find 'Open it once' } 6) -and (Get-Tabs).Count -eq $n); Save-Window 'blocked'
+        (Open "$site/where").WaitForExit(9000) | Out-Null; [void](Test-Title 'Where page'); Test-That 'a page has to ask for the location' (Wait-For { Find 'Never here' } 8); Test-That 'and gets no when refused' ((Press 'Never here') -and (Wait-For { (Get-Log) -match '^/told\?refused1' } 8))
+
+        # downloads and favourites
+        (Open "$site/meadow").WaitForExit(9000) | Out-Null; [void](Test-Title 'Meadow notes'); Test-That 'a file is downloaded whole' ((Press 'A file') -and (Wait-For { (Get-Item "$Out\data\Downloads\meadow data.bin" -ErrorAction SilentlyContinue).Length -eq 300000 } 12)); Test-That 'and it is said' (Wait-For { Find 'Open folder' } 6)
+        Test-That 'a page is added to the favourites' ((Press 'Add this page to the favourites (Ctrl+D)') -and (Wait-For { Get-ChildItem "$Out\data\Favourites" -Filter '*.url' -Recurse -ErrorAction SilentlyContinue } 5)); Save-Window 'download'
+    }
+    if ($Part -eq 'Traces')
+    {
+        # ended by force, then started again
+        $p = Open "$site/meadow"; [void](Test-Title 'Meadow notes' 40); (Open "$site/second").WaitForExit(9000) | Out-Null; [void](Test-Title 'Second page'); Start-Sleep 4; $p.Kill(); [void]$p.WaitForExit(5000); Start-Sleep 1; $p = Open; Test-That 'after a crash it offers the pages again' (Wait-For { Find 'Open those pages again' } 15); Test-That 'and opens them' ((Press 'Open those pages again') -and (Wait-For { (Get-Tabs).Count -eq 2 } 8)); Save-Window 'again'
+        Test-That 'it ends when asked' ([FrutigerAero.Companion]::Close('Browser') -and $p.WaitForExit(8000)); $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'the history is kept' ($saved -match '/second')
+
+        # nothing stays of a private window
+        $p = Open "/private $site/secret"; Test-That 'a private window opens' (Test-Title 'Secret page' 20); Test-That 'and says so' ($p.MainWindowTitle -like '*InPrivate*'); Save-Window 'private'; Test-That 'a site does not recognise the visitor there' ((Get-Log) -match '^/secret cookie=\[\]$'); [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(8000)
+        $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'nothing about it is written down' ($saved -notmatch '/secret'); $trace = Get-ChildItem $data -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 20MB } | Select-String -Pattern "localhost:$Port/secret" -SimpleMatch -List -ErrorAction SilentlyContinue; Test-That "nor in the files of the engine $(@($trace | ForEach-Object { Split-Path $_.Path -Leaf }) -join ', ')" (-not $trace)
+    }
+}
+catch { $script:bad++; "FAIL  $($_.Exception.Message) at line $($_.InvocationInfo.ScriptLineNumber)" }
+finally { if ($p -and -not $p.HasExited) { $p.Kill() }; try { [void](Invoke-WebRequest "$site/stop" -UseBasicParsing -TimeoutSec 5) } catch { }; [void](Wait-Job $server -Timeout 5); Remove-Job $server -Force; Get-ChildItem "$Out\data\logs" -Filter *.log -ErrorAction SilentlyContinue | Get-Content | Select-String 'ERROR|WARN' | Select-Object -Last 8 | ForEach-Object { $_.Line.Substring(0, [Math]::Min(500, $_.Line.Length)) } }
+"$script:bad failed"; exit [int]($script:bad -gt 0)

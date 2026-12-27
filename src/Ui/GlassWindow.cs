@@ -72,6 +72,18 @@ namespace FrutigerAero.Ui
             }
             ApplyGlass(); if (AeroApp.Quiet) { void Back() => SetWindowPos(h, new IntPtr(1), 0, 0, 0, 0, 0x13); Back(); ContentRendered += (s, a) => Back(); }
         }
+        [StructLayout(LayoutKind.Sequential)] struct SCREEN { public int Size; public RECT All, Work; public uint Flags; } [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f); [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr m, ref SCREEN i); Rect _before; WindowState _state; bool _fills;
+        /// <summary>The content alone on the whole screen that the window is on, without title bar and border.</summary>
+        public bool FullScreen
+        {
+            get => _fills;
+            set
+            {
+                if (_fills == value || _chrome == null) return; _fills = value; var h = _source.Handle; if (Caption != null) Caption.Visibility = value ? Visibility.Collapsed : Visibility.Visible;
+                if (value) { _state = WindowState; _before = RestoreBounds; WindowState = WindowState.Normal; _chrome.CaptionHeight = 0; _chrome.ResizeBorderThickness = new Thickness(0); Topmost = true; var i = new SCREEN { Size = Marshal.SizeOf(typeof(SCREEN)) }; GetMonitorInfoW(MonitorFromWindow(h, 2), ref i); SetWindowPos(h, new IntPtr(-1), i.All.Left, i.All.Top, i.All.Width, i.All.Height, 0x20); Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 1); }
+                else { Topmost = false; _chrome.CaptionHeight = CaptionBar.Strip; _chrome.ResizeBorderThickness = new Thickness(7); if (!_before.IsEmpty) { Left = _before.Left; Top = _before.Top; Width = _before.Width; Height = _before.Height; } WindowState = _state; ApplyGlass(); }
+            }
+        }
         /// <summary>A maximised window reaches a few pixels beyond the screen; its content must not.</summary>
         void Edges() { if (_source == null) return; var k = VisualTreeHelper.GetDpi(this).DpiScaleX; var d = (uint)Math.Round(k * 96); double m = WindowState == WindowState.Maximized ? (GetSystemMetricsForDpi(32, d) + GetSystemMetricsForDpi(92, d)) / k : 0; Padding = new Thickness(m); }
         IntPtr Messages(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)

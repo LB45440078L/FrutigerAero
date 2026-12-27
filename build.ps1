@@ -42,7 +42,7 @@ if ($Assets) {
     $run | ForEach-Object { $_.WaitForExit(); if ($_.ExitCode) { throw "Drawing the artwork failed ($($_.StartInfo.Arguments), exit code $($_.ExitCode))." } }
 }
 Write-Host 'Compile'
-$projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Calculator', 'Notepad', 'Paint', 'Photos', 'Snip', 'Tasks', 'Terminal', 'Store', 'Mail', 'Agent', 'Ctl', 'Screensaver'
+$projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Calculator', 'Notepad', 'Paint', 'Photos', 'Snip', 'Tasks', 'Terminal', 'Store', 'Mail', 'Browser', 'Agent', 'Ctl', 'Screensaver'
 foreach ($p in $projects) { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
 Invoke-Tool 'Setup helper' $dotnet @('build', "$root\src\Setup", '-c', 'Release', '-v', 'q')
 # AeroSkin.dll and AeroTray.dll are the only native parts. They need the C++ build tools of Visual Studio 2022, which -GetTools does not download.
@@ -52,7 +52,7 @@ if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet 
 Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null
 foreach ($p in $projects) { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
-Copy-Item "$native\AeroSkin.dll", "$native\AeroTray.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\LICENSE" "$stage\License.txt"; Copy-Item "$root\TRADEMARKS.md" "$stage\Trademarks.txt"; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
+Copy-Item "$native\AeroSkin.dll", "$native\AeroTray.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\src\Browser\bin\Release\net48\AeroBrowser.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\LICENSE" "$stage\License.txt"; Copy-Item "$root\TRADEMARKS.md" "$stage\Trademarks.txt"; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
 Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
 try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-d', "Version=$version", '-d', "Helper=$root\src\Setup\bin\Release\net48\AeroSetupHelper.exe", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
