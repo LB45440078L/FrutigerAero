@@ -34,7 +34,7 @@ namespace FrutigerAero
     {
         public string Install { get; }
         public string Data { get; }
-        readonly bool _customData;
+        readonly bool _customData; public bool CustomData => _customData;
         public ProductPaths(string install = null, string data = null)
         {
             data = data ?? Environment.GetEnvironmentVariable("FRUTIGER_AERO_DATA"); // lets the interface tests run beside a real installation

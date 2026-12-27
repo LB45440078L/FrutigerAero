@@ -28,6 +28,7 @@ namespace FrutigerAero
                 case "repair": return Print(e.Repair(x => o("  " + x)), o);
                 case "restore": return Print(e.Restore(x => o("  " + x)), o);
                 case "uninstall-cleanup":
+                    int unsent = MailTraces.Remove(e.Paths); if (unsent > 0) o(unsent + " message(s) that were never sent are in Documents, Rescued by Frutiger Aero.");
                     var r = e.Restore(x => o("  " + x)); if (SharedIcons.Active && !SharedIcons.Run(e.Paths, false)) o("The icons shared by all users were left as they are. Their files are in ProgramData\\FrutigerAero."); if (r.Success) e.Purge();
                     else foreach (var f in new[] { "Restore-WindowsLook.ps1", "Restore Windows look.cmd" }) // the backup stays, so leave the tool that can finish the job
                     { var src = Path.Combine(e.Paths.Install, f); if (File.Exists(src)) File.Copy(src, Path.Combine(e.Paths.Data, f), true); }

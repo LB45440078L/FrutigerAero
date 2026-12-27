@@ -45,5 +45,17 @@ namespace FrutigerAero.Tests
         }
         [Fact] public void Plain_messages_stay_plain() { var m = new Draft { To = "a@example.org", Subject = "x", Html = null, Text = "Hello" }.Build(Account.New(Provider.Of("other"), "me@example.org", "Me")); Assert.Null(m.HtmlBody); Assert.Equal("Hello", m.TextBody.Trim()); }
         [Fact] public void Pictures_in_the_text_travel_with_it() { var d = new Draft { To = "a@example.org", Html = "<img src=\"cid:x@picture\">", Text = "" }; d.Pictures.Add(new MimePart("image", "png") { ContentId = "x@picture", Content = new MimeContent(new MemoryStream(new byte[] { 1 })) }); var m = d.Build(Account.New(Provider.Of("other"), "me@example.org", "Me")); var p = Page.Of(m); Assert.Contains(Page.Host + "part/", p.Html); Assert.Empty(p.Files); }
+
+        // --- the rest of the product -------------------------------------------------------------------------------------------
+        [Fact]
+        public void The_mail_app_of_Windows_is_replaced_only_with_an_account()
+        {
+            var d = Path.Combine(Path.GetTempPath(), "aeromail-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(d); try
+            {
+                File.WriteAllText(Path.Combine(d, "AeroMail.exe"), ""); var p = new ProductPaths(d, d); const string id = "Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows"; Assert.Null(StandIns.Path(new Settings(), p, id)); var s = new Store(d); s.Save(); Assert.Null(StandIns.Path(new Settings(), p, id)); var a = Account.New(Provider.Of("gmail"), "a@gmail.com", "A"); s.Settings.Accounts.Add(a); s.Save(); Assert.Equal(Path.Combine(d, "AeroMail.exe"), StandIns.Path(new Settings(), p, id));
+                Directory.CreateDirectory(s.Outbox(a)); File.WriteAllText(Path.Combine(s.Outbox(a), "1.eml"), "Subject: x"); File.SetAttributes(Path.Combine(s.Outbox(a), "1.eml"), FileAttributes.ReadOnly); Assert.Equal(1, MailTraces.Remove(p)); Assert.False(Directory.Exists(Path.Combine(d, "mail"))); var left = Path.Combine(d, "Rescued", "Not sent 1.eml"); Assert.True(File.Exists(left)); File.SetAttributes(left, FileAttributes.Normal); // what was never sent is not lost
+            }
+            finally { Directory.Delete(d, true); }
+        }
     }
 }
