@@ -75,6 +75,10 @@
 | Icons of programs are known to Explorer only | A listener in Explorer that copies the messages. The Aero taskbar asks for a new announcement with a mark of its own, so that the theme's programs do not react to it |
 | Windows stores a lock screen picture in another quality, so a fingerprint of the file never matched, and the original picture might not have come back | The two pictures are compared by what they show. Found by the test on GitHub |
 | New tests wrote a file into the real data folder of the developer's PC | A module initialiser gives all tests a temporary data folder, and a test checks it |
+| The listener for shortcuts stayed in the shell host of Windows after the taskbar had ended | A program lets go of a hook library with the first message after the last hook has gone. The empty message was sent before the second hook was released; now it is sent after each |
+| The check "the panel of Windows stays closed" could never fail: PowerShell hands over an empty window title instead of none | Found because the opposite check failed although the picture showed the panel. Both now look at the right window |
+| Aero Browser: a finished download also closed the question of a page for a permission | Only its own message goes |
+| The live browser test took two minutes, nearly all of it waiting for its own web server to stop | The server gets a request to stop. Three independent parts run side by side in 15 seconds |
 
 ### Version 1.8.0
 
@@ -97,6 +101,8 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 
 ## Outstanding
 
+- Use Aero Browser on real sites: signing in, films, printing, very many tabs. Once, in an early run on a desktop in use, a second new tab was seen; it did not come back in nine repeats.
+- Try the shortcuts, displays and Bluetooth panels with a second screen and real devices.
 - Check frames around the real Discord on a second display and while it moves, and update while an Aero program is open.
 - See the Vencord theme in the real Discord, also calls, forums, settings and pop-ups.
 - Install a program with the real winget from the Store.
