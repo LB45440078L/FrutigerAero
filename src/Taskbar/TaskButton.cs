@@ -15,7 +15,7 @@ namespace AeroTaskbar
     /// <summary>A program on the taskbar and its open windows.</summary>
     sealed class Group { public string Key, Name; public App App; public List<OpenWindow> Windows = new List<OpenWindow>(); public bool Pinned; }
 
-    /// <summary>A Windows 7 taskbar button: flat while closed, a glass plate while running, and lit in the colour of its own icon under the pointer.</summary>
+    /// <summary>A taskbar button: flat while closed, a glass plate while running, and lit in the colour of its own icon under the pointer.</summary>
     sealed class TaskButton : Button
     {
         readonly Border _outer = new Border { CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1), SnapsToDevicePixels = true }, _inner = new Border { CornerRadius = new CornerRadius(2), BorderThickness = new Thickness(1) }, _light = new Border { CornerRadius = new CornerRadius(2), Opacity = 0, Margin = new Thickness(1) };
@@ -51,7 +51,7 @@ namespace AeroTaskbar
         {
             bool over = IsMouseOver; _outer.BorderBrush = _running || over ? B((byte)(_active ? 200 : 150), 0, 18, 32) : Brushes.Transparent; _inner.BorderBrush = _running || over ? B((byte)(_active ? 210 : over ? 150 : 110), 255, 255, 255) : Brushes.Transparent; _outer.Background = _attention ? Alert : _active ? Front : _running ? Plate : over ? Hover : Brushes.Transparent;
         }
-        /// <summary>The most common strong colour of an icon, which Windows 7 used to light the button.</summary>
+        /// <summary>The most common strong colour of an icon, which lights the button.</summary>
         static Color MainColour(BitmapSource s)
         {
             var c = new FormatConvertedBitmap(new TransformedBitmap(s, new ScaleTransform(16.0 / s.PixelWidth, 16.0 / s.PixelHeight)), PixelFormats.Bgra32, null, 0); int w = c.PixelWidth, h = c.PixelHeight; var p = new byte[w * h * 4]; c.CopyPixels(p, w * 4, 0); double r = 0, g = 0, b = 0, n = 0;

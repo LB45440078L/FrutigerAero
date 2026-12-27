@@ -56,7 +56,7 @@ namespace FrutigerAero.Tests
             using (var k = Registry.CurrentUser.OpenSubKey(_root)) Walk(k, ""); return string.Join("\n", o);
         }
 
-        [Theory, InlineData(Profiles.Classic), InlineData(Profiles.Vista), InlineData(Profiles.Frutiger), InlineData(Profiles.Modern)]
+        [Theory, InlineData(Profiles.Classic), InlineData(Profiles.Deep), InlineData(Profiles.Frutiger), InlineData(Profiles.Modern)]
         public void Restore_returns_the_registry_to_exactly_what_it_was(string profile)
         {
             var before = Dump(); var e = Engine(); var r = e.Apply(Profiles.Create(profile)); Assert.True(r.Success, r.Message); Assert.Empty(r.Problems); Assert.NotEqual(before, Dump()); Assert.Equal("theme", _facet.Value);
@@ -65,7 +65,7 @@ namespace FrutigerAero.Tests
 
         [Fact] public void Switching_through_every_profile_still_restores_the_first_original()
         {
-            var before = Dump(); var e = Engine(); foreach (var p in new[] { Profiles.Vista, Profiles.Modern, Profiles.Classic, Profiles.Frutiger, Profiles.Classic }) Assert.True(e.Apply(Profiles.Create(p)).Success); Assert.True(e.Restore().Success); Assert.Equal(before, Dump());
+            var before = Dump(); var e = Engine(); foreach (var p in new[] { Profiles.Deep, Profiles.Modern, Profiles.Classic, Profiles.Frutiger, Profiles.Classic }) Assert.True(e.Apply(Profiles.Create(p)).Success); Assert.True(e.Restore().Success); Assert.Equal(before, Dump());
         }
         [Fact] public void Values_only_the_previous_profile_wanted_go_back_to_the_original()
         {
@@ -82,7 +82,7 @@ namespace FrutigerAero.Tests
         [Theory, InlineData(EngineState.Applying), InlineData(EngineState.Restoring)]
         public void A_power_cut_is_undone_on_the_next_start(string phase)
         {
-            var before = Dump(); var e = Engine(); e.Apply(Profiles.Create(Profiles.Vista)); var st = e.State; st.Phase = phase; Json.Save(_p.StateFile, st); _reg.DeleteValue(Planner.Dwm, "ColorizationColor");
+            var before = Dump(); var e = Engine(); e.Apply(Profiles.Create(Profiles.Deep)); var st = e.State; st.Phase = phase; Json.Save(_p.StateFile, st); _reg.DeleteValue(Planner.Dwm, "ColorizationColor");
             var r = Engine().RecoverIfInterrupted(); Assert.NotNull(r); Assert.True(r.Success); Assert.Equal(before, Dump()); Assert.Null(Engine().RecoverIfInterrupted());
         }
         [Fact] public void The_backup_is_on_disk_before_the_first_write()
@@ -96,7 +96,7 @@ namespace FrutigerAero.Tests
         [Fact] public void A_failing_facet_is_undone_and_reported() { _facet.FailApply = true; var r = Engine().Apply(Profiles.Create(Profiles.Frutiger)); Assert.True(r.Success); Assert.Single(r.Problems); Assert.Equal("user", _facet.Value); }
         [Fact] public void A_facet_that_cannot_be_backed_up_is_never_applied() { _facet.FailCapture = true; var r = Engine().Apply(Profiles.Create(Profiles.Frutiger)); Assert.True(r.Success); Assert.Equal("user", _facet.Value); Assert.Contains("left alone", r.Problems[0]); }
         [Fact] public void A_contrast_theme_blocks_everything() { var before = Dump(); _fx.Block = "contrast"; var r = Engine().Apply(Profiles.Create(Profiles.Frutiger)); Assert.False(r.Success); Assert.Equal(before, Dump()); Assert.False(File.Exists(_p.BaselineFile)); }
-        [Fact] public void A_damaged_backup_stops_apply_and_restore() { var e = Engine(); e.Apply(Profiles.Create(Profiles.Frutiger)); var a = Dump(); File.WriteAllText(_p.BaselineFile, "{oops"); File.WriteAllText(_p.BaselineFile + ".bak", ""); Assert.False(e.Apply(Profiles.Create(Profiles.Vista)).Success); Assert.False(e.Restore().Success); Assert.Equal(a, Dump()); }
+        [Fact] public void A_damaged_backup_stops_apply_and_restore() { var e = Engine(); e.Apply(Profiles.Create(Profiles.Frutiger)); var a = Dump(); File.WriteAllText(_p.BaselineFile, "{oops"); File.WriteAllText(_p.BaselineFile + ".bak", ""); Assert.False(e.Apply(Profiles.Create(Profiles.Deep)).Success); Assert.False(e.Restore().Success); Assert.Equal(a, Dump()); }
         [Fact] public void The_previous_copy_is_used_when_the_backup_file_is_torn() { var before = Dump(); var e = Engine(); e.Apply(Profiles.Create(Profiles.Frutiger)); Assert.True(File.Exists(_p.BaselineFile + ".bak")); File.WriteAllText(_p.BaselineFile, "{\"Registry\": ["); Assert.True(e.Restore().Success); Assert.Equal(before, Dump()); }
         [Fact] public void Keys_the_user_added_inside_ours_survive() { var e = Engine(); e.Apply(Profiles.Create(Profiles.Classic)); _reg.Write(@"Software\Classes\Directory\shell\mine", "", RegValue.Sz("x")); e.Restore(); Assert.NotNull(_reg.Read(@"Software\Classes\Directory\shell\mine", "")); Assert.False(_reg.KeyExists(@"Software\Classes\Directory\DefaultIcon")); }
         [Fact] public void Restore_without_a_backup_is_harmless() { var before = Dump(); Assert.True(Engine().Restore().Success); Assert.Equal(before, Dump()); }

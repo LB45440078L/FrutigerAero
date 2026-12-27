@@ -64,14 +64,14 @@ namespace AeroFlip
         }
     }
 
-    /// <summary>The cascade of windows from Windows Vista and 7: open windows stand one behind the other, and turn as the wheel or Tab moves.</summary>
+    /// <summary>A cascade of windows: open windows stand one behind the other, and turn as the wheel or Tab moves.</summary>
     public sealed class FlipWindow : Window
     {
         readonly AeroContext _c; readonly Viewport3D _v = new Viewport3D { ClipToBounds = false }; readonly TextBlock _title; List<Card> _cards = new List<Card>(); int _at; bool _closing; readonly Grid _root = new Grid(); const int Shown = 9; const double Eye = 3.1;
         public FlipWindow(AeroContext c)
         {
             _c = c; Title = "Aero Flip"; WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; WindowStartupLocation = WindowStartupLocation.Manual; FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"); FocusVisualStyle = null;
-            _root.Background = new RadialGradientBrush(Color.FromArgb(150, 10, 40, 60), Color.FromArgb(226, 0, 8, 16)); _title = new TextBlock { Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Light, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(80, 0, 80, 54) }; AutomationProperties.SetLiveSetting(_title, AutomationLiveSetting.Assertive);
+            _root.Background = new RadialGradientBrush(Color.FromArgb(150, 10, 40, 60), Color.FromArgb(226, 0, 8, 16)); _title = new TextBlock { Foreground = Brushes.White, FontSize = 22, FontWeight = FontWeights.Light, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(80, 0, 80, 54) }; Access.Live(_title, true);
             _v.Camera = new PerspectiveCamera(new Point3D(0, 0, Eye), new Vector3D(0, 0, -1), new Vector3D(0, 1, 0), 42); _root.Children.Add(_v); _root.Children.Add(_title); Content = _root;
             PreviewKeyDown += Keys; MouseWheel += (s, e) => Step(e.Delta > 0 ? -1 : 1); MouseLeftButtonUp += (s, e) => Click(e.GetPosition(_v)); Deactivated += (s, e) => Shut();
         }

@@ -20,7 +20,7 @@ using FrutigerAero.Ui;
 
 namespace AeroTaskbar
 {
-    /// <summary>The glass taskbar of Windows 7, lying exactly over the Windows one.</summary>
+    /// <summary>A glass taskbar, lying exactly over the Windows one.</summary>
     sealed class Bar : Window
     {
         public const string WindowTitle = "Aero taskbar";

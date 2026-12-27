@@ -31,7 +31,6 @@ if (-not (Test-Path $dotnet) -or -not (Test-Path $wix)) { throw 'Build tools are
 if ($Assets) {
     Write-Host 'Assets'; $forge = "$root\build\forge"
     Invoke-Tool 'AssetForge' $dotnet @('build', "$root\tools\AssetForge", '-c', 'Release', '-v', 'q', '-o', $forge)
-    Invoke-Tool 'program icons' "$forge\AssetForge.exe" @('sheet', "$root\assets\Icons\Apps", "$root\assets\Icons\some_logos_frutigerstyle.png")
     foreach ($x in @('walls', "$root\assets\Wallpapers", '3840', '2400'), @('icons', "$root\assets\Icons"), @('apps', "$root\assets\Icons\Apps"), @('cursors', "$root\assets\Cursors"), @('sounds', "$root\assets\Sounds"), @('installer', "$root\installer\art")) { Invoke-Tool $x[0] "$forge\AssetForge.exe" $x }
 }
 Write-Host 'Compile'
@@ -45,7 +44,7 @@ Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remo
 New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null
 foreach ($p in $projects) { Copy-Item "$root\src\$p\bin\Release\net48\*" $stage -Include *.exe, *.dll -Force }
 Copy-Item "$native\AeroSkin.dll", "$root\src\Mail\bin\Release\net48\AeroMail.exe.config", "$root\licenses\Third-party notices.txt" $stage; Copy-Item "$root\docs\MAIL.md" "$stage\Aero Mail guide.md"
-Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Remove-Item "$stage\Assets\Icons\some_logos_frutigerstyle.*"; Copy-Item "$root\recovery\*" $stage # the source sheet is not needed on the PC
+Move-Item "$stage\AeroBubbles.exe" "$stage\AeroBubbles.scr"; Copy-Item "$root\assets\*" "$stage\Assets" -Recurse; Copy-Item "$root\recovery\*" $stage
 $msi = "$root\release\FrutigerAero-Setup.msi"; Push-Location "$root\installer"
 try { Invoke-Tool 'MSI' $wix @('build', 'Package.wxs', '-arch', 'x64', '-ext', 'WixToolset.UI.wixext', '-d', "Stage=$stage", '-o', $msi, '-pdbtype', 'none') } finally { Pop-Location }
 Invoke-Tool 'Validate MSI (one ICE61 notice about same-version upgrades is expected)' $wix @('msi', 'validate', $msi)

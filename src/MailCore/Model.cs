@@ -15,8 +15,10 @@ namespace FrutigerAero.Mail
         [DataMember] public string Id, Name, Address, User, Provider, ImapHost, SmtpHost, Signature; [DataMember] public int ImapPort = 993, SmtpPort = 465; [DataMember] public Secure ImapSecure, SmtpSecure;
         /// <summary>Signs in through the browser instead of with a password.</summary>
         [DataMember] public bool Browser;
-        /// <summary>Only a web page: Outlook on the web, for accounts whose owner allows nothing else.</summary>
-        [DataMember] public bool Web;
+        /// <summary>Only a web page: Outlook or Gmail on the web.</summary>
+        [DataMember] public bool Web; public string WebName => Provider == "gmail" ? "Gmail on the web" : "Outlook on the web";
+        /// <summary>The web page may sign in with the account of Windows. Only when the user has asked for it.</summary>
+        [DataMember] public bool WindowsAccount;
         /// <summary>The server puts a copy of what is sent into Sent by itself (Gmail, Microsoft).</summary>
         [DataMember] public bool KeepsSent;
         public string Shown => string.IsNullOrWhiteSpace(Name) ? Address : Name; public string Secret => "Mail/" + Id;

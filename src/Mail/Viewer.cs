@@ -54,15 +54,15 @@ namespace FrutigerAero.MailApp
         string Printable() => _page.Html.Replace("<body>", "<body><style>#aero-head{display:none}@media print{#aero-head{display:block;border-bottom:1px solid #9ccbe6;margin-bottom:12px;padding-bottom:8px}}</style><div id=\"aero-head\">" + _head + "</div>");
         public async Task Show(Page p, bool pictures, string head = "")
         {
-            _page = p; _pictures = pictures; _head = head; int n = ++_n; await (_start ?? (_start = Start())); if (_gone || n != _n) return;
+            _page = p; _pictures = pictures; _head = head; int n = ++_n; await (_start ?? (_start = Start())); if (_gone || n != _n) return; Zoom(_size);
             if (_plain != null) { _plain.Document = Flow.FromHtml(p.Inner, src => Own(p, src)); _plain.Document.PagePadding = new Thickness(18, 14, 18, 24); } else _web?.CoreWebView2?.Navigate(Page.Host + "message/" + n);
         }
         public static ImageSource Own(Page p, string src) { if (!src.StartsWith(Page.Host + "part/", StringComparison.Ordinal) || !int.TryParse(src.Substring(Page.Host.Length + 5), out var i) || i < 0 || i >= p.Parts.Count || !(p.Parts[i] is MimeKit.MimePart m)) return null; return Picture(m); }
         public static ImageSource Picture(MimeKit.MimePart m) { try { var s = new MemoryStream(); m.Content?.DecodeTo(s); s.Position = 0; var b = new BitmapImage(); b.BeginInit(); b.CacheOption = BitmapCacheOption.OnLoad; b.StreamSource = s; b.EndInit(); b.Freeze(); return b; } catch (Exception e) when (e is NotSupportedException || e is IOException || e is FormatException || e is ArgumentException || e is InvalidOperationException) { return null; } }
         public void Clear() { _page = null; _n++; if (_web != null) _web.Visibility = Visibility.Hidden; if (_plain != null) _plain.Document = null; Hover?.Invoke(""); }
         public void Print() { if (_page == null) return; if (_plain != null) _plain.Print(); else _web?.CoreWebView2?.ShowPrintUI(CoreWebView2PrintDialogKind.System); }
-        public void Zoom(double z) { if (_web != null) _web.ZoomFactor = z; else if (_plain != null) _plain.Zoom = Math.Max(_plain.MinZoom, Math.Min(_plain.MaxZoom, z * 100)); }
-        public double Zoomed => _web != null ? _web.ZoomFactor : _plain != null ? _plain.Zoom / 100 : 1;
+        double _size = Access.TextScale; public void Zoom(double z) { _size = z; if (_web != null) _web.ZoomFactor = z; else if (_plain != null) _plain.Zoom = Math.Max(_plain.MinZoom, Math.Min(_plain.MaxZoom, z * 100)); }
+        public double Zoomed => _size;
         public void Dispose() { _gone = true; _web?.Dispose(); _web = null; }
     }
 }

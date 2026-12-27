@@ -29,10 +29,10 @@ namespace FrutigerAero.MailApp
         public static void Exit() { foreach (var w in Application.Current.Windows.OfType<GlassWindow>().ToList()) if (w is ComposeWindow) { w.Close(); if (w.IsVisible) return; } Application.Current.Shutdown(); }
         public static void OpenFile(Hub h, string f) { try { var m = MimeKit.MimeMessage.Load(f); if (m.Headers["X-Unsent"] == "1") ComposeWindow.OpenDraft(h, null, m, 0); else ReadWindow.Open(h, m); } catch (Exception e) when (e is IOException || e is FormatException || e is UnauthorizedAccessException || e is ArgumentException || e is NotSupportedException) { AeroProgram.Ask(null, "Mail", "The file could not be opened.", e.Message, @"Apps\mail", h.C, "OK"); } }
         public static void Answer(Hub h, Reader r, bool all, bool forward) { if (r.Message == null) return; var b = r.Box?.S != null ? r.Box : h.Boxes.FirstOrDefault(x => x.S != null); if (b == null) { ComposeWindow.Open(h, new Draft()); return; } var d = Draft.Answer(r.Message, r.Page, b.A, all, forward); if (!forward && r.Folder != null) { d.Answers = r.Head; d.AnswersFolder = r.Folder.Path; d.AnswersAccount = b.A.Id; } ComposeWindow.Open(h, d, b, r.Page); }
-        /// <summary>To Deleted Items; from there, or on request, for good.</summary>
+        /// <summary>To Deleted Items; from there, or on request, for good. Null when the user changed their mind.</summary>
         public static Task Delete(Hub h, Window owner, Box b, Folder f, IList<Head> l, bool good)
         {
-            var trash = b.S.Find(Role.Trash); good |= trash == null || f == trash || f.Role == Role.Outbox; if (good && AeroProgram.Ask(owner, "Mail", l.Count == 1 ? "Delete this message for good?" : "Delete these " + l.Count + " messages for good?", f.Role == Role.Outbox ? "It has not been sent yet." : "It cannot be brought back.", @"Apps\mail", h.C, "Delete", "Cancel") != 0) return Task.CompletedTask; return h.Move(b, f, l, good ? null : trash);
+            var trash = b.S.Find(Role.Trash); good |= trash == null || f == trash || f.Role == Role.Outbox; if (good && AeroProgram.Ask(owner, "Mail", l.Count == 1 ? "Delete this message for good?" : "Delete these " + l.Count + " messages for good?", f.Role == Role.Outbox ? "It has not been sent yet." : "It cannot be brought back.", @"Apps\mail", h.C, "Delete", "Cancel") != 0) return null; return h.Move(b, f, l, good ? null : trash);
         }
 
         // --- while no window is open -------------------------------------------------------------------------------------------

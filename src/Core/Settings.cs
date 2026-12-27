@@ -123,6 +123,7 @@ namespace FrutigerAero
             GlassIntensity = Math.Max(0, Math.Min(100, GlassIntensity));
             SlideshowMinutes = Math.Max(1, Math.Min(1440, SlideshowMinutes));
             ScreensaverMinutes = Math.Max(1, Math.Min(240, ScreensaverMinutes));
+            Profile = Profiles.Canonical(Profile);
             if (!Tint.TryParse(AccentHex, out _)) AccentHex = Tint.Palettes["Aqua"];
             FrameStyle = OneOf(FrameStyle, Choice.FrameGlass, Choice.FrameOff, Choice.FrameTint, Choice.FrameMica);
             TaskbarTone = OneOf(TaskbarTone, Choice.BarAccent, Choice.BarLight, Choice.BarDark, Choice.Keep);
@@ -151,15 +152,18 @@ namespace FrutigerAero
 
     public static class Profiles
     {
-        public const string Classic = "Classic Aero", Vista = "Vista Glass", Frutiger = "Frutiger Aero", Modern = "Modern Aero", Custom = "Custom";
-        public static readonly string[] Names = { Classic, Vista, Frutiger, Modern, Custom };
+        public const string Classic = "Classic Glass", Deep = "Deep Glass", Frutiger = "Frutiger Aero", Modern = "Modern Aero", Custom = "Custom";
+        public static readonly string[] Names = { Classic, Deep, Frutiger, Modern, Custom };
+
+        /// <summary>Two looks had other names up to version 1.6. Saved settings, commands and installer options with those names keep working.</summary>
+        public static string Canonical(string name) => "Classic Aero".Equals(name, StringComparison.OrdinalIgnoreCase) ? Classic : "Vista Glass".Equals(name, StringComparison.OrdinalIgnoreCase) ? Deep : name;
 
         public static string Describe(string name)
         {
             switch (name)
             {
-                case Classic: return "The closest match to Windows 7 Ultimate: sky-blue glass, left-aligned labelled taskbar, full classic menus.";
-                case Vista: return "Deeper teal glass, stronger sheen and brighter highlights, under an aurora.";
+                case Classic: return "The look of a desktop around 2009: sky-blue glass, left-aligned labelled taskbar, full classic menus.";
+                case Deep: return "Deeper teal glass, stronger sheen and brighter highlights, under an aurora.";
                 case Frutiger: return "The full blue-green, glossy, nature-inspired look. The primary design.";
                 case Modern: return "A lighter touch: soft glass and new artwork, with the Windows 11 taskbar and layout untouched.";
                 default: return "Your own combination of settings.";
@@ -168,7 +172,7 @@ namespace FrutigerAero
 
         public static Settings Create(string name)
         {
-            var s = new Settings { Profile = name, SearchInExplorer = true, Gadgets = true };
+            name = Canonical(name); var s = new Settings { Profile = name, SearchInExplorer = true, Gadgets = true };
             switch (name)
             {
                 case Classic:
@@ -176,7 +180,7 @@ namespace FrutigerAero
                     s.TaskbarAlign = Choice.Left; s.TaskbarCombine = Choice.WhenFull; s.TaskViewButton = Choice.Off;
                     s.ClassicContextMenu = true; s.CompactView = Choice.On; s.ShowAllFolders = Choice.Off; s.OpenToThisPC = Choice.On;
                     break;
-                case Vista:
+                case Deep:
                     s.Palette = "Lagoon"; s.Sidebar = true; s.Wallpaper = "Aurora Bay.jpg"; s.GlassIntensity = 95;
                     s.TaskbarAlign = Choice.Left; s.TaskbarCombine = Choice.Never; s.TaskViewButton = Choice.Off;
                     s.ClassicContextMenu = true; s.CompactView = Choice.On; s.OpenToThisPC = Choice.On;

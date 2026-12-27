@@ -17,7 +17,7 @@ namespace FrutigerAero.PaintApp
 {
     static class Program { [STAThread] static int Main(string[] a) => AeroProgram.Run("Paint", "Aero Paint", @"Apps\paint", a, (c, x) => { var w = new PaintWindow(c); var f = x.FirstOrDefault(y => !y.StartsWith("/")); if (f != null) w.Loaded += (s, e) => w.Load(f); return w; }, PaintWindow.Pictures); }
 
-    /// <summary>Paint as in Windows 7: a ribbon with tools, shapes and colours above a sheet of paper.</summary>
+    /// <summary>A paint program: a ribbon with tools, shapes and colours above a sheet of paper.</summary>
     sealed class PaintWindow : GlassWindow
     {
         readonly AeroContext _c; Raster _r = new Raster(800, 500); WriteableBitmap _bmp; readonly RasterHistory _h = new RasterHistory(); readonly Image _img = new Image { Stretch = Stretch.Fill }; readonly Layer _over = new Layer(); readonly Grid _paper = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8), Focusable = true, FocusVisualStyle = null }; readonly ScrollViewer _view; string _file, _tool = "Pencil"; double _zoom = 1, _size = 3; Color _one = Colors.Black, _two = Colors.White; bool _dirty; readonly TextBlock _sPos = new TextBlock { FontSize = 12 }, _sSel = new TextBlock { FontSize = 12 }, _sSize = new TextBlock { FontSize = 12 }, _sZoom = new TextBlock { FontSize = 12 }; readonly Dictionary<string, ToggleButton> _tools = new Dictionary<string, ToggleButton>(); Border _b1, _b2; bool _second; ToggleButton _w1, _w2;

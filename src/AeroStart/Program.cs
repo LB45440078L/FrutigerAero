@@ -135,7 +135,7 @@ namespace AeroStart
         public void Toggle()
         {
             if (IsVisible) { Hide(); return; } LoadApps(); _q.Clear(); _showAll = false; Fill(); var wa = Screens.Work; bool bar = _c.Settings.AeroTaskbar && Companion.IsRunning(Companion.Taskbar), left = bar ? _c.Settings.TaskbarAlign != Choice.Center : Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\" + Planner.Advanced, "TaskbarAl", 1) is int i && i == 0;
-            double high = Math.Min(622, wa.Height - 20); int gap = bar ? 2 : 10; Screens.Place(this, new Rect(left ? wa.Left + gap : wa.Left + (wa.Width - 480) / 2, wa.Bottom - high - gap, 480, high)); // the orb sits right below, as in Windows 7
+            double high = Math.Min(622, wa.Height - 20); int gap = bar ? 2 : 10; Screens.Place(this, new Rect(left ? wa.Left + gap : wa.Left + (wa.Width - 480) / 2, wa.Bottom - high - gap, 480, high)); // the orb sits right below
             Motion.Enter((FrameworkElement)Content, 0, 14); Show(); if (!AeroApp.Quiet) Activate(); _q.Focus(); Keyboard.Focus(_q);
         }
     }

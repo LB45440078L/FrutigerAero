@@ -31,5 +31,19 @@ namespace FrutigerAero.Ui
         {
             if (!On) { then(); return; } var t = new TranslateTransform(); e.RenderTransform = t; var a = To(0, 110, true); a.Completed += (s, x) => { then(); e.BeginAnimation(UIElement.OpacityProperty, null); e.RenderTransform = null; }; t.BeginAnimation(TranslateTransform.YProperty, To(dy, 110, true)); e.BeginAnimation(UIElement.OpacityProperty, a);
         }
+
+        /// <summary>
+        /// The gleam in a progress bar without a known end. A mask over the whole bar moves, in parts of its width and not in pixels, so nothing can leave the bar at any
+        /// size. Without animation the bar is simply pale. It rests while nobody can see it.
+        /// </summary>
+        public static readonly DependencyProperty GleamProperty = DependencyProperty.RegisterAttached("Gleam", typeof(bool), typeof(Motion), new PropertyMetadata(false, (o, e) => { var b = (FrameworkElement)o; b.IsVisibleChanged -= Seen; if ((bool)e.NewValue) b.IsVisibleChanged += Seen; Run(b); }));
+        public static bool GetGleam(DependencyObject o) => (bool)o.GetValue(GleamProperty); public static void SetGleam(DependencyObject o, bool v) => o.SetValue(GleamProperty, v);
+        static void Seen(object s, DependencyPropertyChangedEventArgs e) => Run((FrameworkElement)s);
+        static void Run(FrameworkElement b)
+        {
+            if (!GetGleam(b) || !b.IsVisible || !On) { b.OpacityMask = null; b.Opacity = GetGleam(b) ? .45 : 1; return; } b.Opacity = 1; var at = new TranslateTransform(-Far, 0); Color no = Color.FromArgb(0, 255, 255, 255);
+            b.OpacityMask = new LinearGradientBrush(new GradientStopCollection { new GradientStop(no, .18), new GradientStop(Colors.White, .45), new GradientStop(Colors.White, .55), new GradientStop(no, .82) }, new Point(0, 0), new Point(1, 0)) { RelativeTransform = at }; at.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-Far, Far, TimeSpan.FromSeconds(1.6)) { RepeatBehavior = RepeatBehavior.Forever });
+        }
+        const double Far = .82; // here the light has just left the bar on one side
     }
 }

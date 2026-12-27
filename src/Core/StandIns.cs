@@ -32,7 +32,7 @@ namespace FrutigerAero
             R("Store", "AeroStore.exe", "store", "Microsoft.WindowsStore_", "", "Find, install and update programs"),
             R("Mail", "AeroMail.exe", "mail", "Microsoft.OutlookForWindows_|microsoft.windowscommunicationsapps_", "", "Gmail, Outlook, iCloud, Yahoo and others. Opens in place of the Outlook app once an account is set up in it"),
             R("Settings", "FrutigerAero.exe", "settings", "windows.immersivecontrolpanel_", "", "The Aero Control Panel, with links to everything in Windows Settings", "/page Control"),
-            R("Media Player", Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + @"\Windows Media Player\wmplayer.exe", "mediaplayer", "Microsoft.ZuneMusic_", "", "The Windows Media Player of Windows 7, which Windows still contains"),
+            R("Media Player", Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) + @"\Windows Media Player\wmplayer.exe", "mediaplayer", "Microsoft.ZuneMusic_", "", "The classic media player, which Windows still contains"),
         };
         /// <summary>The rule for an app of Windows, or null. A path only counts when it is a file of Windows, so that a program of somebody else with the same name is not replaced.</summary>
         public static Rule For(string appId, string target = null)

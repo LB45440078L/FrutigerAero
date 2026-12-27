@@ -43,11 +43,11 @@ namespace FrutigerAero.Ui
             r["MenuBar"] = d ? V(C("#2A3F4F"), 0, C("#1E303D"), 1) : V(C("#FDFEFF"), 0, C("#E9EFF8"), .45, C("#DAE4F2"), .46, C("#E2EAF6"), 1); r["CommandBar"] = d ? V(C("#2C4456"), 0, C("#1F3341"), .5, C("#1A2C39"), .5, C("#24394A"), 1) : V(C("#FAFCFF"), 0, C("#EAF2FB"), .5, C("#DCE7F5"), .5, C("#E4EEF9"), 1);
             r["Desk"] = d ? V(C("#1C2B36"), 0, C("#14212A"), 1) : V(C("#DCE6F2"), 0, C("#C5D3E4"), 1); r["Photo"] = d ? V(C("#1B2A34"), 0, C("#0F1A21"), 1) : V(C("#EEF5FC"), 0, C("#F8FBFE"), .5, C("#E4EEF8"), 1);
             r["KeyFace"] = d ? V(C("#4A6678"), 0, C("#38505F"), .5, C("#2C414F"), .5, C("#3C5666"), 1) : V(C("#FFFFFF"), 0, C("#FBFDFE"), .49, C("#EDF4F8"), .5, C("#F8FBFD"), 1);
-            r["Warn"] = B(d ? new Tint(255, 204, 110) : new Tint(150, 88, 0)); r["Bad"] = B(d ? new Tint(255, 150, 140) : new Tint(176, 32, 20)); r["Good"] = B(d ? new Tint(150, 226, 130) : new Tint(34, 118, 30));
+            r["Warn"] = B(d ? new Tint(255, 204, 110) : new Tint(150, 88, 0)); r["Bad"] = B(d ? new Tint(255, 150, 140) : new Tint(176, 32, 20)); r["Good"] = B(d ? new Tint(150, 226, 130) : new Tint(34, 118, 30)); Access.Apply(r);
         }
     }
 
-    /// <summary>A window made of glass, with the title bar of Windows Vista. The glass comes from documented DWM calls; snapping, shadows and window animation stay those of Windows.</summary>
+    /// <summary>A window made of glass, with the title bar of the glass era. The glass comes from documented DWM calls; snapping, shadows and window animation stay those of Windows.</summary>
     public class GlassWindow : Window
     {
         protected Settings Look = new Settings(); public bool ForceSolid;
@@ -94,7 +94,7 @@ namespace FrutigerAero.Ui
         }
         void ApplyGlass()
         {
-            bool glass = !ForceSolid && Look.Transparency && Compatibility.GlassSupported && !Native.IsHighContrast() && Native.GetSystemMetrics(0x1000) == 0; Background = glass ? Brushes.Transparent : (Brush)Application.Current.Resources["Solid"];
+            bool glass = !ForceSolid && Look.Transparency && Compatibility.GlassSupported && !Access.Contrast && Native.GetSystemMetrics(0x1000) == 0; Background = glass ? Brushes.Transparent : (Brush)Application.Current.Resources["Solid"];
             var h = new WindowInteropHelper(this).Handle; if (h == IntPtr.Zero) return; bool part = GlassTop > 0 && glass; double top = GlassTop + (_chrome != null ? CaptionBar.Strip + Padding.Top : 0); if (_chrome != null) _chrome.GlassFrameThickness = part ? new Thickness(0, top, 0, 0) : glass ? new Thickness(-1) : new Thickness(0, 1, 0, 0);
             HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = glass ? Colors.Transparent : ((SolidColorBrush)Application.Current.Resources["Solid"]).Color;
             Native.SetDwm(h, Native.DWMWA_USE_IMMERSIVE_DARK_MODE, Look.DarkApps ? 1 : 0); Native.SetDwm(h, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 2); Native.SetDwm(h, Native.DWMWA_BORDER_COLOR, Tint.Parse(Look.AccentHex).Mix(Tint.White, .55).ColorRef);

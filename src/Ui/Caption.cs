@@ -12,7 +12,7 @@ using System.Windows.Shell;
 
 namespace FrutigerAero.Ui
 {
-    /// <summary>The three joined glass buttons of Windows Vista. They hang from the top edge; Close is red and all of them glow under the pointer.</summary>
+    /// <summary>The three joined glass buttons of the glass era. They hang from the top edge; Close is red and all of them glow under the pointer.</summary>
     public sealed class CaptionButtons : StackPanel
     {
         public sealed class Item
@@ -59,7 +59,7 @@ namespace FrutigerAero.Ui
         }
         sealed class Wider : IValueConverter { public object Convert(object v, Type t, object p, System.Globalization.CultureInfo c) => (double)v < 1 ? 0.0 : (double)v + 26; public object ConvertBack(object v, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException(); }
         public void Put(CaptionButtons b) { if (Buttons != null) Children.Remove(Buttons); Buttons = b; SetColumn(b, 1); Children.Add(b); }
-        public void Shade(bool active, bool dark) { Name1.Foreground = new SolidColorBrush(dark ? Color.FromRgb(236, 246, 251) : active ? Color.FromRgb(8, 24, 36) : Color.FromRgb(70, 88, 102)); _glow.Background = new SolidColorBrush(dark ? Color.FromArgb(90, 0, 10, 18) : Color.FromArgb((byte)(active ? 150 : 90), 255, 255, 255)); Buttons?.Active(active); Picture.Opacity = active ? 1 : .75; }
+        public void Shade(bool active, bool dark) { if (Access.Contrast) { Name1.Foreground = active ? SystemColors.WindowTextBrush : SystemColors.GrayTextBrush; _glow.Background = Brushes.Transparent; Buttons?.Active(active); return; } Name1.Foreground = new SolidColorBrush(dark ? Color.FromRgb(236, 246, 251) : active ? Color.FromRgb(8, 24, 36) : Color.FromRgb(70, 88, 102)); _glow.Background = new SolidColorBrush(dark ? Color.FromArgb(90, 0, 10, 18) : Color.FromArgb((byte)(active ? 150 : 90), 255, 255, 255)); Buttons?.Active(active); Picture.Opacity = active ? 1 : .75; }
         void Attach(GlassWindow w)
         {
             bool sizes = w.ResizeMode == ResizeMode.CanResize || w.ResizeMode == ResizeMode.CanResizeWithGrip; Put(new CaptionButtons(() => SystemCommands.MinimizeWindow(w), () => { if (w.WindowState == WindowState.Maximized) SystemCommands.RestoreWindow(w); else SystemCommands.MaximizeWindow(w); }, () => SystemCommands.CloseWindow(w), sizes));

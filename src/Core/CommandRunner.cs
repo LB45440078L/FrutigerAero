@@ -17,13 +17,13 @@ namespace FrutigerAero
             switch (cmd)
             {
                 case "status":
-                    var st = e.State; o("State:    " + st.Phase + (st.Profile.Length > 0 ? " (" + st.Profile + ", " + st.When + ")" : "")); o("Windows:  " + Compatibility.OsName + " build " + Compatibility.FullBuild); o("Agent:    " + (AgentControl.IsRunning ? "running" : "not running") + (st.AgentDisabledOnBuild.Length > 0 ? ", turned off on build " + st.AgentDisabledOnBuild : ""));
+                    var st = e.State; o("State:    " + st.Phase + (st.Profile.Length > 0 ? " (" + Profiles.Canonical(st.Profile) + ", " + st.When + ")" : "")); o("Windows:  " + Compatibility.OsName + " build " + Compatibility.FullBuild); o("Agent:    " + (AgentControl.IsRunning ? "running" : "not running") + (st.AgentDisabledOnBuild.Length > 0 ? ", turned off on build " + st.AgentDisabledOnBuild : ""));
                     o("Backup:   " + (File.Exists(e.Paths.BaselineFile) ? e.Paths.BaselineFile : "none")); foreach (var d in e.Drift()) o("Changed since applied: " + d); foreach (var p in st.Problems) o("Problem:  " + p); if (st.ExplorerRestartPending) o("File Explorer needs a restart, or sign out and in, to finish the last change."); return 0;
                 case "profiles": foreach (var n in Profiles.Names) o(n.PadRight(15) + Profiles.Describe(n)); return 0;
                 case "check": var c = Compatibility.Run(); foreach (var x in c) o("[" + x.Level.ToString().ToUpperInvariant().PadRight(5) + "] " + x.Title + ": " + x.Detail); return c.Any(x => x.Level == Level.Block) ? 2 : 0;
                 case "apply":
                     Settings s; if (rest.Length == 0) s = e.LoadSettings();
-                    else { var name = Profiles.Names.FirstOrDefault(n => n.Equals(rest, StringComparison.OrdinalIgnoreCase)); if (name == null) { o("Unknown profile: " + rest); return 1; } s = name == Profiles.Custom ? e.LoadSettings() : Profiles.Create(name); }
+                    else { var name = Profiles.Names.FirstOrDefault(n => n.Equals(Profiles.Canonical(rest), StringComparison.OrdinalIgnoreCase)); if (name == null) { o("Unknown profile: " + rest); return 1; } s = name == Profiles.Custom ? e.LoadSettings() : Profiles.Create(name); }
                     return Print(e.Apply(s, x => o("  " + x)), o);
                 case "repair": return Print(e.Repair(x => o("  " + x)), o);
                 case "restore": return Print(e.Restore(x => o("  " + x)), o);
@@ -44,7 +44,7 @@ namespace FrutigerAero
             var lines = new StringBuilder(); void Both(string x) { o(x); lines.AppendLine(x); }
             Both("Frutiger Aero installation report - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")); Both("Version " + typeof(CommandRunner).Assembly.GetName().Version.ToString(3) + " in " + e.Paths.Install);
             foreach (var x in Compatibility.Run()) Both("[" + x.Level + "] " + x.Title + ": " + x.Detail);
-            int code = 0; bool active = e.State.Phase == EngineState.Applied; var name = Profiles.Names.FirstOrDefault(n => n.Equals(profile, StringComparison.OrdinalIgnoreCase));
+            int code = 0; bool active = e.State.Phase == EngineState.Applied; var name = Profiles.Names.FirstOrDefault(n => n.Equals(Profiles.Canonical(profile), StringComparison.OrdinalIgnoreCase));
             if (active) code = Print(e.Repair(), Both); else if (name == null) Both("Installed without changing how Windows looks."); else code = Print(e.Apply(Profiles.Create(name)), Both);
             Directory.CreateDirectory(e.Paths.LogDir); File.WriteAllText(Path.Combine(e.Paths.LogDir, "install-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt"), lines.ToString()); return code;
         }

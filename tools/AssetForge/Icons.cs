@@ -55,13 +55,9 @@ namespace AssetForge
             d.Line(new Pen(L(90, "#0A4C82", 0, "#07375F", 1), 5), El(128, 126, 111, 111)); d.Line(new Pen(L(90, "#FFFFFF@.9", 0, "#BFF6FF@.25", .6, "#E8FFFF@.85", 1), 4), El(128, 126, 106, 106));
             d.Pop(); d.Pop();
         }
-        /// <summary>The glass folder of the program icon sheet, so that every folder in the theme is the same one.</summary>
-        public static ImageSource GlassFolder;
-        public static void LoadFolder(string ico) { if (!System.IO.File.Exists(ico)) return; using (var f = System.IO.File.OpenRead(ico)) foreach (var x in new System.Windows.Media.Imaging.IconBitmapDecoder(f, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames) if (GlassFolder == null || x.PixelWidth > ((System.Windows.Media.Imaging.BitmapSource)GlassFolder).PixelWidth) GlassFolder = x; }
         static void Folder(D d, Action<D> emblem)
         {
-            if (GlassFolder == null) DrawnFolder(d); else d.DrawImage(GlassFolder, new Rect(0, 0, 256, 256));
-            if (emblem == null) return; d.PushTransform(new ScaleTransform(.92, .92, 236, 226)); emblem(d); d.Pop();
+            DrawnFolder(d); emblem?.Invoke(d);
         }
         static void DrawnFolder(D d)
         {

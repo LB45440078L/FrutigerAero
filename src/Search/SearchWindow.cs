@@ -65,7 +65,7 @@ namespace AeroSearch
             var mid = new Grid { Margin = new Thickness(12, 0, 12, 0) }; mid.ColumnDefinitions.Add(new ColumnDefinition()); mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(292) }); Grid.SetRow(mid, 2); root.Children.Add(mid);
             _list.ItemTemplate = Row(); _list.Margin = new Thickness(4); _list.SelectionChanged += (s, e) => Preview(); AutomationProperties.SetName(_list, "Results"); var lg = new Grid(); lg.Children.Add(_list); lg.Children.Add(_empty); mid.Children.Add(Parts.Panel(lg, new Thickness(0, 0, 8, 0)));
             var pv = Parts.Panel(new ScrollViewer { Content = _preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }, new Thickness()); Grid.SetColumn(pv, 1); mid.Children.Add(pv);
-            _status.Margin = new Thickness(16, 7, 16, 9); AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite); Grid.SetRow(_status, 3); root.Children.Add(_status); Content = root;
+            _status.Margin = new Thickness(16, 7, 16, 9); Access.Live(_status); Grid.SetRow(_status, 3); root.Children.Add(_status); Content = root;
 
             _q.TextChanged += (s, e) => Later(); _type.Tick += (s, e) => { _type.Stop(); Search(false); }; _live.Tick += (s, e) => { _live.Stop(); if (_q.Text.Length > 0 && IsVisible) Search(true); else Status(null); };
             _list.MouseDoubleClick += (s, e) => { if (RowAt(e.OriginalSource) != null) Open(); }; _list.PreviewMouseLeftButtonDown += (s, e) => _down = e.GetPosition(null); _list.PreviewMouseMove += Drag; _list.ContextMenuOpening += (s, e) => { _list.ContextMenu = Menu(); if (_list.ContextMenu == null) e.Handled = true; }; _list.ContextMenu = new ContextMenu();

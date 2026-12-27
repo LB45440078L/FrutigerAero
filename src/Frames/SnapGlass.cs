@@ -8,7 +8,7 @@ using FrutigerAero.Ui;
 
 namespace AeroFrames
 {
-    /// <summary>The sheet of glass that shows where a window will go when it is dropped at an edge of the screen, as in Windows 7.</summary>
+    /// <summary>The sheet of glass that shows where a window will go when it is dropped at an edge of the screen.</summary>
     sealed class SnapGlass : Window
     {
         readonly Border _glass = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Margin = new Thickness(6), Opacity = 0 }; RECT _at; bool _on; readonly AeroContext _c;

@@ -10,9 +10,9 @@ namespace FrutigerAero.Ui
     public static class Chrome
     {
         static ResourceDictionary _art; public static ResourceDictionary Art => _art ?? (_art = new ResourceDictionary { Source = new Uri("/FrutigerAero.UI;component/Chrome.xaml", UriKind.Relative) });
-        public static Brush Brush(string key) => (Brush)Art[key]; public static Style Style(string key) => (Style)Art[key];
+        public static Brush Brush(string key) => Access.Contrast ? key.StartsWith("Strip") ? Brushes.Transparent : SystemColors.WindowBrush : (Brush)Art[key]; public static Style Style(string key) => (Style)Art[key];
         public static Brush Solid(string c) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c)); b.Freeze(); return b; }
-        public static readonly Brush Ink = Solid("#14304A"), Soft = Solid("#4A6478");
+        static readonly Brush _ink = Solid("#14304A"), _soft = Solid("#4A6478"); public static Brush Ink => Access.Contrast ? SystemColors.WindowTextBrush : _ink; public static Brush Soft => Access.Contrast ? SystemColors.WindowTextBrush : _soft;
         public const string Back = "M8,0 L0,7 L8,14 L8,10 L16,10 L16,4 L8,4 Z", Forward = "M8,0 L16,7 L8,14 L8,10 L0,10 L0,4 L8,4 Z", Down = "M0,0 L8,0 L4,5 Z", Right = "M0,0 L4.5,4 L0,8 Z", Refresh = "M9,1 A5.5,5.5 0 1 0 11.6,6.6 L9.6,6.6 A3.6,3.6 0 1 1 8,3 L6.6,4.6 L12,4.8 L12,0 Z";
 
         static Button Named(Button b, string name, Action a) { b.ToolTip = name; AutomationProperties.SetName(b, name); if (a != null) b.Click += (s, e) => a(); return b; }

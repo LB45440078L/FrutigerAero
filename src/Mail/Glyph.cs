@@ -10,7 +10,7 @@ namespace FrutigerAero.MailApp
     {
         static readonly Dictionary<string, ImageSource> Made = new Dictionary<string, ImageSource>();
         static Color C(string s) => (Color)ColorConverter.ConvertFromString(s); static Brush V(params string[] c) { var g = new GradientStopCollection(); for (int i = 0; i < c.Length; i++) g.Add(new GradientStop(C(c[i]), c.Length == 1 ? 0 : i / (c.Length - 1.0))); return new LinearGradientBrush(g, 90); }
-        /// <summary>Light above, darker from the middle on: the glass of Windows Vista.</summary>
+        /// <summary>Light above, darker from the middle on: the glass of the theme.</summary>
         static Brush Gloss(string top, string upper, string lower, string bottom) => new LinearGradientBrush(new GradientStopCollection { new GradientStop(C(top), 0), new GradientStop(C(upper), .5), new GradientStop(C(lower), .5), new GradientStop(C(bottom), 1) }, 90);
         static Drawing D(string path, Brush fill, string line = null, double width = 1) => new GeometryDrawing(fill, line == null ? null : new Pen(new SolidColorBrush(C(line)), width) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Geometry.Parse(path));
         static Drawing At(double x, double y, double k, params Drawing[] d) { var g = new DrawingGroup { Transform = new TransformGroup { Children = { new ScaleTransform(k, k), new TranslateTransform(x, y) } } }; foreach (var i in d) g.Children.Add(i); return g; }

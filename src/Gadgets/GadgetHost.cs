@@ -145,7 +145,7 @@ namespace AeroGadgets
         protected override void OnClosed(EventArgs e) { _tick.Stop(); base.OnClosed(e); }
     }
 
-    /// <summary>The Vista sidebar: a strip of smoked glass on the right, behind the gadgets that are docked to it.</summary>
+    /// <summary>The sidebar: a strip of smoked glass on the right, behind the gadgets that are docked to it.</summary>
     public sealed class SidebarWindow : Window
     {
         readonly GadgetHost _h; bool _top;

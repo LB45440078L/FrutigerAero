@@ -71,6 +71,7 @@ namespace FrutigerAero.Ui
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown }; LoadTheme(app); Tokens.Apply(app.Resources, c.Settings);
                 app.SessionEnding += (s, x) => End();
                 app.DispatcherUnhandledException += (s, x) => { c.Engine.Log.Error(title, x.Exception); x.Handled = true; End(); app.Shutdown(1); };
+                System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, x) => c.Engine.Log.Error(title + ", in the background", x.Exception); // nobody waits for these, but they must not vanish
                 app.Startup += (s, x) => // inside the message loop, so that errors are logged and background results find their way back
                 {
                     var activate = create(c);
@@ -98,6 +99,7 @@ namespace FrutigerAero.Ui
             };
             var f = new FileSystemWatcher(c.Paths.Data, Path.GetFileName(c.Paths.SettingsFile)) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };
             void Later(object s, EventArgs e) => app.Dispatcher.BeginInvoke(new Action(() => { settle.Stop(); settle.Start(); }));
+            SystemParameters.StaticPropertyChanged += (s, e) => { if (e.PropertyName == nameof(SystemParameters.HighContrast)) Later(s, e); }; // a contrast theme was turned on or off
             f.Changed += Later; f.Created += Later; f.Renamed += Later; f.EnableRaisingEvents = true; return f;
         }
 

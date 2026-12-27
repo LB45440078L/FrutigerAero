@@ -4,4 +4,5 @@
   <PropertyGroup Condition="'$(OutputType)'=='WinExe' Or '$(OutputType)'=='Exe'">
     <ApplicationManifest>$(MSBuildThisFileDirectory)src\app.manifest</ApplicationManifest>
   </PropertyGroup>
+  <ItemGroup Condition="'$(IsTestProject)'!='true' And $(MSBuildProjectDirectory.Contains('\src\'))"><Compile Include="$(MSBuildThisFileDirectory)src\Libraries.cs" Link="Libraries.cs"/></ItemGroup>
 </Project>

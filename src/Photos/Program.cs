@@ -17,7 +17,7 @@ namespace FrutigerAero.PhotosApp
 {
     static class Program { [STAThread] static int Main(string[] a) => AeroProgram.Run("Photos", "Aero Photo Viewer", @"Apps\photos", a, (c, x) => new PhotoWindow(c, x.FirstOrDefault(y => !y.StartsWith("/"))), PhotoWindow.Pictures); }
 
-    /// <summary>The Photo Viewer of Windows Vista: the picture on a quiet page, and the glossy controls below it.</summary>
+    /// <summary>A photo viewer: the picture on a quiet page, and the glossy controls below it.</summary>
     sealed class PhotoWindow : GlassWindow
     {
         readonly AeroContext _c; PictureList _l; BitmapSource _pic; readonly Image _img = new Image { Stretch = Stretch.Fill, SnapsToDevicePixels = true }; readonly Canvas _stage = new Canvas { ClipToBounds = true, Background = Brushes.Transparent, Focusable = true }; double _zoom; int _turn; Point _off; bool _drag; Point _from; readonly TextBlock _note = new TextBlock { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center, MaxWidth = 420 }; readonly Button _prev, _next, _play, _fit, _del; readonly Slider _slide = new Slider { Minimum = 0, Maximum = 100, Width = 110, VerticalAlignment = VerticalAlignment.Center }; bool _setting; Window _show;

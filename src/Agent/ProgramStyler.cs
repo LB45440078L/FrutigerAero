@@ -16,7 +16,7 @@ namespace FrutigerAero.Agent
     /// </summary>
     sealed class ProgramStyler : IDisposable
     {
-        [DllImport("AeroSkin.dll", SetLastError = true)] static extern IntPtr SkinAttach(uint thread); [DllImport("AeroSkin.dll")] static extern void SkinDetach(IntPtr hook);
+        [DllImport("AeroSkin.dll", SetLastError = true), DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)] static extern IntPtr SkinAttach(uint thread); [DllImport("AeroSkin.dll"), DefaultDllImportSearchPaths(DllImportSearchPath.AssemblyDirectory)] static extern void SkinDetach(IntPtr hook);
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, uint pid); [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h); [DllImport("kernel32.dll")] static extern bool IsWow64Process(IntPtr p, out bool wow); [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr p, out uint code); [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
         [DllImport("advapi32.dll")] static extern bool OpenProcessToken(IntPtr p, uint a, out IntPtr t); [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr t, int c, out int v, int n, out int got);
 

@@ -105,7 +105,7 @@ namespace FrutigerAero.Tests
 
     public sealed class UpgradeTests
     {
-        [Fact] public void No_look_turns_a_screen_saver_on() { foreach (var n in new[] { Profiles.Frutiger, Profiles.Classic, Profiles.Vista, Profiles.Modern }) Assert.False(Profiles.Create(n).Screensaver); }
+        [Fact] public void No_look_turns_a_screen_saver_on() { foreach (var n in new[] { Profiles.Frutiger, Profiles.Classic, Profiles.Deep, Profiles.Modern }) Assert.False(Profiles.Create(n).Screensaver); }
         [Fact] public void An_older_settings_file_loses_the_screen_saver_once_and_a_later_choice_stays()
         {
             var s = Json.Read<Settings>("{\"Profile\":\"Custom\",\"Screensaver\":true,\"AppFrames\":true}"); Assert.False(s.Screensaver); Assert.True(s.AppFrames); Assert.True(s.AeroPrograms); s.Screensaver = true; Assert.True(s.Clone().Screensaver);

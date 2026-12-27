@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace FrutigerAero.Agent
 {
     /// <summary>
-    /// The Windows 7 taskbar highlight: a click-through, never-activated layer placed directly above each taskbar.
+    /// The taskbar highlight of the glass era: a click-through, never-activated layer placed directly above each taskbar.
     /// Explorer is neither modified nor hooked into; if this process ends, the layer simply disappears.
     /// </summary>
     sealed class TaskbarSheen : IDisposable
