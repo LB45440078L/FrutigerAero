@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><AssemblyName>AeroTaskbar</AssemblyName><RootNamespace>AeroTaskbar</RootNamespace><ApplicationIcon>..\..\assets\Icons\app.ico</ApplicationIcon><Description>Aero taskbar</Description></PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="UIAutomationClient"/><Reference Include="UIAutomationTypes"/><Reference Include="System.Windows.Forms"/><Reference Include="Microsoft.CSharp"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="UIAutomationClient"/><Reference Include="UIAutomationTypes"/><Reference Include="System.Windows.Forms"/><Reference Include="Microsoft.CSharp"/><Reference Include="System.Management"/><Reference Include="System.Drawing"/><Compile Include="..\App\Power.cs" Link="Power.cs"/></ItemGroup>
 </Project>

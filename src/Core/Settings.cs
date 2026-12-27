@@ -54,6 +54,8 @@ namespace FrutigerAero
         [DataMember] public bool TaskbarSheen = true;
         /// <summary>The glass taskbar of this product, shown in place of the Windows one on the main display.</summary>
         [DataMember] public bool AeroTaskbar = true;
+        /// <summary>Hidden icons, notifications, network, volume, battery, clock and language open in our own panels instead of those of Windows.</summary>
+        [DataMember] public bool AeroPanels = true;
         /// <summary>The Windows key opens Aero Start instead of the Windows Start menu.</summary>
         [DataMember] public bool WindowsKey = true;
         [DataMember] public string TaskbarAlign = Choice.Keep;

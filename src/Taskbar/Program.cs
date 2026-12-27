@@ -14,7 +14,7 @@ namespace AeroTaskbar
             if (args.Length == 1 && args[0] == "/show-windows-taskbar") { WindowsBar.Show(); return 0; }
             return AeroApp.Run(Companion.Taskbar, "Aero taskbar", args, c =>
             {
-                int shot = Array.IndexOf(args, "/render"); if (shot >= 0) { Bar.RenderTo(c, args[shot + 1]); return a => { }; }
+                int shot = Array.IndexOf(args, "/render"); if (shot >= 0) { Bar.RenderTo(c, args[shot + 1]); return a => { }; } int all = Array.IndexOf(args, "/panels"); if (all >= 0) { Bar.RenderPanels(c, args[all + 1]); return a => { }; }
                 var bar = new Bar(c); Application.Current.Exit += (s, e) => bar.Leave(); AppDomain.CurrentDomain.ProcessExit += (s, e) => WindowsBar.Show(); bar.Begin(); return a => { };
             });
         }

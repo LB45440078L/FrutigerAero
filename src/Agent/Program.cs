@@ -62,7 +62,7 @@ namespace FrutigerAero.Agent
         {
             readonly Action _taskbarCreated, _ending; readonly Action<int> _hotkey; readonly int _tb = (int)Win.RegisterWindowMessageW("TaskbarCreated");
             public Sink(Action taskbarCreated, Action<int> hotkey, Action ending) { _taskbarCreated = taskbarCreated; _hotkey = hotkey; _ending = ending; CreateHandle(new CreateParams { Caption = "Frutiger Aero agent", Style = unchecked((int)0x80000000), ExStyle = 0x80 }); }
-            protected override void WndProc(ref Message m) { if (m.Msg == _tb) _taskbarCreated(); else if (m.Msg == 0x312) _hotkey((int)m.WParam); else if (m.Msg == 0x16 && m.WParam != IntPtr.Zero) _ending(); base.WndProc(ref m); }
+            protected override void WndProc(ref Message m) { if (m.Msg == _tb) { if (m.WParam != Native.OwnRequest) _taskbarCreated(); } else if (m.Msg == 0x312) _hotkey((int)m.WParam); else if (m.Msg == 0x16 && m.WParam != IntPtr.Zero) _ending(); base.WndProc(ref m); }
             public void Dispose() => DestroyHandle();
         }
 

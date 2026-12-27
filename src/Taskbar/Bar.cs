@@ -37,7 +37,7 @@ namespace AeroTaskbar
         {
             _c = c; Title = WindowTitle; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; WindowStartupLocation = WindowStartupLocation.Manual; Background = Brushes.Transparent; AllowsTransparency = true; FontFamily = new FontFamily("Segoe UI"); FontSize = 12; Foreground = Brushes.White; UseLayoutRounding = true; Height = 48; Width = 1200;
             _event = OnWinEvent; _preview = new Preview(c, this); _tray = new Tray(c, this); _root.Children.Add(_glass); _root.Children.Add(_gloss); var d = new DockPanel { LastChildFill = true }; BuildOrb(); DockPanel.SetDock(_tray, Dock.Right); d.Children.Add(_tray); DockPanel.SetDock(_orb, Dock.Left); d.Children.Add(_orb); _middle.Child = _tasks; _middle.Background = Brushes.Transparent; _middle.ClipToBounds = true; d.Children.Add(_middle); _root.Children.Add(d); Content = _root;
-            MouseRightButtonUp += (s, e) => { if (!e.Handled) BarMenu(); }; _soon.Tick += (s, e) => { _soon.Stop(); Refresh(); }; _titles.Tick += (s, e) => { _titles.Stop(); Refresh(); }; _slow.Tick += (s, e) => { _slow.Stop(); ReadOrder(); }; _tick.Tick += (s, e) => { _tray.Update(); if (_yield && DateTime.UtcNow - _yieldAt > TimeSpan.FromSeconds(12)) _yield = false; KeepAbove(); WatchGuard(); }; _middle.SizeChanged += (s, e) => Refresh(); c.SettingsChanged += () => { Paint(); Refresh(); }; Paint();
+            MouseRightButtonUp += (s, e) => { if (!e.Handled) BarMenu(); }; _soon.Tick += (s, e) => { _soon.Stop(); Refresh(); }; _titles.Tick += (s, e) => { _titles.Stop(); Refresh(); }; _slow.Tick += (s, e) => { _slow.Stop(); ReadOrder(); }; _tick.Tick += (s, e) => { _tray.Update(); if (_yield && DateTime.UtcNow - _yieldAt > TimeSpan.FromSeconds(12)) _yield = false; KeepAbove(); WatchGuard(); }; _middle.SizeChanged += (s, e) => Refresh(); c.SettingsChanged += () => { Paint(); Refresh(); _tray.Panel.Leave(); if (_h != IntPtr.Zero) { _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _tray.Update(); } }; Paint();
         }
 
         // --- look ------------------------------------------------------------------------------------------------------
@@ -68,14 +68,14 @@ namespace AeroTaskbar
             if (WindowsBar.AutoHide) { _c.Engine.Log.Info("Aero taskbar: Windows hides its taskbar automatically, so it is left alone."); Application.Current.Shutdown(); return; }
             Place(); Show(); _h = new WindowInteropHelper(this).Handle; SetWindowLongW(_h, -20, GetWindowLongW(_h, -20) | 0x80 | 0x08000000); // tool window that never takes the focus
             HwndSource.FromHwnd(_h).AddHook(Message); _shellMsg = RegisterWindowMessageW("SHELLHOOK"); _createdMsg = RegisterWindowMessageW("TaskbarCreated"); RegisterShellHookWindow(_h); foreach (var ev in new uint[] { 3, 0x8017, 0x8018, 0x8003 }) _hooks.Add(SetWinEventHook(ev, ev, IntPtr.Zero, _event, 0, 0, 2));
-            WatchFocus(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += Moved; DpiChanged += (s, e) => Moved(s, e); _active = Desk.Active(); Refresh(); _tray.Update(); _tick.Start(); WatchGuard(); ReadOrder(); LoadApps();
+            WatchFocus(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += Moved; DpiChanged += (s, e) => Moved(s, e); _active = Desk.Active(); Refresh(); _tray.Update(); _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _tick.Start(); WatchGuard(); ReadOrder(); LoadApps();
             // The Windows taskbar disappears only now that this one is drawn and guarded.
             Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => { if (!_leaving && WindowsBar.Hide()) { KeepAbove(); _c.Engine.Log.Info("Aero taskbar shown"); } else if (!_leaving) { _c.Engine.Log.Warn("Aero taskbar: the Windows taskbar was not found."); Application.Current.Shutdown(); } }));
         }
         void Moved(object s, EventArgs e) => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { Place(); _slow.Start(); }));
         public void Leave()
         {
-            if (_leaving) return; _leaving = true; _tick.Stop(); _soon.Stop(); _slow.Stop(); _titles.Stop(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= Moved; foreach (var h in _hooks) UnhookWinEvent(h); _hooks.Clear(); if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook); if (_h != IntPtr.Zero) DeregisterShellHookWindow(_h); WindowsBar.Show(); _c.Engine.Log.Info("Aero taskbar closed; the Windows taskbar is back");
+            if (_leaving) return; _leaving = true; _tray.Leave(); _tick.Stop(); _soon.Stop(); _slow.Stop(); _titles.Stop(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= Moved; foreach (var h in _hooks) UnhookWinEvent(h); _hooks.Clear(); if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook); if (_h != IntPtr.Zero) DeregisterShellHookWindow(_h); WindowsBar.Show(); _c.Engine.Log.Info("Aero taskbar closed; the Windows taskbar is back");
         }
         IntPtr _focusHook; void WatchFocus() { if (_focusHook != IntPtr.Zero) UnhookWinEvent(_focusHook); Native.GetWindowThreadProcessId(WindowsBar.Handle, out var pid); _focusHook = SetWinEventHook(0x8005, 0x8005, IntPtr.Zero, _event, pid, 0, 0); }
         void WatchGuard()
@@ -90,7 +90,7 @@ namespace AeroTaskbar
         /// <summary>Windows raises its own taskbar now and then. It stays invisible, but this one must be the one in front.</summary>
         void KeepAbove()
         {
-            if (_h == IntPtr.Zero || _leaving) return; var real = WindowsBar.Handle; if (real == IntPtr.Zero) return; bool full = FullScreen(real); if ((full || _yield) == IsVisible) { if (IsVisible) { _preview.Close(true); Hide(); } else { Place(); Show(); } }
+            if (_h == IntPtr.Zero || _leaving) return; var real = WindowsBar.Handle; if (real == IntPtr.Zero) return; bool full = FullScreen(real); if ((full || _yield) == IsVisible) { if (IsVisible) { _preview.Close(true); _tray.Panel.Leave(); Hide(); } else { Place(); Show(); } }
             if (!_yield) WindowsBar.Hide(); if (!IsVisible) return; for (var h = Desk.GetWindow(_h, 3); h != IntPtr.Zero; h = Desk.GetWindow(h, 3)) if (h == real) { SetWindowPos(_h, new IntPtr(-1), 0, 0, 0, 0, 0x13); break; }
         }
         bool FullScreen(IntPtr real)
@@ -103,7 +103,8 @@ namespace AeroTaskbar
         IntPtr Message(IntPtr h, int msg, IntPtr w, IntPtr l, ref bool done)
         {
             if (msg == 0x21) { done = true; return new IntPtr(3); } // clicks never take the focus away from the window in use
-            if (msg == _createdMsg) { Place(); WatchFocus(); _yield = false; _slow.Start(); Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(KeepAbove)); }
+            if (msg == TrayLink.CopyData) { if (_tray.Icons.Take(l)) { done = true; return new IntPtr(1); } }
+            else if (msg == _createdMsg) { if (w == Native.OwnRequest) return IntPtr.Zero; _tray.Icons.Again(); Place(); WatchFocus(); _yield = false; _slow.Start(); Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(KeepAbove)); }
             else if (msg == _shellMsg) { int code = w.ToInt32(); if (code == 0x8006) _attention.Add(l); if (code == 1 || code == 2 || code == 0x8006) Soon(); else if (code == 6 && (_preview.IsVisible || _c.Settings.TaskbarCombine == Choice.Never || _c.Settings.TaskbarCombine == Choice.WhenFull)) { if (!_titles.IsEnabled) _titles.Start(); } if (code == 1 || code == 2) { _slow.Stop(); _slow.Start(); } }
             return IntPtr.Zero;
         }
@@ -201,8 +202,19 @@ namespace AeroTaskbar
         {
             var b = new Bar(c) { _leaving = true }; OpenWindow W(int h, string t) => new OpenWindow { Handle = new IntPtr(h), Title = t }; Group G(string icon, params OpenWindow[] w) => new Group { Key = icon, Name = icon, Windows = w.ToList(), App = new App { Id = icon, Name = icon } };
             var l = new List<Group> { G("folder", W(1, "Documents"), W(2, "Pictures"), W(3, "Music")), G("store"), G("mail"), G("edge"), G("notepad", W(4, "Notes")), G("terminal", W(5, "Terminal")), G("calculator"), G("paint", W(6, "Picture")), G("mediaplayer") }; b._active = new IntPtr(4); b._attention.Add(new IntPtr(6)); b._middle.Width = 1000; b._middle.HorizontalAlignment = HorizontalAlignment.Left; b.Content = null;
-            foreach (var g in l) { var k = c.Settings.TaskbarCombine == Choice.Never && g.Windows.Count > 0 ? g.Windows.Select(w => g.Key + "|" + w.Handle) : new[] { g.Key }; foreach (var key in k) b._buttons[key] = new TaskButton { Group = g, Picture = ShellImage.Themed(g.Key, 64) }; } b._root.Measure(new Size(1280, 48)); b._root.Arrange(new Rect(0, 0, 1280, 48)); b._root.UpdateLayout(); b.Show(l); b._tray.Update();
+            foreach (var g in l) { var k = c.Settings.TaskbarCombine == Choice.Never && g.Windows.Count > 0 ? g.Windows.Select(w => g.Key + "|" + w.Handle) : new[] { g.Key }; foreach (var key in k) b._buttons[key] = new TaskButton { Group = g, Picture = ShellImage.Themed(g.Key, 64) }; } b._root.Measure(new Size(1280, 48)); b._root.Arrange(new Rect(0, 0, 1280, 48)); b._root.UpdateLayout(); b.Show(l); b._tray.Update(); b._tray.Sample();
             var wall = new ImageBrush(Art.Thumb(Path.Combine(c.Paths.Wallpapers, c.Settings.Wallpaper), 1920)) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; var host = new Grid(); b._root.VerticalAlignment = VerticalAlignment.Bottom; b._root.Height = 48; host.Children.Add(b._root); System.Windows.Documents.TextElement.SetForeground(b._root, Brushes.White); AeroApp.Render(host, 1280, 160, file, wall); Application.Current.Shutdown();
         }
+
+        /// <summary>All panels side by side, with made-up contents.</summary>
+        public static void RenderPanels(AeroContext c, string folder)
+        {
+            NetworkPanel.SampleNetworks = new List<Wireless.Network> { new Wireless.Network { Name = "Meadow", Profile = "Meadow", Quality = 90, Connected = true, Lock = Wireless.Lock.Personal }, new Wireless.Network { Name = "Harbour Cafe", Quality = 70, Lock = Wireless.Lock.Open }, new Wireless.Network { Name = "Skyline", Quality = 48, Lock = Wireless.Lock.Personal3 }, new Wireless.Network { Name = "Lagoon", Quality = 22, Lock = Wireless.Lock.Personal } };
+            SoundPanel.Sample = BatteryPanel.Sample = LanguagePanel.Sample = true; var t = new DateTime(2026, 6, 21, 10, 9, 36); ClockPanel.Sample = t; NoticePanel.Sample = new List<Modern.Notice> { new Modern.Notice { Id = 1, Program = "Aero Mail", Title = "Garden party on Saturday", Text = "Bring a blanket, the meadow is still a little damp in the evening.", When = t }, new Modern.Notice { Id = 2, Program = "Aero Mail", Title = "Your order has been sent", Text = "It arrives on Tuesday.", When = t.AddMinutes(-26) }, new Modern.Notice { Id = 3, Program = "Calendar", Title = "Swimming", Text = "Today, 18:00", When = t.AddHours(-2) } };
+            var icons = new TrayIcons(h => h, h => { }, h => true, h => "Sample.exe"); int n = 0; foreach (var name in new[] { "app", "search", "sound", "network", "calendar", "mail" }) { var f = Path.Combine(c.Paths.Icons, name + ".ico"); if (!File.Exists(f)) f = Path.Combine(c.Paths.Icons, @"Apps\" + name + ".ico"); if (File.Exists(f)) using (var i = new System.Drawing.Icon(f, 32, 32)) icons.All.Add(new TrayIcon { Window = new IntPtr(1), Id = (uint)++n, Tip = name, Picture = CopyIcon(i.Handle), Program = "Sample.exe" }); }
+            var fly = new Flyout(c, null); var l = new Panel1[] { new HiddenPanel(icons), new NoticePanel(), new NetworkPanel(), new SoundPanel(), new BatteryPanel(), new ClockPanel(), new LanguagePanel(IntPtr.Zero, 0) }; var wall = new ImageBrush(Art.Thumb(Path.Combine(c.Paths.Wallpapers, c.Settings.Wallpaper), 1920)) { Stretch = Stretch.UniformToFill };
+            var row = new WrapPanel { Width = 1500, Margin = new Thickness(10) }; foreach (var p in l) { p.Host = fly; var f = Flyout.Frame(p, c.Settings); f.Margin = new Thickness(12); f.VerticalAlignment = VerticalAlignment.Bottom; row.Children.Add(f); } AeroApp.Render(row, 1540, 900, Path.Combine(folder, "taskbar-panels.png"), wall); Application.Current.Shutdown();
+        }
+        [DllImport("user32.dll")] static extern IntPtr CopyIcon(IntPtr h);
     }
 }

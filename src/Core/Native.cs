@@ -45,6 +45,8 @@ namespace FrutigerAero
         [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
         [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
         /// <summary>Passes on the right to come to the front, which Windows gives only to the program the user has just clicked.</summary>
+        /// <summary>Sent along with our own request that programs announce their notification icons again, so that our programs do not take it for a restart of Explorer.</summary>
+        public static readonly IntPtr OwnRequest = new IntPtr(0x4641);
         public static void PassFocusOn() => AllowSetForegroundWindow(-1);
 
         // --- Notifications --------------------------------------------------------------------------------------
