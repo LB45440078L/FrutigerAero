@@ -39,7 +39,7 @@ $projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskba
 foreach ($p in $projects) { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }
 # AeroSkin.dll is the only native part. It needs the C++ build tools of Visual Studio 2022, which -GetTools does not download.
 $native = "$root\build\native"; New-Item -ItemType Directory -Force $native | Out-Null; Invoke-Tool 'AeroSkin (C++)' "$root\src\Skin\build.cmd" @($native)
-if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet @('test', "$root\tests", '-c', 'Release', '-v', 'q') }
+if (-not $SkipTests) { Write-Host 'Test'; Invoke-Tool 'Automated tests' $dotnet @('test', "$root\tests", '-c', 'Release', '-v', 'm') }
 
 Write-Host 'Package'; $stage = "$root\build\stage"; if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\Assets", "$root\release\docs" | Out-Null

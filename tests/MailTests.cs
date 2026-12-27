@@ -70,6 +70,17 @@ namespace FrutigerAero.Tests
         {
             var n = "Mail/test-" + Guid.NewGuid().ToString("N"); try { Vault.Save(n, "me", "pässword"); Assert.Equal("pässword", Vault.Load(n)); foreach (var size in new[] { 2399, 2400, 2401, 7000 }) { var s = new string('x', size - 1) + "y"; Vault.Save(n, "me", s); Assert.Equal(s, Vault.Load(n)); } Vault.Save(n, "me", "short"); Assert.Equal("short", Vault.Load(n)); Assert.Equal(1, Vault.RemoveAll(n)); Assert.Null(Vault.Load(n)); } finally { Vault.Remove(n); }
         }
+        [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool CredDeleteW(string target, int type, int flags);
+        [Fact]
+        public void Secrets_go_completely_and_never_those_of_the_installed_program()
+        {
+            Assert.Equal("Frutiger Aero (test)/", Vault.Prefix); var n = "Mail/test-" + Guid.NewGuid().ToString("N"); try
+            {
+                Vault.Save(n, "me", new string('x', 7000)); Vault.Save(n + "b", "me", "neighbour"); Assert.True(CredDeleteW(Vault.Prefix + n + " 2", 1, 0)); Assert.True((Vault.Load(n) ?? "").Length < 7000);
+                Vault.Remove(n); Assert.Equal("neighbour", Vault.Load(n + "b")); Assert.Equal(1, Vault.RemoveAll(n));
+            }
+            finally { Vault.RemoveAll(n); }
+        }
         [Fact]
         public void No_password_reaches_the_disk_and_removing_an_account_removes_everything()
         {
@@ -100,6 +111,16 @@ namespace FrutigerAero.Tests
             }
         }
         [Fact] public async Task Cancelling_in_the_browser_is_understood() { using (var s = new Service()) using (var http = new HttpClient()) { var o = new OAuth(s.Of(), "client", null); var e = await Assert.ThrowsAsync<SignInException>(() => o.SignIn(null, url => Task.Run(async () => { var a = OAuth.Query("GET " + url.Substring(url.IndexOf("/auth", StringComparison.Ordinal)) + " x"); await http.GetAsync(a["redirect_uri"] + "?error=access_denied&state=" + a["state"]); }), CancellationToken.None)); Assert.Contains("cancelled", e.Message); Assert.Empty(s.Asked); } }
+        /// <summary>Browsers open connections they never use, and may hang up without reading the reply page.</summary>
+        [Fact]
+        public async Task A_browser_that_hangs_up_early_does_not_lose_the_answer()
+        {
+            using (var s = new Service()) { var e = await Assert.ThrowsAsync<SignInException>(() => new OAuth(s.Of(), "client", null).SignIn(null, url => Task.Run(async () =>
+            {
+                var a = OAuth.Query("GET " + url.Substring(url.IndexOf("/auth", StringComparison.Ordinal)) + " x"); int port = new Uri(a["redirect_uri"]).Port; for (int i = 0; i < 5; i++) using (var c = new System.Net.Sockets.TcpClient()) { c.Connect(IPAddress.Loopback, port); c.LingerState = new System.Net.Sockets.LingerOption(true, 0); }
+                var last = new System.Net.Sockets.TcpClient(); last.Connect(IPAddress.Loopback, port); var b = Encoding.ASCII.GetBytes("GET /?error=access_denied&state=" + a["state"] + " HTTP/1.1\r\n\r\n"); await last.GetStream().WriteAsync(b, 0, b.Length); await Task.Delay(300); last.LingerState = new System.Net.Sockets.LingerOption(true, 0); last.Close();
+            }), new CancellationTokenSource(20000).Token)); Assert.Contains("cancelled", e.Message); }
+        }
         [Fact] public async Task Sign_in_can_be_broken_off() { var c = new CancellationTokenSource(200); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new OAuth(new OAuthService { Name = "Test", Authorize = "http://unused/auth", Token = "http://127.0.0.1:1/", Scope = "x", Extra = "", Redirect = "http://127.0.0.1:{0}/" }, "client", null).SignIn(null, u => { }, c.Token)); }
     }
 }

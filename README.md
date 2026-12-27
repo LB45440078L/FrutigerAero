@@ -9,7 +9,7 @@
 <a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="446 automated tests" src="https://img.shields.io/badge/automated_tests-446-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="448 automated tests" src="https://img.shields.io/badge/automated_tests-448-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
 <a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>

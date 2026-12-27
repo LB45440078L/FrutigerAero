@@ -62,15 +62,16 @@ namespace FrutigerAero.Mail
                     Task<TcpClient> a = four.AcceptTcpClientAsync(), b = six?.AcceptTcpClientAsync();
                     while (true)
                     {
-                        TcpClient c; try { var t = b == null ? a : await Task.WhenAny(a, b).ConfigureAwait(false); c = await t.ConfigureAwait(false); if (t == a) a = four.AcceptTcpClientAsync(); else b = six.AcceptTcpClientAsync(); }
+                        TcpClient c; try { var t = b == null ? a : await Task.WhenAny(a, b).ConfigureAwait(false); if (t == a) a = four.AcceptTcpClientAsync(); else b = six.AcceptTcpClientAsync(); try { c = await t.ConfigureAwait(false); } catch (SocketException) when (!end.IsCancellationRequested) { continue; } } // one connection that breaks off early does not end the waiting
                         catch (Exception x) when (x is ObjectDisposedException || x is SocketException || x is InvalidOperationException) { stop.ThrowIfCancellationRequested(); throw new SignInException("Nobody signed in within five minutes."); }
-                        using (c) try
+                        Dictionary<string, string> answer = null; using (c) try
                         {
-                            c.ReceiveTimeout = c.SendTimeout = 5000; var s = c.GetStream(); var line = await First(s, end.Token).ConfigureAwait(false); var q = Query(line); bool mine = q.TryGetValue("state", out var st) && st == state && (q.ContainsKey("code") || q.ContainsKey("error")); // anything else that knocks on this port is not the answer
+                            c.ReceiveTimeout = c.SendTimeout = 5000; var s = c.GetStream(); var line = await First(s, end.Token).ConfigureAwait(false); var q = Query(line); bool mine = q.TryGetValue("state", out var st) && st == state && (q.ContainsKey("code") || q.ContainsKey("error")); if (mine) answer = q; // anything else that knocks on this port is not the answer
                             var body = Encoding.UTF8.GetBytes(mine ? Page(q.ContainsKey("code")) : ""); var head = Encoding.ASCII.GetBytes((mine ? "HTTP/1.1 200 OK" : "HTTP/1.1 404 Not Found") + "\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'\r\nConnection: close\r\nContent-Length: " + body.Length + "\r\n\r\n");
-                            await s.WriteAsync(head, 0, head.Length).ConfigureAwait(false); await s.WriteAsync(body, 0, body.Length).ConfigureAwait(false); await s.FlushAsync().ConfigureAwait(false); if (mine) return q;
+                            await s.WriteAsync(head, 0, head.Length).ConfigureAwait(false); await s.WriteAsync(body, 0, body.Length).ConfigureAwait(false); await s.FlushAsync().ConfigureAwait(false); 
                         }
                         catch (IOException) { }
+                        if (answer != null) return answer; // also when the browser did not wait for the page
                     }
                 }
             }

@@ -22,6 +22,22 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.8.0
+
+Run on 27 December 2026. The installation was tested by GitHub on a fresh Windows Server 2025, not on a desktop edition.
+
+| Area | Test | Result |
+|---|---|---|
+| Automated suite | 448 tests, 5 of them need the mail server | 448 pass |
+| Update from 1.7.0, theme on | One entry in Installed apps, look kept, original values still in the backup, agent running again | Pass |
+| Update from 1.7.0, files | 219 files: 195 were the same and were not written again, 24 changed | Pass |
+| Update from 1.7.0, theme off | Through the setup window, which names both versions | Pass, the theme stays off |
+| Older package over a newer one | | Refused, nothing changed |
+| Repair and removal | | Pass, nothing left |
+| Check for updates | Answers of GitHub, wrong or shortened packages, detours to other addresses, no connection | Pass |
+
+`tests/install/Test-Update.ps1` repeats the installation test. It changes the desktop it runs on, so it refuses to start outside the GitHub workflow.
+
 ## Version 1.7.0
 
 Run on 27 December 2026 from the build folder with separate data and invented mailboxes.

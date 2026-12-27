@@ -15,6 +15,8 @@ The first version published on GitHub.
 
 - An update turned the theme on again for people who had turned it off.
 - The Aero Control Panel stayed open during an update and kept its file in use.
+- Aero Mail could ask for a password again when Windows was only slow to hand it over, and could leave parts of a long sign-in behind when it was removed.
+- A sign-in was lost when the browser closed the connection before the last page had been sent.
 
 **Know before you use it**
 
