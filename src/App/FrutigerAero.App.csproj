@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><AssemblyName>FrutigerAero</AssemblyName><RootNamespace>FrutigerAero.App</RootNamespace><ApplicationIcon>..\..\assets\Icons\app.ico</ApplicationIcon><Description>Frutiger Aero settings</Description></PropertyGroup>
-  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Management"/><Reference Include="Microsoft.CSharp"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\Ui\FrutigerAero.Ui.csproj"/><Reference Include="System.Net.Http"/><Reference Include="System.Management"/><Reference Include="Microsoft.CSharp"/></ItemGroup>
 </Project>

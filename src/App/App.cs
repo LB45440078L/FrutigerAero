@@ -31,7 +31,8 @@ namespace FrutigerAero.App
                 using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent))
                 {
                 ThreadPool.RegisterWaitForSingleObject(show, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => { string page = ""; try { page = File.ReadAllText(Handover(engine)); File.Delete(Handover(engine)); } catch (IOException) { } if (page.Length > 0) w.Navigate(page); Ui.AeroApp.Front(w); })), null, -1, false);
-                if (a.Contains("/restore")) w.Loaded += (s, e) => w.AskRestore(); return app.Run(w); }
+                using (var exit = new EventWaitHandle(false, EventResetMode.AutoReset, Companion.Exit("App"))) { ThreadPool.RegisterWaitForSingleObject(exit, (o, t) => app.Dispatcher.BeginInvoke(new Action(() => w.Close())), null, -1, true); // an update replaces this file
+                if (a.Contains("/restore")) w.Loaded += (s, e) => w.AskRestore(); return app.Run(w); } }
             }
         }
     }

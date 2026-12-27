@@ -9,7 +9,7 @@ namespace FrutigerAero
     public static class CommandRunner
     {
         public const string Usage =
-"Frutiger Aero command line\r\n\r\n  status             Show what is active and whether anything has drifted\r\n  apply [profile]    Apply a profile, or the saved settings\r\n  repair             Apply the saved settings again and re-enable the agent\r\n  restore            Bring back your original Windows appearance\r\n  uninstall-cleanup  Restore, then remove this user's Frutiger Aero files\r\n  check              Run the compatibility checks\r\n  stop-agent         Stop the glass agent until the next sign-in\r\n  profiles           List the profiles\r\n";
+"Frutiger Aero command line\r\n\r\n  status             Show what is active and whether anything has drifted\r\n  apply [profile]    Apply a profile, or the saved settings\r\n  repair             Apply the saved settings again and re-enable the agent\r\n  restore            Bring back your original Windows appearance\r\n  uninstall-cleanup  Restore, then remove this user's Frutiger Aero files\r\n  check              Run the compatibility checks\r\n  stop-agent         Stop the glass agent until the next sign-in\r\n  profiles           List the profiles\r\n  updates            Ask GitHub whether there is a newer version\r\n";
 
         public static int Run(string[] args, ThemeEngine e, Action<string> o)
         {
@@ -20,6 +20,7 @@ namespace FrutigerAero
                     var st = e.State; o("State:    " + st.Phase + (st.Profile.Length > 0 ? " (" + Profiles.Canonical(st.Profile) + ", " + st.When + ")" : "")); o("Windows:  " + Compatibility.OsName + " build " + Compatibility.FullBuild); o("Agent:    " + (AgentControl.IsRunning ? "running" : "not running") + (st.AgentDisabledOnBuild.Length > 0 ? ", turned off on build " + st.AgentDisabledOnBuild : ""));
                     o("Backup:   " + (File.Exists(e.Paths.BaselineFile) ? e.Paths.BaselineFile : "none")); foreach (var d in e.Drift()) o("Changed since applied: " + d); foreach (var p in st.Problems) o("Problem:  " + p); if (st.ExplorerRestartPending) o("File Explorer needs a restart, or sign out and in, to finish the last change."); return 0;
                 case "profiles": foreach (var n in Profiles.Names) o(n.PadRight(15) + Profiles.Describe(n)); return 0;
+                case "updates": try { var u = System.Threading.Tasks.Task.Run(() => new Updates(e.Paths).Look()).GetAwaiter().GetResult(); o(u == null ? "You have the newest version, " + Updates.Own + "." : "Version " + u.Version + " is available: " + u.Page); return 0; } catch (Updates.Problem x) { o(x.Message); return 1; }
                 case "check": var c = Compatibility.Run(); foreach (var x in c) o("[" + x.Level.ToString().ToUpperInvariant().PadRight(5) + "] " + x.Title + ": " + x.Detail); return c.Any(x => x.Level == Level.Block) ? 2 : 0;
                 case "apply":
                     Settings s; if (rest.Length == 0) s = e.LoadSettings();
@@ -44,7 +45,7 @@ namespace FrutigerAero
             var lines = new StringBuilder(); void Both(string x) { o(x); lines.AppendLine(x); }
             Both("Frutiger Aero installation report - " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")); Both("Version " + typeof(CommandRunner).Assembly.GetName().Version.ToString(3) + " in " + e.Paths.Install);
             foreach (var x in Compatibility.Run()) Both("[" + x.Level + "] " + x.Title + ": " + x.Detail);
-            int code = 0; bool active = e.State.Phase == EngineState.Applied; var name = Profiles.Names.FirstOrDefault(n => n.Equals(Profiles.Canonical(profile), StringComparison.OrdinalIgnoreCase));
+            int code = 0; bool active = e.State.Phase == EngineState.Applied; var name = Profiles.Names.FirstOrDefault(n => n.Equals(Profiles.Canonical(profile), StringComparison.OrdinalIgnoreCase)); // an update passes "keep": whoever has turned the theme off finds it off
             if (active) code = Print(e.Repair(), Both); else if (name == null) Both("Installed without changing how Windows looks."); else code = Print(e.Apply(Profiles.Create(name)), Both);
             Directory.CreateDirectory(e.Paths.LogDir); File.WriteAllText(Path.Combine(e.Paths.LogDir, "install-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt"), lines.ToString()); return code;
         }

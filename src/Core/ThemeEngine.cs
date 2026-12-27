@@ -286,11 +286,11 @@ namespace FrutigerAero
         public void Purge()
         {
             if (LoadBaseline() != null) return;
-            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "unstyled.json"), Path.Combine(_p.Data, "control.args"), Path.Combine(_p.Data, "explorer.window"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args"), Path.Combine(_p.Data, "taskbar.args") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
+            foreach (var f in new[] { _p.SettingsFile, _p.StateFile, _p.AgentMarker, Path.Combine(_p.Data, "start.json"), Search.SearchService.IndexFile(_p), Path.Combine(_p.Data, "start.args"), Path.Combine(_p.Data, "search.args"), Path.Combine(_p.Data, "unstyled.json"), Path.Combine(_p.Data, "control.args"), Path.Combine(_p.Data, "explorer.window"), Path.Combine(_p.Data, "gadgets.args"), Path.Combine(_p.Data, "flip.args"), Path.Combine(_p.Data, "taskbar.args"), Path.Combine(_p.Data, "updates.json") }) foreach (var x in new[] { f, f + ".bak", f + ".tmp" }) File.Delete(x);
             if (Directory.Exists(_p.Data)) foreach (var f in Directory.GetFiles(_p.Data, "*.args")) File.Delete(f); // starts that were handed over but never read
             // Notes are something the user wrote: the file stays when there are any.
             var gadgets = Gadgets.GadgetLayout.FileOf(_p); if (!Gadgets.GadgetLayout.Load(_p).HasNotes) foreach (var x in new[] { gadgets, gadgets + ".bak", gadgets + ".tmp" }) File.Delete(x);
-            if (Directory.Exists(_p.BackupDir)) Directory.Delete(_p.BackupDir, true);
+            if (Directory.Exists(_p.BackupDir)) Directory.Delete(_p.BackupDir, true); var packages = Path.Combine(_p.Data, "updates"); if (Directory.Exists(packages)) try { Directory.Delete(packages, true); } catch (IOException) { }
         }
 
         /// <summary>Values the theme wrote that something else has changed since.</summary>
@@ -391,7 +391,7 @@ namespace FrutigerAero
         /// <param name="programs">Also closes Notepad, Paint and the others, because their files are about to be replaced or removed.</param>
         public static void Stop(Log log, bool programs = false)
         {
-            foreach (var id in programs ? Companion.All.Concat(Companion.Programs) : Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
+            foreach (var id in programs ? Companion.All.Concat(Companion.Programs).Concat(new[] { "App" }) : Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
             if (!Signal(StopEvent)) return;
             for (int i = 0; i < 50 && IsRunning; i++) Thread.Sleep(100);
             if (IsRunning) log.Warn("The agent did not stop within 5 seconds.");
