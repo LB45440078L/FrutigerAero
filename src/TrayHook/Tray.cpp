@@ -52,7 +52,8 @@ extern "C" __declspec(dllexport) HHOOK WINAPI TrayListen(HWND receiver)
     HWND t = FindWindowW(L"Shell_TrayWnd", nullptr); DWORD process = 0, thread = t ? GetWindowThreadProcessId(t, &process) : 0, shell = 0; GetWindowThreadProcessId(GetShellWindow(), &shell);
     if (!thread || !receiver || process != shell || process == GetCurrentProcessId()) return nullptr; InterlockedExchange(&g_receiver, (LONG)(LONG_PTR)receiver); return SetWindowsHookExW(WH_CALLWNDPROC, TrayHook, g_self, thread);
 }
-static DWORD g_threads[16]; static int g_wake; // of the calling program: a thread lets go of this file with its next message, so an empty one is sent at the end
+static DWORD g_threads[16]; static int g_wake; // of the calling program: a thread lets go of this file with the first message after the last hook has gone, so each gets an empty one
+static void Wake() { for (int i = 0; i < g_wake; i++) PostThreadMessageW(g_threads[i], WM_NULL, 0, 0); }
 /// Takes over the shortcuts Windows+key for the keys given as 256 bits. Fills in up to "room" hooks for KeysStop and returns their number. Threads: the taskbar, the
 /// workers of Explorer that wait for shortcuts, and the panel of quick settings in ShellHost. A thread without a message queue is declined by Windows and left out.
 extern "C" __declspec(dllexport) int WINAPI KeysTake(HWND receiver, const LONG* keys, HHOOK* hooks, int room)
@@ -61,9 +62,9 @@ extern "C" __declspec(dllexport) int WINAPI KeysTake(HWND receiver, const LONG* 
     t.Add(first); EnumWindows(Workers, (LPARAM)&t); for (HWND h = nullptr; (h = FindWindowExW(HWND_MESSAGE, h, L"WorkerW", nullptr)) != nullptr;) Workers(h, (LPARAM)&t);
     DWORD host = 0; HWND quick = FindWindowW(L"ControlCenterWindow", nullptr); DWORD other = quick ? GetWindowThreadProcessId(quick, &host) : 0; if (other && OfWindows(host, L"\\System32\\ShellHost.exe")) t.Add(other);
     InterlockedExchange(&g_receiver, (LONG)(LONG_PTR)receiver); for (int i = 0; i < 8; i++) InterlockedExchange(&g_keys[i], keys[i]);
-    int n = 0; g_wake = 0; for (int i = 0; i < t.n && n < room; i++) if (HHOOK h = SetWindowsHookExW(WH_GETMESSAGE, KeyHook, g_self, t.id[i])) { hooks[n++] = h; if (g_wake < 16) g_threads[g_wake++] = t.id[i]; } return n;
+    int n = 0; for (int i = 0; i < t.n && n < room; i++) if (HHOOK h = SetWindowsHookExW(WH_GETMESSAGE, KeyHook, g_self, t.id[i])) { hooks[n++] = h; int k = 0; while (k < g_wake && g_threads[k] != t.id[i]) k++; if (k == g_wake && g_wake < 16) g_threads[g_wake++] = t.id[i]; } return n;
 }
-extern "C" __declspec(dllexport) void WINAPI KeysStop(HHOOK* hooks, int n) { for (int i = 0; i < 8; i++) InterlockedExchange(&g_keys[i], 0); for (int i = 0; i < n; i++) if (hooks[i]) UnhookWindowsHookEx(hooks[i]); for (int i = 0; i < g_wake; i++) PostThreadMessageW(g_threads[i], WM_NULL, 0, 0); g_wake = 0; }
-extern "C" __declspec(dllexport) void WINAPI TrayStop(HHOOK h) { InterlockedExchange(&g_receiver, 0); if (h) UnhookWindowsHookEx(h); }
+extern "C" __declspec(dllexport) void WINAPI KeysStop(HHOOK* hooks, int n) { for (int i = 0; i < 8; i++) InterlockedExchange(&g_keys[i], 0); for (int i = 0; i < n; i++) if (hooks[i]) UnhookWindowsHookEx(hooks[i]); Wake(); }
+extern "C" __declspec(dllexport) void WINAPI TrayStop(HHOOK h) { InterlockedExchange(&g_receiver, 0); if (h) UnhookWindowsHookEx(h); Wake(); }
 
 BOOL WINAPI DllMain(HINSTANCE m, DWORD why, void*) { if (why == DLL_PROCESS_ATTACH) { g_self = m; DisableThreadLibraryCalls(m); } return TRUE; }

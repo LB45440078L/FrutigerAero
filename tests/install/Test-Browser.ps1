@@ -18,7 +18,7 @@ function Wait-For([scriptblock]$what, [int]$seconds = 12) { $end = (Get-Date).Ad
 function Is($p, $v) { New-Object Windows.Automation.PropertyCondition $p, $v }
 function Get-Window { $p.Refresh(); if ($p.MainWindowHandle -ne 0) { $A::FromHandle($p.MainWindowHandle) } }
 function Find([string]$name) { $w = Get-Window; if ($w) { $w.FindFirst($all, (Is $A::NameProperty $name)) } }
-function Press([string]$name, [int]$seconds = 8) { $e = Wait-For { Find $name } $seconds; if (-not $e) { return $false }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); $true }
+function Press([string]$name, [int]$seconds = 8) { $can = New-Object Windows.Automation.AndCondition (Is $A::NameProperty $name), (Is $A::IsInvokePatternAvailableProperty $true); $e = Wait-For { $w = Get-Window; if ($w) { $w.FindFirst($all, $can) } } $seconds; if (-not $e) { return $false }; $e.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); $true }
 function Get-Tabs { @((Get-Window).FindAll($all, (Is $A::ControlTypeProperty ([Windows.Automation.ControlType]::RadioButton))) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -notin 'Favourites', 'History', 'Downloads' }) }
 function Test-Title([string]$t, [int]$seconds = 15) { [bool](Wait-For { $p.Refresh(); $p.MainWindowTitle -like "$t*" } $seconds) }
 function Save-Window([string]$name) { $r = New-Object B+R; $p.Refresh(); [void][B]::GetWindowRect($p.MainWindowHandle, [ref]$r); $b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); $g = [Drawing.Graphics]::FromImage($b); $d = $g.GetHdc(); [void][B]::PrintWindow($p.MainWindowHandle, $d, 2); $g.ReleaseHdc($d); $g.Dispose(); $b.Save("$Out\$name.png"); $b.Dispose() }

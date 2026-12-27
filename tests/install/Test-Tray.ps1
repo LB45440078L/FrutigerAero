@@ -46,7 +46,7 @@ try
     # the shortcuts of Windows open our panels, and those of Windows stay closed
     function Send-Key([byte[]]$keys) { foreach ($k in $keys) { [K]::keybd_event($k, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }; [array]::Reverse($keys); foreach ($k in $keys) { [K]::keybd_event($k, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 } }
     function Get-Program([string]$exe, [string]$title) { foreach ($q in @(Get-Process $exe -ErrorAction SilentlyContinue)) { foreach ($v in $A::RootElement.FindAll($kids, (Is $A::ProcessIdProperty $q.Id))) { if ($v.Current.Name -like "$title*") { return $v } } } }
-    function Get-WindowsPanel { $h = [T]::FindWindowW('ControlCenterWindow', $null); $h -ne [IntPtr]::Zero -and [K]::IsWindowVisible($h) }
+    function Get-WindowsPanel { $h = [T]::FindWindowW('ControlCenterWindow', [NullString]::Value); $h -ne [IntPtr]::Zero -and [K]::IsWindowVisible($h) }
     $names = Get-Process ShellHost -ErrorAction SilentlyContinue; "      ShellHost: $(if ($names) { 'runs' } else { 'does not run here' })"; if ($names) { Test-That 'the listener is inside ShellHost' (Wait-For { (Get-Process ShellHost).Modules.ModuleName -contains 'AeroTray.dll' }) }
     foreach ($x in @(@('Windows+A', 0x41, 'Quick settings'), @('Windows+N', 0x4E, 'Action centre')))
     {
@@ -69,10 +69,15 @@ if (Get-Process ShellHost -ErrorAction SilentlyContinue) { Test-That 'the listen
 # keyboards and notifications, through the real interfaces of Windows
 $k = [FrutigerAero.Languages]::Available() | Where-Object Code -eq '0407:00000407'; Test-That 'a keyboard can be added' ([FrutigerAero.Languages]::Add($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -contains '0407:00000407' }))
 Test-That 'and removed' ([FrutigerAero.Languages]::Remove($k) -and (Wait-For { @([FrutigerAero.Languages]::Installed().Code) -notcontains '0407:00000407' }))
-$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'; [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $notifier = [Windows.UI.Notifications.ToastNotifier, Windows.UI.Notifications, ContentType = WindowsRuntime]
-function Get-Rule { try { [string]$notifier.GetProperty('Setting').GetValue([Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id)) } catch { $_.Exception.Message } }
-$toast = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText01); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $toast)); [void](Wait-For { (Get-Rule) -eq 'Enabled' } 8) # Windows knows a program only after its first notification
-"      notifications of PowerShell: $(Get-Rule)"; [FrutigerAero.NoticeRules]::Set($id, $false); $off = Wait-For { (Get-Rule) -like 'Disabled*' } 6; "      after switching off: $(Get-Rule)"; Test-That 'notifications of one program can be switched off' $off; [FrutigerAero.NoticeRules]::Set($id, $true); Test-That 'and on' (Wait-For { (Get-Rule) -eq 'Enabled' } 6)
+[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $notifier = [Windows.UI.Notifications.ToastNotifier, Windows.UI.Notifications, ContentType = WindowsRuntime]; $rules = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings'
+function Get-Rule([string]$id) { try { [string]$notifier.GetProperty('Setting').GetValue([Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id)) } catch { $_.Exception.Message } }
+New-Item 'HKCU:\Software\Classes\AppUserModelId\FrutigerAero.Sample' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\Classes\AppUserModelId\FrutigerAero.Sample' DisplayName 'Sample program'
+foreach ($id in 'FrutigerAero.Sample', '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe')
+{
+    $toast = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText01); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show((New-Object Windows.UI.Notifications.ToastNotification $toast)); [void](Wait-For { (Get-Rule $id) -eq 'Enabled' } 8); Start-Sleep 1 # Windows knows a program only after its first notification
+    "      $(Split-Path $id -Leaf): $(Get-Rule $id)"; [FrutigerAero.NoticeRules]::Set($id, $false); $off = Wait-For { (Get-Rule $id) -like 'Disabled*' } 8; "      after switching off: $(Get-Rule $id)"; Test-That "notifications of $(Split-Path $id -Leaf) can be switched off" $off; [FrutigerAero.NoticeRules]::Set($id, $true); Test-That 'and on' (Wait-For { (Get-Rule $id) -eq 'Enabled' } 8)
+}
+Get-ChildItem $rules -Recurse | ForEach-Object { "      kept by Windows: $($_.Name.Substring($_.Name.IndexOf('\Settings\') + 10)) [$($_.Property -join ', ')]" }
 # the lock screen picture, through the real interface of Windows
 Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $was = "$Out\lock-before.jpg"; $has = [FrutigerAero.Modern]::SaveLockPicture($was); "      lock screen: the present picture $(if ($has) { 'is handed out' } else { 'is not handed out here' })"
 [FrutigerAero.LockArt]::Draw("$Stage\Assets\Wallpapers\Tropical Lagoon.jpg", "$Out\lock-ours.jpg", [FrutigerAero.Tint]::Parse('#2A9FD6'), 1920, 1080); $set = [FrutigerAero.Modern]::SetLockPicture("$Out\lock-ours.jpg").Result; "      lock screen: our picture $(if ($set) { 'is accepted' } else { 'is not accepted here' })"

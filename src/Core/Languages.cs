@@ -60,10 +60,15 @@ namespace FrutigerAero
         const string Key = @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings", Push = @"Software\Microsoft\Windows\CurrentVersion\PushNotifications"; public sealed class Rule { public string Id = "", Name = ""; public bool On; }
         public static bool All { get { using (var k = Registry.CurrentUser.OpenSubKey(Push)) return !(k?.GetValue("ToastEnabled") is int i) || i != 0; } set { using (var k = Registry.CurrentUser.CreateSubKey(Push)) if (value) k.DeleteValue("ToastEnabled", false); else k.SetValue("ToastEnabled", 0, RegistryValueKind.DWord); } }
         public static void Set(string id, bool on) { using (var k = Registry.CurrentUser.CreateSubKey(Key + "\\" + id)) if (on) k.DeleteValue("Enabled", false); else k.SetValue("Enabled", 0, RegistryValueKind.DWord); }
+        /// <summary>Older programs have a path as their id, which the registry keeps as keys inside keys.</summary>
+        static IEnumerable<string> Ids(RegistryKey k, string at)
+        {
+            if (k == null) yield break; foreach (var n in k.GetSubKeyNames()) using (var s = k.OpenSubKey(n)) { if (s == null) continue; if (s.ValueCount > 0 || s.SubKeyCount == 0) yield return at + n; foreach (var x in Ids(s, at + n + "\\")) yield return x; }
+        }
         /// <param name="names">Names of the installed programs by their id.</param>
         public static List<Rule> List(IDictionary<string, string> names)
         {
-            var r = new List<Rule>(); using (var k = Registry.CurrentUser.OpenSubKey(Key)) foreach (var id in k?.GetSubKeyNames() ?? new string[0]) using (var s = k.OpenSubKey(id))
+            var r = new List<Rule>(); using (var k = Registry.CurrentUser.OpenSubKey(Key)) foreach (var id in Ids(k, "")) using (var s = k.OpenSubKey(id))
                 { var name = names.TryGetValue(id, out var n) ? n : Registry.GetValue(@"HKEY_CLASSES_ROOT\AppUserModelId\" + id, "DisplayName", null) as string; if (string.IsNullOrWhiteSpace(name) || name.StartsWith("@") || name.StartsWith("ms-resource")) name = Plain(id); if (name != null) r.Add(new Rule { Id = id, Name = name, On = !(s?.GetValue("Enabled") is int i) || i != 0 }); }
             return r.OrderBy(x => x.Name, StringComparer.CurrentCulture).ToList();
         }
