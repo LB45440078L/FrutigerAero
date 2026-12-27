@@ -74,7 +74,7 @@
 
 ## Network
 
-Two parts use the network themselves: the gadgets, through one function in `src/Gadgets/Online.cs`, and Aero Mail, which talks to the servers of the mailboxes the user has set up. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
+Three parts use the network themselves: the gadgets, through one function in `src/Gadgets/Online.cs`; Aero Mail, which talks to the servers of the mailboxes the user has set up; and the check for updates in `src/Core/Updates.cs`. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
 
 ## Findings worth keeping
 
@@ -85,6 +85,16 @@ Two parts use the network themselves: the gadgets, through one function in `src/
 - **Taskbar colour:** Explorer re-reads the colour only when `AccentColorMenu` changes while the accent taskbar is already on. The engine therefore moves the value by one unit and back after applying.
 - **Button size:** Explorer does not notice when `IconSizePreference` is deleted. The engine shows it the Windows default for a moment before removing the value.
 - **Installer rollback:** a per-user package without administrator rights cannot undo its own registration. The theme is therefore applied before the product is registered; otherwise a failure at that point leaves an entry that blocks later installs and only an administrator can remove.
+
+## Updates and releases
+
+- The version is written in one place, `Directory.Build.props`. `build.ps1` passes it to the installer.
+- **The installer lays an update over the old version** (`MajorUpgrade` after `InstallFinalize`). Windows Installer then skips files that are the same, and removes what the new version no longer has. This needs stable component IDs, which WiX derives from the place of each file: do not rename the install folder.
+- The old version is removed last and stops the agent once more while it goes. The look is therefore refreshed after that, with `installer-apply keep`.
+- `Updates` asks `api.github.com` for the newest release. It accepts a package only from the release page of this project, with the length and SHA-256 that GitHub states, and compares it again right before Windows Installer starts. This proves that the package is the published one. It does not replace a digital signature: whoever controls the GitHub account controls the updates.
+- `.github/workflows/build.yml` builds every change, then installs the version before on a fresh machine, updates it and removes it (`tests/install/Test-Update.ps1`). A tag `v1.2.3` also publishes a release, with the notes from `CHANGELOG.md`.
+
+To publish a version: change `Directory.Build.props`, write its section in `CHANGELOG.md`, push to `main`, wait for the green build, then push the tag.
 
 ## Building
 

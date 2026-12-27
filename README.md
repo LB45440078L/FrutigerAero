@@ -6,20 +6,20 @@
 
 <p align="center">
 <a href="LICENSE"><img alt="License: BSD 3-Clause" src="https://img.shields.io/badge/license-BSD_3--Clause-1E9BD7"></a>
-<a href="CHANGELOG.md"><img alt="Version 1.7.0" src="https://img.shields.io/badge/version-1.7.0-1D9A5B"></a>
+<a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="416 automated tests" src="https://img.shields.io/badge/automated_tests-416-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="446 automated tests" src="https://img.shields.io/badge/automated_tests-446-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
-<a href="../../actions/workflows/build.yml"><img alt="Build" src="../../actions/workflows/build.yml/badge.svg"></a>
+<a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>
 
 Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2000s: glass windows and taskbar, a two-column Start menu, desktop gadgets, new icons, sounds and wallpapers, and a set of matching programs.
 
 - **You can undo it.** Your settings are saved before the first change, and uninstalling brings them back.
 - **It stays out of the system.** No administrator rights, no patched system files, no security feature turned off.
-- **It is private.** No usage data. Only Mail, the Store and three gadgets go online, and only when you use them or set them up.
-- **It is original.** Every wallpaper, icon, pointer and sound was made for this project.
+- **It is private.** No usage data. Only Mail, the Store, three gadgets and the check for updates go online, and only when you use them or set them up.
+- **It is original.** Every wallpaper, icon, pointer and sound was made for this project. Icons that follow the idea of a known logo [credit its owner](TRADEMARKS.md#icons-for-programs-of-others).
 
 > [!NOTE]
 > This is an independent project. It is not made, sponsored or approved by Microsoft. See [names and marks of others](TRADEMARKS.md).
@@ -60,7 +60,7 @@ It can be used with the keyboard and a screen reader, and it follows the text si
 
 ## Install
 
-1. Download `FrutigerAero-Setup.msi` from the releases of this repository, or [build it](#build-it-yourself).
+1. Download `FrutigerAero-Setup.msi` from the [newest release](https://github.com/LB45440078L/FrutigerAero/releases/latest), or [build it](#build-it-yourself).
 2. Run it and choose a look, or **Install only** to change nothing yet.
 
 The package is not digitally signed, so Windows may warn about an unknown publisher. To make sure that the file is the right one, compare its checksum with `SHA256SUMS.txt`:
@@ -68,6 +68,14 @@ The package is not digitally signed, so Windows may warn about an unknown publis
 ```powershell
 Get-FileHash .\FrutigerAero-Setup.msi -Algorithm SHA256
 ```
+
+Packages are built by GitHub from the source in this repository. With the GitHub command line you can verify that:
+
+```powershell
+gh attestation verify .\FrutigerAero-Setup.msi --repo LB45440078L/FrutigerAero
+```
+
+**Updating:** open **Aero Control Panel > Updates and about** and press **Check for updates**, or run a newer package. Your look and settings are kept, and only changed files are replaced.
 
 To remove it, open **Settings > Apps > Installed apps**. If something goes wrong, see [Recovery](docs/RECOVERY.md).
 
@@ -88,6 +96,7 @@ aeroctl check                  # is this PC suitable?
 aeroctl profiles               # the looks
 aeroctl apply "Deep Glass"     # use one
 aeroctl status                 # what is active, and has anything changed it?
+aeroctl updates                # is there a newer version?
 aeroctl restore                # your original appearance
 ```
 

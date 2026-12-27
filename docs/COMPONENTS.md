@@ -38,4 +38,5 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Screen saver | Optional | Aero Bubbles `.scr` | Off by default. No options of its own | Pass: preview, full screen, closes on a key |
 | Animation levels | Done | `SystemParametersInfo` | | Pass |
 | Sign-in, boot, UAC | Left alone | | On purpose | |
+| Updates | Done | Release page on GitHub, checksum, Windows Installer | Packages are not signed. An update closes the Aero programs | Pass: 29 automated tests, and an update from the version before on a fresh machine in the GitHub workflow |
 | Aero Control Panel | Done | WPF, documented Windows calls | English only. Rarely used settings open in Windows itself | Pass: navigation, search, program list. Windows accepts every setting when its current value is written back; real changes were not made |

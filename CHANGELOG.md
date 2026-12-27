@@ -1,5 +1,26 @@
 # Changes
 
+## 1.8.0 (27 December 2026)
+
+The first version published on GitHub.
+
+**New**
+
+- **Check for updates.** Aero Control Panel > **Updates and about** looks for a new version on GitHub, shows what is new, fetches the package, checks it and installs it when you agree. It can also look once a day when the window opens; that is off at first.
+- **Setup recognises an installed version** and offers to update it. Only files that have changed are replaced. Your look, settings, mail accounts and the backup of your original Windows appearance stay as they are.
+- **Credits for the icons.** Every icon that follows the idea of another company's logo now names that company, in the program and in [TRADEMARKS](TRADEMARKS.md).
+- `aeroctl updates` asks for a new version from the command line.
+
+**Fixed**
+
+- An update turned the theme on again for people who had turned it off.
+- The Aero Control Panel stayed open during an update and kept its file in use.
+
+**Know before you use it**
+
+- An update closes all Aero programs, also Aero Terminal with the commands running in it.
+- When you update from 1.7.0 or older, use the new package once by hand. From then on the program can do it.
+
 ## 1.7.0 (27 December 2026)
 
 **New**

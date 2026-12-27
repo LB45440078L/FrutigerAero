@@ -60,6 +60,15 @@ Enter opens, Ctrl+Enter shows the folder, Ctrl+Shift+C copies the path, F5 reads
 
 `aeroctl.exe` in the program folder offers `status`, `check`, `profiles`, `apply "<look>"`, `repair` and `restore`.
 
-## Upgrading and removing
+## Updating
 
-Installing a newer package keeps your look and your original backup. Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them. If you wrote notes in the Notes gadget, `gadgets.json` stays there too. The accounts, passwords and copies of Aero Mail are removed; mail on the server stays, and messages that were never sent are saved to **Documents > Rescued by Frutiger Aero**.
+- **In the program:** Aero Control Panel > **Updates and about** > **Check for updates**. The package is fetched from GitHub, compared with the checksum published there, and installed after you agree.
+- **By hand:** run the newer package. Setup shows the installed version and offers **Update**.
+
+Only files that differ are replaced. Your look, settings, mail accounts and original backup are kept, and a theme you turned off stays off. All Aero programs close for the update, also Aero Terminal with the commands running in it. An older package is refused.
+
+![Updates and about](images/updates.png)
+
+## Removing
+
+Uninstall from Settings > Apps: your original appearance is restored first, then the programs are removed. Logs and reports stay in `%LOCALAPPDATA%\FrutigerAero\logs`; delete that folder if you do not want them. If you wrote notes in the Notes gadget, `gadgets.json` stays there too. The accounts, passwords and copies of Aero Mail are removed; mail on the server stays, and messages that were never sent are saved to **Documents > Rescued by Frutiger Aero**.
