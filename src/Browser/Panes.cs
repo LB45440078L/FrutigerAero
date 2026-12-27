@@ -21,9 +21,9 @@ namespace FrutigerAero.BrowserApp
         public StartPane(PageTab t)
         {
             _t = t; VerticalScrollBarVisibility = ScrollBarVisibility.Auto; SetResourceReference(BackgroundProperty, "Photo"); Focusable = false; var s = new StackPanel { MaxWidth = 760, Margin = new Thickness(32, 40, 32, 30) };
-            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 18) }; head.Children.Add(new Image { Source = Art.Icon(Hub.C.Paths.Icons, t.Secret ? "security" : @"Apps\browser", 128), Width = 72, Height = 72, Margin = new Thickness(0, 0, 18, 0) }); var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; var h = Parts.Text(t.Secret ? "InPrivate" : "Where would you like to go?", "HeadText", 22); Access.SetHeading(h, 1); words.Children.Add(h);
+            var head = new DockPanel { Margin = new Thickness(0, 0, 0, 18) }; head.Children.Add(new Image { Source = Art.Icon(Hub.C.Paths.Icons, t.Secret ? "security" : @"Apps\browser", 128), Width = 72, Height = 72, Margin = new Thickness(0, 0, 18, 0) }); var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center }; var h = Parts.Text(t.Secret ? "InPrivate" : "Where would you like to go?", "HeadText", 22); h.TextWrapping = TextWrapping.Wrap; Access.SetHeading(h, 1); words.Children.Add(h);
             var line = Parts.Text(t.Secret ? "Pages, searches and cookies of this window are forgotten when it closes. Files that you download and favourites that you add stay. Your employer, school or internet provider can still see which sites you visit." : "Type an address, or words to search for.", "TextSoft", 12.5); line.TextWrapping = TextWrapping.Wrap; line.Margin = new Thickness(0, 4, 0, 0); words.Children.Add(line); head.Children.Add(words); s.Children.Add(head);
-            var go = Parts.Button("Go", () => Send(), true); go.MinWidth = 74; go.Margin = new Thickness(8, 0, 0, 0); var row = new DockPanel(); DockPanel.SetDock(go, Dock.Right); row.Children.Add(go); row.Children.Add(Field); AutomationProperties.SetName(Field, "Address or search"); Field.KeyDown += (o, e) => { if (e.Key == Key.Enter) { e.Handled = true; Send(); } }; s.Children.Add(row); s.Children.Add(_more); Content = s; Fill(); IsVisibleChanged += (o, e) => { if (IsVisible) Field.Text = ""; };
+            var go = Parts.Button("Go", () => Send(), true); go.MinWidth = 74; go.Margin = new Thickness(8, 0, 0, 0); var row = new DockPanel(); DockPanel.SetDock(go, Dock.Right); row.Children.Add(go); row.Children.Add(Field); AutomationProperties.SetName(Field, "Address or search"); Field.KeyDown += (o, e) => { if (e.Key == Key.Enter) { e.Handled = true; Send(); } }; s.Children.Add(row); s.Children.Add(_more); Content = Access.Sized(s); Fill(); IsVisibleChanged += (o, e) => { if (IsVisible) Field.Text = ""; };
         }
         void Send() { var u = Address.Resolve(Field.Text, Hub.D.Engine); if (u != null) _t.Go(u, !Field.Text.Contains("://")); }
         public void Fill()
@@ -102,8 +102,15 @@ namespace FrutigerAero.BrowserApp
                 var name = Parts.Text(t.Title, null, 12.5, t == now ? FontWeights.SemiBold : FontWeights.Normal); name.TextTrimming = TextTrimming.CharacterEllipsis; name.VerticalAlignment = VerticalAlignment.Center; var head = new DockPanel(); head.Children.Add(new Image { Source = t.Picture ?? Hub.Globe, Width = 16, Height = 16, Margin = new Thickness(0, 0, 7, 0) }); head.Children.Add(name); var s = new DockPanel(); DockPanel.SetDock(head, Dock.Top); s.Children.Add(head); s.Children.Add(pic);
                 var b = new RadioButton { Style = Parts.Style("Card"), GroupName = "quick", IsChecked = t == now, Width = 236, Content = s, Margin = new Thickness(8), ToolTip = t.Title }; AutomationProperties.SetName(b, t.Title); b.Click += (o, e) => w.Show(x); b.KeyDown += (o, e) => { if (e.Key == Key.Enter) { e.Handled = true; w.Show(x); } }; if (t == now) b.Loaded += (o, e) => b.Focus(); p.Children.Add(b);
             }
-            Content = p;
+            Content = Access.Sized(p);
         }
+    }
+
+    /// <summary>Links side by side. One that does not fit whole is left out; the side pane has them all.</summary>
+    sealed class LinkRow : Panel
+    {
+        protected override Size MeasureOverride(Size s) { double w = 0, h = 0; foreach (UIElement c in InternalChildren) { c.Measure(new Size(double.PositiveInfinity, s.Height)); w += c.DesiredSize.Width; h = Math.Max(h, c.DesiredSize.Height); } return new Size(Math.Min(w, s.Width), h); }
+        protected override Size ArrangeOverride(Size s) { double x = 0; bool full = false; foreach (UIElement c in InternalChildren) { var w = c.DesiredSize.Width; full |= x + w > s.Width + .5; c.Arrange(full ? new Rect(0, 0, 0, 0) : new Rect(x, 0, w, s.Height)); c.Opacity = full ? 0 : 1; c.IsEnabled = !full; x += w; } return s; }
     }
 
     /// <summary>Tabs side by side. They become narrower together, as in every browser, and keep a readable width.</summary>

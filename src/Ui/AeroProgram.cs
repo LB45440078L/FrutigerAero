@@ -22,7 +22,7 @@ namespace FrutigerAero.Ui
         {
             return AeroApp.Run(id, title, args, c =>
             {
-                int shot = Array.IndexOf(args, "/render"); if (shot >= 0 && render != null) { Motion.Still = true; render(c, args[shot + 1]); Application.Current.Dispatcher.BeginInvoke(new Action(() => Application.Current.Shutdown())); return a => { }; }
+                int shot = Array.IndexOf(args, "/render"); if (shot >= 0 && render != null) { Motion.Still = true; if (Array.IndexOf(args, "contrast") > shot) Access.ForceContrast = true; if (Array.IndexOf(args, "large") > shot) Access.ForceText = 1.5; render(c, args[shot + 1]); Application.Current.Dispatcher.BeginInvoke(new Action(() => Application.Current.Shutdown())); return a => { }; }
                 var idle = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) }; idle.Tick += (s, e) => { if (stay?.Invoke() != true) Application.Current.Shutdown(); };
                 return a =>
                 {

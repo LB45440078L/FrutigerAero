@@ -7,6 +7,12 @@
 - **Every icon is drawn anew.** 97 icons for programs and 91 for folders, drives, files, settings and signs. They are now modelled from materials such as glass, lacquer, paper and chrome, and lit by one lamp, instead of being painted with a shine on top. Programs have an outline of their own where their mark allows it, and small sizes have simpler drawings.
 - **No more icons of Windows between ours.** The Aero Control Panel, Aero Explorer and the programs with Aero icons now show icons of this theme where they used older ones of Windows.
 - **Aero panels at the taskbar.** Hidden icons, language, network, sound, battery, clock and notifications open in glass panels of the theme. You can choose a wireless network, turn Wi-Fi and Bluetooth on or off, set the volume of each program, change the power plan and the brightness, and read or clear notifications. Switch it off under **Taskbar and Start**.
+- **Aero Browser.** The web in the look of the glass era, with the Chromium engine of Windows: tabs on glass, Quick Tabs, favourites, InPrivate windows, tracking protection and downloads. It becomes your default browser only if you choose it. [Guide](docs/BROWSER.md)
+- **Windows shortcuts open Aero panels.** Windows+A, N, S, Q, W, I, X and Windows+1 to 0 open the panels, search, gadgets and settings of the theme while the Aero taskbar runs. The volume keys show an Aero display.
+- **Quick settings, displays, and a menu for the Start button** as Aero panels.
+- **Lists of recent files at the taskbar buttons.** Right-click a button. You can pin, unpin and drag buttons to another place.
+- **Bluetooth, Language and Notifications** are now pages of the Aero Control Panel, so fewer links lead to the Settings app.
+- **Menus.** Right-click menus have the icon column of the glass era in Aero programs, and the full menu without "Show more options" is now part of the look Frutiger Aero. The menu of the desktop opens the Aero pages for display and personalisation.
 - **Glass lock screen picture.** Your wallpaper with a pane of glass behind the clock. Windows Spotlight pauses meanwhile and returns when you turn this off.
 - **Written design rules.** [Design system](docs/DESIGN-SYSTEM.md) says what the style is and what it is not. Automated tests check colours, corners, typefaces, movement and every icon against it.
 
@@ -18,8 +24,8 @@
 **Know before you use it**
 
 - The PIN field and the sign-in screen stay as Windows draws them. Changing them would need administrator rights and weaken the protection of your PC.
-- Windows+A and Windows+N still open the panels of Windows. Some links at the bottom of a panel lead to the Settings app.
-- To show the icons of running programs, the taskbar loads a small listener, `AeroTray.dll`, into Explorer through a documented hook. It leaves when the Aero taskbar ends.
+- Pop-up messages, Windows+K, Windows+P, window layouts, the brightness display and the security screen are still drawn by Windows. **Privacy** and a few rare settings still open in the Settings app.
+- To show the icons of running programs and to take over the shortcuts, the taskbar loads a small listener, `AeroTray.dll`, into Explorer and the shell host of Windows through a documented hook. It changes no file of Windows and leaves when the Aero taskbar ends. Then the shortcuts work as before. You can turn the shortcuts off under **Taskbar and Start**.
 - Notifications are read from Windows on your PC and are neither stored nor sent.
 
 ## 1.8.0 (27 December 2026)

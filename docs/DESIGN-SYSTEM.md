@@ -47,6 +47,8 @@ It is **not**: bubbles on every surface, lens flares, neon edges, rainbow gradie
 - **S1 [test]** Corners follow one scale: 3 for controls, 5 for cards and menus, 8 for windows and panels. A shape one unit inside another uses 2, 4 or 7, so that the edges stay parallel.
 - **S2** Every window has the same title bar: icon and title on a soft glow, and three glass buttons that hang from the top edge.
 - **S3** Tabs, tables, menus and scroll bars are defined once, in `src/Ui/Theme.xaml`. Folder windows and the Control Panel share one strip in `src/Ui/Chrome`.
+- **S4** Menus have a column for icons and checks on the left, set off by a fine double line, and every entry with a shortcut shows it on the right.
+- **S5** A program asks or reports through one pale yellow bar below its commands, not through a window in front of the work. It has a sign, one sentence, at most two buttons and a cross. This yellow is used for nothing else.
 
 ## Type
 

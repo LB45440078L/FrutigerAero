@@ -78,6 +78,18 @@
 - `StandIns` offers Aero Mail for the Outlook app only when `MailTraces.Used` finds an account. `MailTraces.Remove` clears passwords and copies on uninstall and saves unsent messages first.
 - The libraries and their licences are listed in `licenses/Third-party notices.txt`, which is installed with the program.
 
+## Aero Browser
+
+- `src/Browser` is the program, `src/Core/Browsing.cs` everything that needs no window: what is an address and what is a search, suggestions, history, favourites, bookmarks of other browsers.
+- One `CoreWebView2Environment` with a profile in the `browser` folder of the data directory. Private windows use the private mode of the engine and write neither history nor session. Signing in with the Windows account and extensions are off.
+- Nothing from the command line reaches the engine unless `Address.FromOutside` accepts it: `http`, `https`, or a file that exists.
+- A page asks through the yellow bar in `PageTab`. Closing the bar or the page means no. A certificate that Windows does not accept shows the warning of the engine, and the address turns red.
+- It is registered under `StartMenuInternet` for this user. Only the user can make it the default. The registration, history and cookies go with the uninstall; favourites are ordinary files and stay.
+
+## Shortcuts of the taskbar
+
+While the bar runs, `AeroTray.dll` sees the message by which Windows tells its own shell that a shortcut was pressed, and passes it to the bar instead. There is no keyboard hook, and no key press of the user is read. When the bar ends or stops answering, Windows gets its shortcuts back.
+
 ## The file index
 
 - Names, sizes and dates sit in flat arrays, about 60 bytes for each item. A parent always comes before its children, so folder questions need one pass.
@@ -88,7 +100,7 @@
 
 ## Network
 
-Three parts use the network themselves: the gadgets, through one function in `src/Gadgets/Online.cs`; Aero Mail, which talks to the servers of the mailboxes the user has set up; and the check for updates in `src/Core/Updates.cs`. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
+Four parts use the network themselves: Aero Browser, which opens the pages the user asks for; the gadgets, through one function in `src/Gadgets/Online.cs`; Aero Mail, which talks to the servers of the mailboxes the user has set up; and the check for updates in `src/Core/Updates.cs`. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
 
 ## Findings worth keeping
 

@@ -20,7 +20,7 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | This PC, Recycle Bin, Network, drive and file type icons | Documented configuration (`DefaultIcon`) | Built |
 | Light or dark mode, accent on taskbar, transparency | Per-user settings that Windows itself writes; the names are not formally documented | Built |
 | Accent shades, taskbar alignment, labels, small buttons, compact view | Same | Built |
-| Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on only in Classic Glass and Deep Glass |
+| Full right-click menus | Unsupported internal: an empty per-user COM override | Built, optional, on in Frutiger Aero, Classic Glass and Deep Glass |
 | Glass taskbar | Own window. The Windows taskbar below is faded out with `SetLayeredWindowAttributes`, an official API that Microsoft does not promise for this use. A guard process brings it back if ours stops | Built, optional |
 | Two-column Start menu | Own program. The Windows key is an ordinary registered hotkey; no keyboard hook | Built as Aero Start |
 | Icons of other programs | Icon setting of each shortcut | Built, optional |
@@ -42,6 +42,8 @@ Windows 11 can be given Aero colour, blurred title bars, a glossy tinted taskbar
 | Outlook in the own message list | Microsoft requires a program ID registered in the name of a person or company. The project has none, and borrowing the ID of another program would deceive the user and Microsoft | Outlook on the web in a window of Aero Mail; own ID can be entered |
 | Windows 7 frames and buttons through `.msstyles` | Third-party extension that bypasses the theme signature check | Rejected |
 | Real Aero blur or gloss inside the frame | Third-party extension injected into DWM | Rejected |
+| Windows shortcuts that open own panels | The listener in the shell passes the message on. Not promised by Microsoft for this use | Built, optional |
+| Browser with a current engine | Official API: WebView2, which Windows updates | Built as Aero Browser |
 | Restyling the Windows taskbar itself, its Start menu, Quick Settings, notifications | Third-party extension injected into Explorer | Rejected |
 | Sign-in screen, boot screen, UAC prompt | Too dangerous, or security-sensitive | Rejected |
 | Lock screen picture | Documented interface for the picture of the signed-in user | Built, with the original picture put back afterwards |

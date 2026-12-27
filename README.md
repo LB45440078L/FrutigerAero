@@ -9,7 +9,7 @@
 <a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="494 automated tests" src="https://img.shields.io/badge/automated_tests-494-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="532 automated tests" src="https://img.shields.io/badge/automated_tests-532-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
 <a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>
@@ -26,11 +26,11 @@ Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2
 
 ## Pictures
 
-| Aero Mail | Gadgets |
+| Aero Browser | Aero Mail |
 |---|---|
-| ![Aero Mail with a list of messages and an open message](docs/images/mail.png) | ![Clocks, calendar, meters, notes, weather and other gadgets on a wallpaper](docs/images/gadgets.png) |
-| **Start** | **Flip** |
-| ![Aero Start with programs on the left and places on the right](docs/images/start.png) | ![Windows in a 3D row](docs/images/flip.png) |
+| ![Aero Browser with tabs on glass, favourites and the start page](docs/images/browser.png) | ![Aero Mail with a list of messages and an open message](docs/images/mail.png) |
+| **Gadgets** | **Start** |
+| ![Clocks, calendar, meters, notes, weather and other gadgets on a wallpaper](docs/images/gadgets.png) | ![Aero Start with programs on the left and places on the right](docs/images/start.png) |
 | **Control Panel** | **Store** |
 | ![Aero Control Panel with eight groups of settings](docs/images/control-panel.png) | ![Aero Store with suggested programs](docs/images/store.png) |
 | **Paint** | **Photo Viewer** |
@@ -42,9 +42,13 @@ Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2
 
 ![Aero taskbar on a wallpaper](docs/images/taskbar.png)
 
+**Flip**
+
+![Windows in a 3D row](docs/images/flip.png)
+
 **Panels at the taskbar**
 
-![Glass panels for hidden icons, notifications, network, sound, battery, clock and language](docs/images/taskbar-panels.png)
+![Glass panels for quick settings, recent files, displays, hidden icons, notifications, network, sound, battery, clock and language](docs/images/taskbar-panels.png)
 
 **Icons**
 
@@ -56,9 +60,10 @@ All names, messages and values in the pictures are made up.
 
 | | |
 |---|---|
-| **Desktop** | Five looks, 7 wallpapers, 10 colours, glass title bars, 183 icons, pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
-| **Taskbar and Start** | Glass taskbar with labels and previews, panels for network, sound, battery, clock, language, notifications and hidden icons, Aero Start with the Windows key |
+| **Desktop** | Five looks, 7 wallpapers, 10 colours, glass title bars, 188 icons, pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
+| **Taskbar and Start** | Glass taskbar with labels and previews, panels for quick settings, network, sound, battery, clock, language, displays, notifications and hidden icons, lists of recent files, Windows shortcuts that open them, Aero Start with the Windows key |
 | **Files** | Aero Explorer for folders, Aero Search for finding files while you type |
+| **Web** | Aero Browser with the Chromium engine of Windows. Tabs, favourites, InPrivate windows, tracking protection. [Guide](docs/BROWSER.md) |
 | **Mail** | Gmail, Outlook, iCloud, Yahoo and other mailboxes. You type your address and sign in inside the program. [Guide](docs/MAIL.md) |
 | **Programs** | Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal, Store. The Windows versions stay installed |
 | **Gadgets** | Clock, Calendar, CPU Meter, Slide Show, Notes, Picture Puzzle, Drives, Weather, Feed Headlines, Currency |
@@ -138,6 +143,7 @@ The package appears in `release`.
 | | |
 |---|---|
 | [Installation](docs/INSTALLATION.md) | Looks, shortcuts, search words, unattended set-up |
+| [Aero Browser](docs/BROWSER.md) | What it can do, privacy, keys |
 | [Aero Mail](docs/MAIL.md) | Mailboxes, signing in, keys, privacy |
 | [Recovery](docs/RECOVERY.md) | When something is wrong |
 | [Compatibility](docs/COMPATIBILITY.md) and [Testing](docs/TESTING.md) | What was tested, and what was not |
@@ -151,4 +157,4 @@ See [Contributing](CONTRIBUTING.md). Please report security problems [privately]
 
 ## Licence
 
-Code and artwork are under the [BSD 3-Clause License](LICENSE). Marks of other companies are [not covered](TRADEMARKS.md). Aero Mail contains [open-source libraries](licenses/Third-party%20notices.txt) with their own licences.
+Code and artwork are under the [BSD 3-Clause License](LICENSE). Marks of other companies are [not covered](TRADEMARKS.md). Aero Mail and Aero Browser contain [open-source libraries](licenses/Third-party%20notices.txt) with their own licences.

@@ -21,7 +21,7 @@ namespace FrutigerAero.BrowserApp
     {
         public readonly BrowserWindow W; public readonly bool Secret; public WebView2 Web; public CoreWebView2 Core => Web?.CoreWebView2; public string Url = Hub.Start, Title = "New tab", Say = ""; public ImageSource Picture, Thumb; public bool Busy, OnStart = true, Dead; public DateTime Left = DateTime.UtcNow;
         readonly StackPanel _bars = new StackPanel(); readonly Grid _body = new Grid(); readonly StartPane _start; Task _making; string _guess; int _step;
-        public PageTab(BrowserWindow w, bool secret) { W = w; Secret = secret; SetDock(_bars, Dock.Top); Children.Add(_bars); Children.Add(_body); _body.Children.Add(_start = new StartPane(this)); }
+        public PageTab(BrowserWindow w, bool secret) { W = w; Secret = secret; SetDock(_bars, Dock.Top); Children.Add(Access.Sized(_bars)); Children.Add(_body); _body.Children.Add(_start = new StartPane(this)); }
         void Tell() { if (!Dead) W.Changed(this); }
 
         // --- moving about -------------------------------------------------------------------------------------------
