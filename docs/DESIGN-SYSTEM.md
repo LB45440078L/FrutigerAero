@@ -106,7 +106,7 @@ Icons are not painted. `tools/AssetForge/Relief.cs` gives every part a rounded b
 | Paper | Pages, photos | No reflection, thin edge |
 | Chrome | Gears, rings, stands | Reflects a bright sky above a dark ground |
 
-`AssetForge.exe try <folder> <names…>` draws a sheet with every size on light and dark. Look at it before an icon is accepted.
+Step by step: [How the icons are made](ICONS.md). `AssetForge.exe try <folder> <names…>` draws a sheet with every size on light and dark. Look at it before an icon is accepted.
 
 ## Accessibility
 

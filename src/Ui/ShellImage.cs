@@ -61,20 +61,24 @@ namespace FrutigerAero.Ui
         }
         static ImageSource Get(string id, int size, bool thumbnail)
         {
+            if (thumbnail && Glossy != null && Directory.Exists(id) && !File.Exists(Path.Combine(id, "desktop.ini"))) return Themed("folder", 256); // an ordinary folder, without an icon of its own
             var g = typeof(IShellItemImageFactory).GUID; if (SHCreateItemFromParsingName(id, IntPtr.Zero, ref g, out var f) != 0) return null;
             try
             {
                 if (f.GetImage(new SIZE { W = size, H = size }, thumbnail ? 0 : 4, out var h) != 0) return null; // 4 = icon only
-                try
-                {
-                    if (GetObjectW(h, Marshal.SizeOf(typeof(BITMAP)), out var b) == 0 || b.Bpp != 32 || b.Bits == IntPtr.Zero) return null; int st = b.W * 4; var px = new byte[st * b.H];
-                    for (int y = 0; y < b.H; y++) Marshal.Copy(b.Bits + (b.H - 1 - y) * st, px, y * st, st);
-                    bool alpha = false; for (int i = 3; i < px.Length && !alpha; i += 4) alpha = px[i] != 0; // photographs come without an alpha channel
-                    var s = BitmapSource.Create(b.W, b.H, 96, 96, alpha ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, px, st); s.Freeze(); return s;
-                }
-                finally { DeleteObject(h); }
+                try { return From(h); } finally { DeleteObject(h); }
             }
             finally { Marshal.ReleaseComObject(f); }
+        }
+        [StructLayout(LayoutKind.Sequential)] struct INFO { public int Size, W, H; public short Planes, Bpp; public int Kind, Bytes, X, Y, Used, Important, Room; }
+        [DllImport("gdi32.dll")] static extern int GetDIBits(IntPtr dc, IntPtr b, int from, int lines, byte[] to, ref INFO i, uint use); [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h); [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        /// <summary>A bitmap of Windows as a picture of WPF. Some begin with the top line and some with the bottom line; Windows knows which and puts them in order here.</summary>
+        public static BitmapSource From(IntPtr h)
+        {
+            if (GetObjectW(h, Marshal.SizeOf(typeof(BITMAP)), out var b) == 0 || b.Bpp != 32 || b.Bits == IntPtr.Zero) return null; int st = b.W * 4; var px = new byte[st * b.H]; var i = new INFO { Size = 40, W = b.W, H = -b.H, Planes = 1, Bpp = 32 };
+            var dc = GetDC(IntPtr.Zero); try { if (GetDIBits(dc, h, 0, b.H, px, ref i, 0) == 0) return null; } finally { ReleaseDC(IntPtr.Zero, dc); }
+            bool alpha = false; for (int k = 3; k < px.Length && !alpha; k += 4) alpha = px[k] != 0; // photographs come without an alpha channel
+            var s = BitmapSource.Create(b.W, b.H, 96, 96, alpha ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, px, st); s.Freeze(); return s;
         }
 
         static readonly Dictionary<string, ImageSource> ByType = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase); static readonly Dictionary<string, string> TypeNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

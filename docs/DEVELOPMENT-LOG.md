@@ -66,7 +66,7 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
-### Version 1.9.0
+### Version 1.9.1
 
 | Problem | Solution |
 |---|---|
@@ -78,6 +78,9 @@
 | The listener for shortcuts stayed in the shell host of Windows after the taskbar had ended | A program lets go of a hook library with the first message after the last hook has gone. The empty message was sent before the second hook was released; now it is sent after each |
 | The check "the panel of Windows stays closed" could never fail: PowerShell hands over an empty window title instead of none | Found because the opposite check failed although the picture showed the panel. Both now look at the right window |
 | A switch for the notifications of one program could turn it off but never on again. Windows copies an "off" from the registry into its own database, and no registry value undoes that | The page shows the state of each program and leads to the Settings app. The switch for all programs works both ways, once the notification service of the user is started again, which needs no administrator rights |
+| After an update, folders on the desktop had the look of Windows. The counter of the old library in Explorer stood at 10: Windows held ten pictures it had made, and as long as it did, the library waited. The new agent saw it there and took it for its own | The pictures are objects of Windows now. The agent tells its own library from a leftover and tries again. The new check fails with the old library and passes with the new one |
+| Aero Browser was "missing" after an update. The package in the folder `release` was an early build with the same version number | The build deletes the old package first, and **Updates and about** names the build. A test compares programs, build script and shortcuts |
+| Folders in the preview of Aero Search stood upside down: some bitmaps of Windows begin with the top line, others with the bottom line | Windows converts them. A test has one of each |
 | Aero Browser: a finished download also closed the question of a page for a permission | Only its own message goes |
 | The live browser test took two minutes, nearly all of it waiting for its own web server to stop | The server gets a request to stop. Three independent parts run side by side in 15 seconds |
 

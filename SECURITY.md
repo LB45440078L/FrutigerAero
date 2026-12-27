@@ -13,7 +13,7 @@ This is a volunteer project without a promised response time. Only the newest ve
 - Aero Browser uses the engine that Windows updates by itself. SmartScreen and the warnings about certificates stay on, and a page has to ask before it gets the camera, the location or a new window.
 - Passwords and sign-ins of Aero Mail are kept in the Windows Credential Manager only.
 - Messages are shown without scripts. Remote pictures stay blocked until the user asks for them.
-- There is no usage data and no server of ours. The check for updates asks GitHub only when you press the button or have turned it on, and nothing is installed without your consent. A package is used only when it matches the checksum GitHub states.
+- There is no usage data and no server of ours. The check for updates asks GitHub only when you press the button or have agreed to a daily look; you are asked about that once. Nothing is downloaded or installed without your consent. A package is used only when it matches the checksum GitHub states.
 
 ## Known limits
 

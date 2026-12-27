@@ -62,10 +62,13 @@ Enter opens, Ctrl+Enter shows the folder, Ctrl+Shift+C copies the path, F5 reads
 
 ## Updating
 
+- **By itself:** a few minutes after the start a small window asks once whether it may look for new versions every day. If you agree, it appears above the clock when there is one. **Update** fetches the package, and **Install now** starts it. **Skip this version** keeps quiet until the next one. It works while the theme is on, and waits while something fills the screen.
 - **In the program:** Aero Control Panel > **Updates and about** > **Check for updates**. The package is fetched from GitHub, compared with the checksum published there, and installed after you agree.
 - **By hand:** run the newer package. Setup shows the installed version and offers **Update**.
 
 Only files that differ are replaced. Your look, settings, mail accounts and original backup are kept, and a theme you turned off stays off. All Aero programs close for the update, also Aero Terminal with the commands running in it. An older package is refused.
+
+![A new version is announced](images/update-offer.png)
 
 ![Updates and about](images/updates.png)
 

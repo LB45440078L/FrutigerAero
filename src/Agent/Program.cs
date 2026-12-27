@@ -73,7 +73,7 @@ namespace FrutigerAero.Agent
         {
             _engine = engine; _log = log; if (SynchronizationContext.Current == null) SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext()); _ui = SynchronizationContext.Current;
             _sink = new Sink(() => _settle.Start(), OnHotkey, () => CrashGuard.Leave(engine));
-            _winKey = new WinKey(_sink.Handle, () => Open(Companion.Start)); _shortcuts = new ShortcutWatcher(engine, log);
+            _news.Tick += (s, e) => News(); _news.Start(); _winKey = new WinKey(_sink.Handle, () => Open(Companion.Start)); _shortcuts = new ShortcutWatcher(engine, log);
             _settle.Tick += (s, e) => { _settle.Stop(); Configure(); };
             _reload = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.ReloadEvent); _stop = new EventWaitHandle(false, EventResetMode.AutoReset, AgentControl.StopEvent);
             _w1 = ThreadPool.RegisterWaitForSingleObject(_reload, (o, t) => _ui.Post(_ => Configure(), null), null, -1, false);
@@ -81,6 +81,15 @@ namespace FrutigerAero.Agent
             SystemEvents.DisplaySettingsChanged += Later; SystemEvents.PowerModeChanged += Power; SystemEvents.UserPreferenceChanged += Prefs;
             log.Info("Agent started on build " + Compatibility.FullBuild); Configure();
         }
+        // --- the small window of the Control Panel: a new version, or an update that needs one more step ---
+        readonly System.Windows.Forms.Timer _news = new System.Windows.Forms.Timer { Interval = 3 * 60000 }; bool _told;
+        /// <summary>Asks nobody on the network itself. It only decides when the small window has a reason to open, and leaves it closed while something fills the screen.</summary>
+        void News()
+        {
+            _news.Interval = 30 * 60000; if (_engine.Paths.CustomData || !Native.MayDisturb || Companion.IsRunning("Offer") || Companion.IsRunning("App")) return;
+            if (!_told && AgentControl.ExplorerHoldsOldPart) { _told = true; Offer("explorer"); } else if (UpdateChoice.Load(_engine.Paths).Wake(DateTime.UtcNow)) Offer("version");
+        }
+        void Offer(string what) { try { Process.Start(new ProcessStartInfo(_engine.Paths.AppExe, "/offer " + what) { UseShellExecute = true, WorkingDirectory = _engine.Paths.Install })?.Dispose(); } catch (System.ComponentModel.Win32Exception e) { _log.Error("Offer", e); } }
         void OnHotkey(int id) { if (id >= WinKey.FirstId) _winKey.Pressed(); else Open(Keys[id - 1].Item1); }
         readonly WinKey _winKey; readonly ShortcutWatcher _shortcuts;
         void Later(object s, EventArgs e) => _ui.Post(_ => { _settle.Stop(); _settle.Start(); }, null);
@@ -125,7 +134,7 @@ namespace FrutigerAero.Agent
             {
                 _gone = true;
                 SystemEvents.DisplaySettingsChanged -= Later; SystemEvents.PowerModeChanged -= Power; SystemEvents.UserPreferenceChanged -= Prefs;
-                _w1.Unregister(null); _w2.Unregister(null); /* the two events are left to the end of the process: a pool thread may still be looking at them */ _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _log.Info("Agent stopped; window frames reset");
+                _w1.Unregister(null); _w2.Unregister(null); /* the two events are left to the end of the process: a pool thread may still be looking at them */ _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _news.Dispose(); _log.Info("Agent stopped; window frames reset");
             }
             base.Dispose(disposing);
         }

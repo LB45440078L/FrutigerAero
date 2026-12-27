@@ -60,6 +60,10 @@ namespace FrutigerAero
 
         [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHChangeNotify")] static extern void SHChangeNotifyPath(int ev, uint flags, string a, IntPtr b);
         public static void ItemChanged(string path) => SHChangeNotifyPath(0x2000, 0x0005, path, IntPtr.Zero);
+        public static void ItemGone(string path) => SHChangeNotifyPath(0x4, 0x0005, path, IntPtr.Zero);
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s);
+        /// <summary>False while something fills the screen, a presentation runs, or Windows is told to be quiet.</summary>
+        public static bool MayDisturb => SHQueryUserNotificationState(out var s) != 0 || s == 5;
 
         // --- Windows --------------------------------------------------------------------------------------------
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int n);

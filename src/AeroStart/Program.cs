@@ -40,12 +40,7 @@ namespace AeroStart
 
     static class Shell
     {
-        public static List<AppItem> Apps()
-        {
-            var r = new List<AppItem>(); dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("Shell.Application")); dynamic items = sh.NameSpace("shell:AppsFolder").Items();
-            foreach (dynamic i in items) { string n = i.Name, p = i.Path; if (!string.IsNullOrWhiteSpace(n) && !string.IsNullOrEmpty(p) && !p.StartsWith("http", StringComparison.OrdinalIgnoreCase)) r.Add(new AppItem { Name = n, Id = p }); }
-            return r.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        }
+        public static List<AppItem> Apps() => ProgramList.Read().Select(e => new AppItem { Name = e.Name, Id = e.Id }).ToList();
         public static void Run(string target, string args = "") => ShellImage.Open(target, args);
         [DllImport("user32.dll")] public static extern bool LockWorkStation(); [DllImport("powrprof.dll")] public static extern bool SetSuspendState(bool hibernate, bool force, bool noWake);
     }
@@ -75,8 +70,7 @@ namespace AeroStart
         {
             if (DateTime.UtcNow - _appsAt < TimeSpan.FromMinutes(1)) return; _appsAt = DateTime.UtcNow; var t = new Thread(() => { List<AppItem> a; try { a = Shell.Apps(); } catch (Exception e) when (e is COMException || e is InvalidCastException) { return; } Dispatcher.BeginInvoke(new Action(() => { if (a.Select(x => x.Id + x.Name).SequenceEqual(_apps.Select(x => x.Id + x.Name))) return; _apps = a; Seed(); Fill(); })); }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
-        /// <summary>Our own Notepad is not listed next to the Notepad of Windows when it opens in its place anyway.</summary>
-        IEnumerable<AppItem> Listed { get { var active = new HashSet<string>(_apps.Select(a => StandIns.Path(_c.Settings, _p, a.Id)).Where(x => x != null).Select(Path.GetFileName), StringComparer.OrdinalIgnoreCase); return _apps.Where(a => !(StandIns.Ours(a.Id) is StandIns.Rule r && r.Args == null && active.Contains(r.Exe))); } }
+        IEnumerable<AppItem> Listed => ProgramList.Listed(_c.Settings, _p, _apps, a => a.Id);
         static UIElement UserPicture() { return new Image { Source = Art.Icon(new ProductPaths().Icons, "user_folder", 64) }; }
         void Seed()
         {
@@ -86,7 +80,7 @@ namespace AeroStart
         void Fill()
         {
             var q = _q.Text.Trim(); int run = ++_run; IEnumerable<AppItem> r;
-            if (q.Length > 0) r = Listed.Where(a => a.Name.IndexOf(q, StringComparison.CurrentCultureIgnoreCase) >= 0).OrderByDescending(a => a.Name.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).ThenByDescending(a => Count(a.Id)).ThenBy(a => a.Name); else if (_showAll) r = Listed; else { var pin = _d.Pinned.Select(id => _apps.FirstOrDefault(a => a.Id == id)).Where(a => a != null).ToList(); r = pin.Concat(_apps.Where(a => Count(a.Id) > 0 && !pin.Contains(a)).OrderByDescending(a => Count(a.Id)).Take(Math.Max(0, 11 - pin.Count))); }
+            if (q.Length > 0) r = Listed.Where(a => OwnPrograms.Fits(_c.Settings, _p, a.Name, a.Id, q)).OrderByDescending(a => a.Name.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).ThenByDescending(a => Count(a.Id)).ThenBy(a => a.Name); else if (_showAll) r = Listed; else { var pin = _d.Pinned.Select(id => _apps.FirstOrDefault(a => a.Id == id)).Where(a => a != null).ToList(); r = pin.Concat(_apps.Where(a => Count(a.Id) > 0 && !pin.Contains(a)).OrderByDescending(a => Count(a.Id)).Take(Math.Max(0, 11 - pin.Count))); }
             var l = r.ToList(); _all.Content = _showAll ? "\u25C2  Back" : "All programs  \u25B8"; _all.Visibility = q.Length > 0 ? Visibility.Collapsed : Visibility.Visible;
             if (q.Length < 2 || _files == null) { Show(l, q.Length > 0); return; }
             var files = _files; System.Threading.Tasks.Task.Run(() => files.Search(FrutigerAero.Search.Query.Parse(q), 8)).ContinueWith(t => // the list is replaced once, so nothing jumps
@@ -108,7 +102,7 @@ namespace AeroStart
         void Launch(AppItem a, bool windows = false)
         {
             if (a == null || a.IsHeading) return; Hide(); if (a.Path != null) { Shell.Run(a.Path); return; } if (a.More) { Companion.Open(_p, Companion.Search, "/find \"" + _q.Text.Trim().Replace("\"", "") + "\""); return; }
-            _d.Launches[a.Id] = Count(a.Id) + 1; Json.Save(_file, _d); var own = windows ? null : StandIns.Path(_c.Settings, _p, a.Id); if (own != null) { Native.PassFocusOn(); Shell.Run(own, StandIns.Args(a.Id)); } else Shell.Run("explorer.exe", "\"shell:AppsFolder\\" + a.Id + "\""); }
+            _d.Launches[a.Id] = Count(a.Id) + 1; Json.Save(_file, _d); ProgramList.Open(_c.Settings, _p, a.Id, windows); }
         void RowMenu(AppItem a)
         {
             if (a.IsHeading || a.More) return; var m = new ContextMenu(); Parts.Item(m, "Open", () => Launch(a)).FontWeight = FontWeights.SemiBold;

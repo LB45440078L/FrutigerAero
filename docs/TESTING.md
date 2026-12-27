@@ -22,13 +22,16 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
-## Version 1.9.0
+## Version 1.9.1
 
 Run on 27 December 2026.
 
 | Area | Test | Result |
 |---|---|---|
-| Automated suite | 532 tests. 5 need the mail server and were skipped in the last run | 527 pass |
+| Automated suite | 552 tests. 5 need the mail server and were skipped in the last run | 547 pass |
+| Programs and links | After an update from 1.8.0: 16 programs, each with a link in the Start menu that Windows lists, and one link on the desktop to all | Pass |
+| Folder pictures | A program of its own asks the library for the picture of a folder and looks who owns it | Pass. With the library of 1.8.0 the check fails, as it should |
+| Small window for updates | Asks once, keeps the answer, stays away without a newer version. Fetching, a wrong package, skipping: with a sample package | Pass |
 | Aero Browser | With its real engine and a web server on the same machine: pages, tabs, blocked pop-ups, location refused, download, favourites, end by force and restart, private window leaves nothing on disk | Pass, 26 checks. With real keys, full screen and menus 7 more, in the GitHub workflow |
 | Design rules | Every icon in every size, and the source of all programs, against [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Pass |
 | Update while a part of the theme is in use inside Explorer | On a fresh Windows Server 2025 in the GitHub workflow | Pass, Explorer is never closed. With the earlier way of setup the same test hung until the limit of 45 minutes |
@@ -36,7 +39,7 @@ Run on 27 December 2026.
 | Lock screen picture | Set and put back through Windows in the GitHub workflow | Pass |
 | Panels under a contrast theme, in dark mode and with text at 150 % | Drawn and looked at | Pass |
 
-Not tested: the update on a desktop edition of Windows 11, the battery, brightness, wireless and language panels with real devices, notifications of real programs, more than one display.
+Not tested: the small window with a real newer release, the offer to restart File Explorer after a real leftover, the update on a desktop edition of Windows 11, the battery, brightness, wireless and language panels with real devices, notifications of real programs, more than one display.
 
 ## Version 1.8.0
 

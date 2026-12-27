@@ -50,7 +50,7 @@ namespace FrutigerAero.Tests
         [Fact]
         public async Task It_asks_by_itself_only_when_told_to_and_once_a_day()
         {
-            var web = new Web { Answer = r => { Assert.Equal("api.github.com", r.RequestUri.Host); Assert.Equal("FrutigerAero", r.Headers.UserAgent.ToString()); return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json("v0.1.0")) }; } }; var n = new Updates(Paths, web); var now = DateTime.UtcNow; Assert.False(n.Due(now)); Assert.Equal(0, web.Asked); n.Choice.Auto = true; Assert.True(n.Due(now)); Assert.Null(await n.Look()); Assert.False(n.Due(now.AddHours(1))); Assert.True(n.Due(now.AddHours(25))); Assert.True(new Updates(Paths, web).Choice.Auto); Assert.True(n.Due(now.AddDays(-3)), "a clock that was wrong does not block it");
+            var web = new Web { Answer = r => { Assert.Equal("api.github.com", r.RequestUri.Host); Assert.Equal("FrutigerAero", r.Headers.UserAgent.ToString()); return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json("v0.1.0")) }; } }; var n = new Updates(Paths, web); var now = DateTime.UtcNow; Assert.False(n.Due(now)); Assert.Equal(0, web.Asked); n.Change(c => c.Auto = true); Assert.True(n.Due(now)); Assert.Null(await n.Look()); Assert.False(n.Due(now.AddHours(1))); Assert.True(n.Due(now.AddHours(25))); Assert.True(new Updates(Paths, web).Choice.Auto); Assert.True(n.Due(now.AddDays(-3)), "a clock that was wrong does not block it");
         }
         [Fact] public void Windows_Installer_gets_a_quoted_path_and_no_silent_mode() { var a = Updates.Arguments(@"C:\a b\FrutigerAero-Setup-1.9.0.msi"); Assert.StartsWith("/i \"C:\\a b\\FrutigerAero-Setup-1.9.0.msi\" /passive", a); Assert.DoesNotContain("/q", a); }
 

@@ -9,7 +9,7 @@
 <a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="532 automated tests" src="https://img.shields.io/badge/automated_tests-532-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="552 automated tests" src="https://img.shields.io/badge/automated_tests-552-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
 <a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>
@@ -18,7 +18,7 @@ Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2
 
 - **You can undo it.** Your settings are saved before the first change, and uninstalling brings them back.
 - **It stays out of the system.** No administrator rights, no patched system files, no security feature turned off.
-- **It is private.** No usage data. Only Mail, the Store, three gadgets and the check for updates go online, and only when you use them or set them up.
+- **It is private.** No usage data. Only Mail, the Store, three gadgets and the check for updates go online, and only when you use them or have agreed.
 - **It is original.** Every wallpaper, icon, pointer and sound was made for this project. Icons that follow the idea of a known logo [credit its owner](TRADEMARKS.md#icons-for-programs-of-others).
 
 > [!NOTE]
@@ -88,7 +88,7 @@ Packages are built by GitHub from the source in this repository. With the GitHub
 gh attestation verify .\FrutigerAero-Setup.msi --repo LB45440078L/FrutigerAero
 ```
 
-**Updating:** open **Aero Control Panel > Updates and about** and press **Check for updates**, or run a newer package. Your look and settings are kept, and only changed files are replaced.
+**Updating:** a small window above the clock tells you about a new version, if you have agreed to that. You can also open **Aero Control Panel > Updates and about** and press **Check for updates**, or run a newer package. Your look and settings are kept, and only changed files are replaced.
 
 To remove it, open **Settings > Apps > Installed apps**. If something goes wrong, see [Recovery](docs/RECOVERY.md).
 
@@ -148,7 +148,7 @@ The package appears in `release`.
 | [Recovery](docs/RECOVERY.md) | When something is wrong |
 | [Compatibility](docs/COMPATIBILITY.md) and [Testing](docs/TESTING.md) | What was tested, and what was not |
 | [Components](docs/COMPONENTS.md) and [Feasibility](docs/FEASIBILITY.md) | How each part works, what Windows allows, what was rejected |
-| [Architecture](docs/ARCHITECTURE.md) and [Design system](docs/DESIGN-SYSTEM.md) | For people who want to change it |
+| [Architecture](docs/ARCHITECTURE.md), [Design system](docs/DESIGN-SYSTEM.md) and [How the icons are made](docs/ICONS.md) | For people who want to change it |
 | [Changes](CHANGELOG.md) and [Development log](docs/DEVELOPMENT-LOG.md) | What is new, what went wrong |
 
 ## Taking part

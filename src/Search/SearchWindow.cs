@@ -51,25 +51,26 @@ namespace AeroSearch
         public SearchWindow(AeroContext c)
         {
             _c = c; Title = "Aero Search"; Width = 1020; Height = 680; MinWidth = 720; MinHeight = 420; WindowStartupLocation = WindowStartupLocation.CenterScreen; Icon = Art.Icon(c.Paths.Icons, "search", 32); SetLook(c.Settings);
-            var root = new Grid(); root.SetResourceReference(Panel.BackgroundProperty, "Wash"); foreach (var h in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto }) root.RowDefinitions.Add(new RowDefinition { Height = h });
+            var root = new Grid(); root.SetResourceReference(Panel.BackgroundProperty, "Wash"); foreach (var h in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto }) root.RowDefinitions.Add(new RowDefinition { Height = h });
 
             var top = new DockPanel { Margin = new Thickness(12, 8, 12, 8) }; _chip.CornerRadius = new CornerRadius(5); _chip.BorderThickness = new Thickness(1); _chip.Margin = new Thickness(0, 0, 8, 0); _chip.Visibility = Visibility.Collapsed; Parts.Colour(_chip, Border.BackgroundProperty, "Btn"); Parts.Colour(_chip, Border.BorderBrushProperty, "BtnLine");
             var cp = new StackPanel { Orientation = Orientation.Horizontal }; _chipText.MaxWidth = 260; _chipText.VerticalAlignment = VerticalAlignment.Center; _chipText.Margin = new Thickness(11, 0, 4, 0); var x = Parts.Button("\u2715", () => SetScope(null), tip: "Search everywhere again"); x.BorderBrush = x.Background = Brushes.Transparent; x.Padding = new Thickness(7, 2, 7, 2); x.Margin = new Thickness(0, 3, 3, 3); AutomationProperties.SetName(x, "Search everywhere again"); cp.Children.Add(_chipText); cp.Children.Add(x); _chip.Child = cp;
-            top.Children.Add(_chip); top.Children.Add(Parts.SearchBox(_q, "Search files and folders", c.Paths, 16)); root.Children.Add(top);
+            top.Children.Add(_chip); top.Children.Add(Parts.SearchBox(_q, "Search programs, files and folders", c.Paths, 16)); root.Children.Add(top);
 
             var filters = new WrapPanel { Margin = new Thickness(12, 0, 12, 8) }; Grid.SetRow(filters, 1); root.Children.Add(filters);
             void Pick(ComboBox b, string name, params string[] items) { foreach (var i in items) b.Items.Add(new ComboBoxItem { Content = i }); b.SelectedIndex = 0; b.MinWidth = 128; b.Margin = new Thickness(0, 0, 8, 0); b.ToolTip = name; AutomationProperties.SetName(b, name); b.SelectionChanged += (s, e) => Later(); filters.Children.Add(b); }
             Pick(_kind, "Kind", "All kinds", "Folders", "Documents", "Pictures", "Music", "Videos", "Programs", "Archives"); Pick(_date, "Date changed", "Any date", "Today", "Last 7 days", "Last month", "Last year"); Pick(_size, "Size", "Any size", "Under 100 KB", "Over 1 MB", "Over 16 MB", "Over 128 MB"); Pick(_sort, "Sort by", "Best match first", "By name", "Newest first", "Largest first");
             _inside.Style = Parts.Style("Switch"); _inside.Click += (s, e) => Later(); AutomationProperties.SetName(_inside, "Also look inside files"); var il = Parts.Text("Also look inside files"); il.Margin = new Thickness(8, 0, 9, 0); il.VerticalAlignment = VerticalAlignment.Center; il.ToolTip = "Uses the index Windows keeps, so it covers the folders Windows Search covers."; filters.Children.Add(il); filters.Children.Add(_inside);
 
-            var mid = new Grid { Margin = new Thickness(12, 0, 12, 0) }; mid.ColumnDefinitions.Add(new ColumnDefinition()); mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(292) }); Grid.SetRow(mid, 2); root.Children.Add(mid);
+            _programs.Margin = new Thickness(12, 0, 4, 2); AutomationProperties.SetName(_programs, "Programs"); Grid.SetRow(_programs, 2); root.Children.Add(_programs);
+            var mid = new Grid { Margin = new Thickness(12, 0, 12, 0) }; mid.ColumnDefinitions.Add(new ColumnDefinition()); mid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(292) }); Grid.SetRow(mid, 3); root.Children.Add(mid);
             _list.ItemTemplate = Row(); _list.Margin = new Thickness(4); _list.SelectionChanged += (s, e) => Preview(); AutomationProperties.SetName(_list, "Results"); var lg = new Grid(); lg.Children.Add(_list); lg.Children.Add(_empty); mid.Children.Add(Parts.Panel(lg, new Thickness(0, 0, 8, 0)));
             var pv = Parts.Panel(new ScrollViewer { Content = _preview, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }, new Thickness()); Grid.SetColumn(pv, 1); mid.Children.Add(pv);
-            _status.Margin = new Thickness(16, 7, 16, 9); Access.Live(_status); Grid.SetRow(_status, 3); root.Children.Add(_status); Content = root;
+            _status.Margin = new Thickness(16, 7, 16, 9); Access.Live(_status); Grid.SetRow(_status, 4); root.Children.Add(_status); Content = root;
 
-            _q.TextChanged += (s, e) => Later(); _type.Tick += (s, e) => { _type.Stop(); Search(false); }; _live.Tick += (s, e) => { _live.Stop(); if (_q.Text.Length > 0 && IsVisible) Search(true); else Status(null); };
+            _q.TextChanged += (s, e) => { Later(); Programs(); }; _type.Tick += (s, e) => { _type.Stop(); Search(false); }; _live.Tick += (s, e) => { _live.Stop(); if (_q.Text.Length > 0 && IsVisible) Search(true); else Status(null); };
             _list.MouseDoubleClick += (s, e) => { if (RowAt(e.OriginalSource) != null) Open(); }; _list.PreviewMouseLeftButtonDown += (s, e) => _down = e.GetPosition(null); _list.PreviewMouseMove += Drag; _list.ContextMenuOpening += (s, e) => { _list.ContextMenu = Menu(); if (_list.ContextMenu == null) e.Handled = true; }; _list.ContextMenu = new ContextMenu();
-            PreviewKeyDown += Keys; Closing += (s, e) => { e.Cancel = true; Hide(); }; Application.Current.Exit += (s, e) => _service?.Dispose(); c.SettingsChanged += Reload; StartService(); Search(false); Preview();
+            PreviewKeyDown += Keys; Closing += (s, e) => { e.Cancel = true; Hide(); }; Application.Current.Exit += (s, e) => _service?.Dispose(); c.SettingsChanged += Reload; StartService(); LoadPrograms(); Search(false); Preview();
         }
 
         // --- the index ------------------------------------------------------------------------------------------
@@ -79,12 +80,12 @@ namespace AeroSearch
 
         public void Open(string scope, string text)
         {
-            SetScope(scope); if (text != null) _q.Text = text; AeroApp.Front(this); _q.Focus(); Keyboard.Focus(_q); _q.SelectAll();
+            SetScope(scope); LoadPrograms(); if (text != null) _q.Text = text; AeroApp.Front(this); _q.Focus(); Keyboard.Focus(_q); _q.SelectAll();
         }
         void SetScope(string folder)
         {
             _scoped = null; if (folder != null) { try { folder = Path.GetFullPath(folder.Trim('"')); if (folder.Length > 3) folder = folder.TrimEnd('\\'); if (!Directory.Exists(folder)) folder = null; } catch (Exception e) when (e is ArgumentException || e is NotSupportedException || e is IOException) { folder = null; } }
-            _scope = folder; _chip.Visibility = folder == null ? Visibility.Collapsed : Visibility.Visible; if (folder != null) { _chipText.Text = "In " + (folder.Length <= 3 ? folder : Path.GetFileName(folder)); _chip.ToolTip = folder; }
+            _scope = folder; Programs(); _chip.Visibility = folder == null ? Visibility.Collapsed : Visibility.Visible; if (folder != null) { _chipText.Text = "In " + (folder.Length <= 3 ? folder : Path.GetFileName(folder)); _chip.ToolTip = folder; }
             if (folder != null && !Covered(folder)) { Status("Reading " + folder + "..."); var skip = _c.Settings.SearchSkip.ToArray(); Task.Run(() => FileIndex.Build(new[] { folder }, skip)).ContinueWith(t => { if (_scope == folder && t.Status == TaskStatus.RanToCompletion) { _scoped = t.Result; Search(false); } }, TaskScheduler.FromCurrentSynchronizationContext()); } // a folder outside the index is read on the spot
             Search(false);
         }
@@ -92,6 +93,26 @@ namespace AeroSearch
         {
             var root = SearchService.Roots(_c.Settings).FirstOrDefault(r => folder.Equals(r, StringComparison.OrdinalIgnoreCase) || folder.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)); if (root == null) return false;
             return !folder.Substring(root.Length).Split('\\').Any(p => _c.Settings.SearchSkip.Contains(p, StringComparer.OrdinalIgnoreCase));
+        }
+
+        // --- programs -------------------------------------------------------------------------------------------
+        readonly WrapPanel _programs = new WrapPanel(); List<ProgramList.Entry> _all = new List<ProgramList.Entry>(); DateTime _allAt;
+        /// <summary>Reads the Start menu when the list is older than a minute.</summary>
+        void LoadPrograms()
+        {
+            if (DateTime.UtcNow - _allAt < TimeSpan.FromMinutes(1)) return; _allAt = DateTime.UtcNow;
+            var t = new Thread(() => { List<ProgramList.Entry> l; try { l = ProgramList.Read(); } catch (Exception e) when (e is System.Runtime.InteropServices.COMException || e is InvalidCastException) { return; } Dispatcher.BeginInvoke(new Action(() => { _all = l; Programs(); })); }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start();
+        }
+        /// <summary>Programs that fit what was typed, as buttons above the files.</summary>
+        void Programs()
+        {
+            var q = _q.Text.Trim(); var fit = q.Length < 2 || _scope != null ? new List<ProgramList.Entry>() : ProgramList.Listed(_c.Settings, _c.Paths, _all, a => a.Id).Where(a => OwnPrograms.Fits(_c.Settings, _c.Paths, a.Name, a.Id, q)).OrderByDescending(a => a.Name.StartsWith(q, StringComparison.CurrentCultureIgnoreCase)).Take(6).ToList();
+            var key = string.Join("|", fit.Select(a => a.Id)); if (key == (string)_programs.Tag) return; _programs.Tag = key; _programs.Children.Clear();
+            foreach (var a in fit)
+            {
+                var x = a; var pic = new Image { Width = 24, Height = 24, Margin = new Thickness(0, 0, 8, 0) }; ShellImage.LoadApp(x.Id, null, 48, i => pic.Source = i); var b = Parts.Button("", () => { ProgramList.Open(_c.Settings, _c.Paths, x.Id); Hide(); }, tip: "Open " + x.Name);
+                b.Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { pic, new TextBlock { Text = x.Name, VerticalAlignment = VerticalAlignment.Center } } }; b.Padding = new Thickness(9, 4, 12, 4); b.Margin = new Thickness(0, 0, 8, 8); AutomationProperties.SetName(b, "Open " + x.Name); _programs.Children.Add(b);
+            }
         }
 
         // --- searching ------------------------------------------------------------------------------------------

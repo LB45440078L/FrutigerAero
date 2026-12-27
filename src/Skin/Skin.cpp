@@ -125,16 +125,12 @@ static HANDLE WINAPI MyImage(HINSTANCE m, LPCWSTR name, UINT type, int cx, int c
 // cache shared by all programs, not from the list of icons above. Inside this process, a request for the picture of a folder is answered with the picture
 // that stands in the list. Folders with an icon of their own, pictures, films, documents and archives are left to Windows. Nothing is written to the cache,
 // to a folder or to its desktop.ini.
-class Picture1 final : public ISharedBitmap // a finished picture in the form the file list expects
+/// A finished picture in the form the file list expects. The object is one of Windows itself: file lists keep such pictures for hours, and while one of ours was
+/// out there, this library could not leave Explorer, so that after an update the new one found the place taken.
+static ISharedBitmap* Shared(HBITMAP b)
 {
-    LONG n = 1; HBITMAP b; SIZE s; WTS_ALPHATYPE a = WTSAT_ARGB;
-public:
-    Picture1(HBITMAP h, int cx) : b(h), s{ cx, cx } {} virtual ~Picture1() { if (b) DeleteObject(b); }
-    STDMETHODIMP QueryInterface(REFIID i, void** o) override { if (!o) return E_POINTER; if (i == IID_IUnknown || i == __uuidof(ISharedBitmap)) { *o = static_cast<ISharedBitmap*>(this); AddRef(); return S_OK; } *o = nullptr; return E_NOINTERFACE; }
-    STDMETHODIMP_(ULONG) AddRef() override { return InterlockedIncrement(&n); } STDMETHODIMP_(ULONG) Release() override { LONG l = InterlockedDecrement(&n); if (!l) { delete this; InterlockedDecrement(&g_busy); } return l; } // counted in g_busy: the library must not leave while Windows holds one
-    STDMETHODIMP GetSharedBitmap(HBITMAP* o) override { if (!o) return E_POINTER; *o = b; return b ? S_OK : E_FAIL; } STDMETHODIMP GetSize(SIZE* o) override { if (!o) return E_POINTER; *o = s; return S_OK; } STDMETHODIMP GetFormat(WTS_ALPHATYPE* o) override { if (!o) return E_POINTER; *o = a; return S_OK; }
-    STDMETHODIMP InitializeBitmap(HBITMAP h, WTS_ALPHATYPE t) override { if (b) return E_UNEXPECTED; b = h; a = t; return S_OK; } STDMETHODIMP Detach(HBITMAP* o) override { if (!o) return E_POINTER; *o = b; b = nullptr; return *o ? S_OK : E_FAIL; }
-};
+    ISharedBitmap* s = nullptr; if (SUCCEEDED(CoCreateInstance(__uuidof(SharedBitmap), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&s))) && SUCCEEDED(s->InitializeBitmap(b, WTSAT_ARGB))) return s; if (s) s->Release(); DeleteObject(b); return nullptr;
+}
 /// Our picture for this place of the list of largest icons, in any size. Null when the place is not one of ours.
 static HBITMAP Scaled(int at, int size)
 {
@@ -171,7 +167,7 @@ static HRESULT STDMETHODCALLTYPE MyPreview(IThumbnailCache* t, IShellItem* i, UI
     Busy busy; SFGAOF a = 0; const SFGAOF both = SFGAO_FOLDER | SFGAO_STREAM; // an archive is a folder and a file at once
     if (g_icons && b && i && SUCCEEDED(i->GetAttributes(both, &a)) && (a & both) == SFGAO_FOLDER)
     {
-        PIDLIST_ABSOLUTE p = nullptr; SHFILEINFOW n{}; if (SUCCEEDED(SHGetIDListFromObject(i, &p))) { DWORD_PTR ok = SHGetFileInfoW((LPCWSTR)p, 0, &n, sizeof n, SHGFI_PIDL | SHGFI_SYSICONINDEX); CoTaskMemFree(p); if (ok) if (HBITMAP h = Scaled(n.iIcon, (int)size)) { InterlockedIncrement(&g_busy); *b = new Picture1(h, (int)size); if (o) *o = WTS_DEFAULT; if (id) ZeroMemory(id, sizeof *id); return S_OK; } }
+        PIDLIST_ABSOLUTE p = nullptr; SHFILEINFOW n{}; if (SUCCEEDED(SHGetIDListFromObject(i, &p))) { DWORD_PTR ok = SHGetFileInfoW((LPCWSTR)p, 0, &n, sizeof n, SHGFI_PIDL | SHGFI_SYSICONINDEX); CoTaskMemFree(p); if (ok) if (HBITMAP h = Scaled(n.iIcon, (int)size)) if (ISharedBitmap* made = Shared(h)) { *b = made; if (o) *o = WTS_DEFAULT; if (id) ZeroMemory(id, sizeof *id); return S_OK; } }
     }
     return ((Preview)Original())(t, i, size, f, b, o, id);
 }

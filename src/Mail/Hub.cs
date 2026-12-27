@@ -84,9 +84,9 @@ namespace FrutigerAero.MailApp
         public Task<bool> Send(Box b, MimeKit.MimeMessage m) { b.S.Queue(m); Count(b); Changed?.Invoke(b); return Offline ? Task.FromResult(false) : Do(b, s => s.Flush()); }
 
         // --- telling the user --------------------------------------------------------------------------------------------------------
-        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int s); [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern bool PlaySoundW(string n, IntPtr m, int f);
+        [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern bool PlaySoundW(string n, IntPtr m, int f);
         /// <summary>False while something fills the screen, a presentation runs, or Windows is told to be quiet.</summary>
-        public static bool MayDisturb => !AeroApp.Quiet && (SHQueryUserNotificationState(out var s) != 0 || s == 5);
+        public static bool MayDisturb => !AeroApp.Quiet && Native.MayDisturb;
         /// <summary>The "new mail" sound of Windows, which the user can change like every other.</summary>
         public static void Ring() => PlaySoundW("MailBeep", IntPtr.Zero, 0x10000 | 0x1 | 0x2);
     }

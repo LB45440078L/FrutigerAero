@@ -67,7 +67,7 @@ namespace FrutigerAero
         public static ThemeEngine CreateDefault(ProductPaths p = null)
         {
             p = p ?? new ProductPaths(); var reg = new UserRegistry(); var log = new Log(p.MainLog);
-            return new ThemeEngine(p, reg, new IFacet[] { new WallpaperFacet(p, reg), new LockScreenFacet(p, reg, log), new EffectsFacet(), new SystemColorsFacet(), new ShortcutFacet(new ShortcutIcons(p, log)), new TerminalFacet(p), new VencordFacet(p) }, new SystemEffects(p, log), log);
+            return new ThemeEngine(p, reg, new IFacet[] { new WallpaperFacet(p, reg), new LockScreenFacet(p, reg, log), new EffectsFacet(), new SystemColorsFacet(), new ShortcutFacet(new ShortcutIcons(p, log)), new DesktopLinkFacet(p), new TerminalFacet(p), new VencordFacet(p) }, new SystemEffects(p, log), log);
         }
 
         public ProductPaths Paths => _p;
@@ -378,6 +378,8 @@ namespace FrutigerAero
     public static class AgentControl
     {
         public const string MutexName = @"Local\FrutigerAero.Agent", ReloadEvent = @"Local\FrutigerAero.Agent.Reload", StopEvent = @"Local\FrutigerAero.Agent.Stop";
+        /// <summary>Exists while File Explorer still holds the library of an earlier version, so that ordinary folders have the look of Windows until it restarts.</summary>
+        public const string LeftoverEvent = @"Local\FrutigerAero.Skin.Leftover"; public static bool ExplorerHoldsOldPart { get { if (!EventWaitHandle.TryOpenExisting(LeftoverEvent, out var e)) return false; e.Dispose(); return true; } }
         public static bool IsRunning { get { if (!Mutex.TryOpenExisting(MutexName, out var m)) return false; m.Dispose(); return true; } }
         static bool Signal(string name) { if (!EventWaitHandle.TryOpenExisting(name, out var e)) return false; using (e) return e.Set(); }
         public static void StartOrReload(ProductPaths p, Log log)
@@ -391,7 +393,7 @@ namespace FrutigerAero
         /// <param name="programs">Also closes Notepad, Paint and the others, because their files are about to be replaced or removed.</param>
         public static void Stop(Log log, bool programs = false)
         {
-            foreach (var id in programs ? Companion.All.Concat(Companion.Programs).Concat(new[] { "App" }) : Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
+            foreach (var id in programs ? Companion.All.Concat(Companion.Programs).Concat(new[] { "App", "Offer" }) : Companion.All) if (!Companion.Close(id)) log.Warn("Aero " + id + " did not close in time.");
             if (!Signal(StopEvent)) return;
             for (int i = 0; i < 50 && IsRunning; i++) Thread.Sleep(100);
             if (IsRunning) log.Warn("The agent did not stop within 5 seconds.");

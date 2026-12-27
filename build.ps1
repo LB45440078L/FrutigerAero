@@ -41,6 +41,7 @@ if ($Assets) {
     }
     $run | ForEach-Object { $_.WaitForExit(); if ($_.ExitCode) { throw "Drawing the artwork failed ($($_.StartInfo.Arguments), exit code $($_.ExitCode))." } }
 }
+$old = "$root\release\FrutigerAero-Setup.msi"; if (Test-Path $old) { Remove-Item $old } # a build that stops half-way must not leave a package that looks like the result
 Write-Host 'Compile'
 $projects = 'App', 'Explorer', 'AeroStart', 'Search', 'Gadgets', 'Flip', 'Taskbar', 'Frames', 'Calculator', 'Notepad', 'Paint', 'Photos', 'Snip', 'Tasks', 'Terminal', 'Store', 'Mail', 'Browser', 'Agent', 'Ctl', 'Screensaver'
 foreach ($p in $projects) { Invoke-Tool $p $dotnet @('build', "$root\src\$p", '-c', 'Release', '-v', 'q') }

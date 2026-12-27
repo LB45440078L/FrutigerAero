@@ -46,6 +46,8 @@ namespace FrutigerAero
         [DataMember] public bool Cursors = true;
         [DataMember] public bool SystemIcons = true;
         [DataMember] public bool AppIcons = true;
+        /// <summary>One link on the desktop to the folder with all Aero programs.</summary>
+        [DataMember] public bool DesktopLink = true;
         [DataMember] public bool ShowDesktopIcons = true;
         /// <summary>The picture behind the clock and the sign-in. The sign-in itself belongs to Windows.</summary>
         [DataMember] public bool LockScreen = true;

@@ -1,6 +1,8 @@
 # Changes
 
-## 1.9.0 (27 December 2026)
+## 1.9.1 (27 December 2026)
+
+Version 1.9.0 was not published. This one holds everything that was planned for it.
 
 **New**
 
@@ -8,6 +10,9 @@
 - **No more icons of Windows between ours.** The Aero Control Panel, Aero Explorer and the programs with Aero icons now show icons of this theme where they used older ones of Windows.
 - **Aero panels at the taskbar.** Hidden icons, language, network, sound, battery, clock and notifications open in glass panels of the theme. You can choose a wireless network, turn Wi-Fi and Bluetooth on or off, set the volume of each program, change the power plan and the brightness, and read or clear notifications. Switch it off under **Taskbar and Start**.
 - **Aero Browser.** The web in the look of the glass era, with the Chromium engine of Windows: tabs on glass, Quick Tabs, favourites, InPrivate windows, tracking protection and downloads. It becomes your default browser only if you choose it. [Guide](docs/BROWSER.md)
+- **A small window tells you about new versions.** It asks once whether it may look every day. Then it appears above the clock when there is a newer version, with **Update**, **Later** and **Skip this version**. Nothing is downloaded or installed before you press a button.
+- **Every Aero program is easier to find.** A link on the desktop, **Aero programs**, opens a folder with all of them. Aero Search now lists programs too, and both searches know other words: "internet" finds Aero Browser, "widgets" finds Aero Gadgets.
+- **How the icons are made** is written down in a [guide](docs/ICONS.md), so that new ones fit in.
 - **Windows shortcuts open Aero panels.** Windows+A, N, S, Q, W, I, X and Windows+1 to 0 open the panels, search, gadgets and settings of the theme while the Aero taskbar runs. The volume keys show an Aero display.
 - **Quick settings, displays, and a menu for the Start button** as Aero panels.
 - **Lists of recent files at the taskbar buttons.** Right-click a button. You can pin, unpin and drag buttons to another place.
@@ -19,6 +24,9 @@
 **Fixed**
 
 - **The screen turned black during an update**, and Windows had to be restarted. Setup closed Explorer because a part of the theme was in use inside it, and could not start it again. Setup now moves files in use aside, never closes Explorer, and starts it if it is ever missing.
+- **Folders on the desktop went back to the look of Windows after an update.** Windows still held pictures of the earlier version, so the earlier library could not leave Explorer and the new one did not enter. Such pictures now belong to Windows. If an earlier version is still held, the theme waits for it, and after a minute offers to restart File Explorer. This happens once with the update to this version.
+- Folders in the preview of Aero Search stood upside down.
+- "Aero Notepad" found nothing in Aero Start while it opens in place of the Windows program.
 - Pale icons of programs could not be seen among the hidden icons.
 
 **Know before you use it**

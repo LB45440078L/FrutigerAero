@@ -16,7 +16,20 @@ namespace FrutigerAero
     public sealed class Update { public Version Version; public string Notes, Page, File, Sum; public long Size; }
 
     /// <summary>What the user chose, and when the page was last asked.</summary>
-    [DataContract] public sealed class UpdateChoice { [DataMember] public bool Auto; [DataMember] public string Last = ""; }
+    [DataContract] public sealed class UpdateChoice
+    {
+        [DataMember] public bool Auto; [DataMember] public string Last = "";
+        /// <summary>True once the user has been asked whether to look every day. Nobody is asked twice.</summary>
+        [DataMember] public bool Asked;
+        /// <summary>A version the user does not want to hear about.</summary>
+        [DataMember] public string Skip = "";
+        public static string FileOf(ProductPaths p) => Path.Combine(p.Data, "updates.json"); public static UpdateChoice Load(ProductPaths p) => Json.Load<UpdateChoice>(FileOf(p)) ?? new UpdateChoice();
+        /// <summary>At most once a day, and only when the user has turned it on.</summary>
+        public bool Due(DateTime now) => Auto && !(DateTime.TryParse(Last, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && t <= now && now - t < TimeSpan.FromDays(1));
+        /// <summary>Whether there is a reason to open the small window: the one question, or the daily look.</summary>
+        public bool Wake(DateTime now) => !Auto && !Asked || Due(now);
+        public bool Wants(Update u) => u != null && u.Version.ToString() != Skip;
+    }
 
     /// <summary>
     /// Looks for a newer version on the GitHub page of the project. It asks only when the user presses the button or has turned the check on, sends no name and no
@@ -30,16 +43,18 @@ namespace FrutigerAero
         [DataContract] sealed class Asset { [DataMember] public string name = null, browser_download_url = null, digest = null; [DataMember] public long size = 0; }
         [DataContract] sealed class Release { [DataMember] public string tag_name = null, body = null, html_url = null; [DataMember] public bool draft = false, prerelease = false; [DataMember] public Asset[] assets = null; }
 
-        readonly string _dir, _file; readonly HttpClient _http; public UpdateChoice Choice { get; }
+        readonly ProductPaths _p; readonly string _dir; readonly HttpClient _http; public UpdateChoice Choice { get; private set; }
         public Updates(ProductPaths p, HttpMessageHandler handler = null)
         {
-            _dir = Path.Combine(p.Data, "updates"); _file = Path.Combine(p.Data, "updates.json"); Choice = Json.Load<UpdateChoice>(_file) ?? new UpdateChoice();
+            _p = p; _dir = Path.Combine(p.Data, "updates"); Choice = UpdateChoice.Load(p);
             _http = new HttpClient(handler ?? new HttpClientHandler { UseCookies = false, MaxAutomaticRedirections = 5, AutomaticDecompression = DecompressionMethods.GZip }) { Timeout = TimeSpan.FromSeconds(30) }; _http.DefaultRequestHeaders.UserAgent.ParseAdd("FrutigerAero"); // GitHub asks every program for a name
         }
         public static Version Own { get { var v = typeof(Updates).Assembly.GetName().Version; return new Version(v.Major, v.Minor, v.Build); } }
-        public void Save() { try { Json.Save(_file, Choice); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } }
-        /// <summary>At most once a day, and only when the user has turned it on.</summary>
-        public bool Due(DateTime now) => Choice.Auto && !(DateTime.TryParse(Choice.Last, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && t <= now && now - t < TimeSpan.FromDays(1));
+        /// <summary>Which state of the source this build was made from, for reports: two builds can have the same version number.</summary>
+        public static string Build { get { var v = (typeof(Updates).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false).FirstOrDefault() as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion ?? ""; int i = v.IndexOf('+'); return i < 0 ? "" : v.Substring(i + 1, Math.Min(7, v.Length - i - 1)); } }
+        /// <summary>Changes the choice. The file is read again first, because the Control Panel and the small window both write it.</summary>
+        public void Change(Action<UpdateChoice> what) { var c = UpdateChoice.Load(_p); what(c); Choice = c; try { Directory.CreateDirectory(_p.Data); Json.Save(UpdateChoice.FileOf(_p), c); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { } }
+        public bool Due(DateTime now) => Choice.Due(now);
 
         /// <summary>Reads the answer of GitHub. Null when there is nothing newer.</summary>
         public static Update Read(string json, Version own)
@@ -59,7 +74,7 @@ namespace FrutigerAero
                 using (var a = await _http.GetAsync(Latest, stop).ConfigureAwait(false))
                 {
                     if (a.StatusCode == HttpStatusCode.NotFound) throw new Problem("No version has been published yet."); if (a.StatusCode == HttpStatusCode.Forbidden || (int)a.StatusCode == 429) throw new Problem("GitHub does not answer more questions from this network for now. Please try again in an hour."); if (!a.IsSuccessStatusCode) throw new Problem("GitHub answered with error " + (int)a.StatusCode + ".");
-                    var u = Read(await a.Content.ReadAsStringAsync().ConfigureAwait(false), Own); Choice.Last = DateTime.UtcNow.ToString("o"); Save(); return u;
+                    var u = Read(await a.Content.ReadAsStringAsync().ConfigureAwait(false), Own); Change(c => c.Last = DateTime.UtcNow.ToString("o")); return u;
                 }
             }
             catch (Exception e) when (e is HttpRequestException || e is IOException || e is OperationCanceledException && !stop.IsCancellationRequested) { throw new Problem("GitHub cannot be reached. Please check your connection.", e); }
