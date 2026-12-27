@@ -239,7 +239,7 @@ namespace AeroTaskbar
             var text = Bits.Soft(n.Text); text.MaxHeight = 50; text.TextTrimming = TextTrimming.CharacterEllipsis; if (n.Text.Length == 0) text.Visibility = Visibility.Collapsed; var x = Bits.Small("M1,1 L9,9 M9,1 L1,9", "Dismiss " + n.Title, async () => { if (Sample == null) { await Task.Run(() => Modern.Remove(n.Id)); Tick(); } }); x.IsEnabled = true; if (x.Content is System.Windows.Shapes.Path p) { p.Token(System.Windows.Shapes.Shape.StrokeProperty, "TextSoft"); p.StrokeThickness = 1.6; } x.VerticalAlignment = VerticalAlignment.Top; var title = Parts.Text(n.Title, null, 12, FontWeights.SemiBold);
             var open = Bits.Line(Bits.Stack(Bits.Row(null, Parts.Text(Ago(n.When, now), "TextSoft", 11).With(8, 0, 0, 0), title), text), n.Title + ". " + n.Text + ". " + Ago(n.When, now), () => { if (Sample != null || n.ProgramId.Length == 0) return; Host.Leave(); Native.PassFocusOn(); if (!AeroApp.Quiet) ShellImage.Open("explorer.exe", "\"shell:AppsFolder\\" + n.ProgramId + "\""); Task.Run(() => Modern.Remove(n.Id)); }); return Bits.Row(null, x, open);
         }
-        public override FrameworkElement Foot() => Page("Choose which programs may notify you", "Notifications");
+        public override FrameworkElement Foot() => Page("Notification settings", "Notifications");
     }
 
     /// <summary>The keyboard languages. The window that was in use before gets the change.</summary>

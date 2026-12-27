@@ -61,12 +61,12 @@ namespace FrutigerAero
     {
         const string Key = @"Software\Microsoft\Windows\CurrentVersion\Notifications\Settings", Push = @"Software\Microsoft\Windows\CurrentVersion\PushNotifications"; public sealed class Rule { public string Id = "", Name = ""; public bool On; }
         public static bool All { get { using (var k = Registry.CurrentUser.OpenSubKey(Push)) return !(k?.GetValue("ToastEnabled") is int i) || i != 0; } set { using (var k = Registry.CurrentUser.CreateSubKey(Push)) if (value) k.DeleteValue("ToastEnabled", false); else k.SetValue("ToastEnabled", 0, RegistryValueKind.DWord); } }
-        public static void Set(string id, bool on) { using (var k = Registry.CurrentUser.CreateSubKey(Key + "\\" + id)) if (on) k.DeleteValue("Enabled", false); else k.SetValue("Enabled", 0, RegistryValueKind.DWord); }
+        // One program is deliberately not switched here: Windows takes an "off" from the registry into a database of its own, and then no value brings the program back. Only its Settings app can.
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenSCManagerW(string machine, string db, uint access); [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern IntPtr OpenServiceW(IntPtr m, string name, uint access); [DllImport("advapi32.dll")] static extern bool CloseServiceHandle(IntPtr h); [DllImport("advapi32.dll")] static extern bool QueryServiceStatusEx(IntPtr s, int level, int[] status, int size, out int need); [DllImport("kernel32.dll")] static extern bool ProcessIdToSessionId(int process, out int session);
         static int Process(string service) { var m = OpenSCManagerW(null, null, 1); if (m == IntPtr.Zero) return 0; try { var s = OpenServiceW(m, service, 4); if (s == IntPtr.Zero) return 0; try { var i = new int[9]; return QueryServiceStatusEx(s, 0, i, 36, out _) ? i[7] : 0; } finally { CloseServiceHandle(s); } } finally { CloseServiceHandle(m); } }
         /// <summary>
-        /// Windows reads these rules when its notification service of this user starts; until then a program that was off stays off. Every user may start their own
-        /// copy of that service again, without administrator rights. False when that did not work: the rules then count from the next sign-in.
+        /// Windows reads the switch for all notifications when its notification service of this user starts. Every user may start their own
+        /// copy of that service again, without administrator rights. False when that did not work: the switch then counts from the next sign-in.
         /// </summary>
         public static bool Refresh()
         {
