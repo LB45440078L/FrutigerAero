@@ -47,6 +47,8 @@ namespace FrutigerAero
         [DataMember] public bool SystemIcons = true;
         [DataMember] public bool AppIcons = true;
         [DataMember] public bool ShowDesktopIcons = true;
+        /// <summary>The picture behind the clock and the sign-in. The sign-in itself belongs to Windows.</summary>
+        [DataMember] public bool LockScreen = true;
         [DataMember] public bool Screensaver = false;
         [DataMember] public int ScreensaverMinutes = 10;
         // Taskbar and Start

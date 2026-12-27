@@ -48,4 +48,8 @@ finally
     $e = $null; Get-ChildItem "$Out\data" -Recurse -Filter *.log | Get-Content | Select-Object -Last 12; if (-not $bar.HasExited) { $bar.Kill(); $bar.WaitForExit() }; if (-not $sample.HasExited) { $sample.Kill() }
 }
 Test-That 'Explorer is still the same' ((Get-Shell) -eq $shell); Test-That 'the listener leaves Explorer when the taskbar ends' (Wait-For { (Get-Process -Id $shell).Modules.ModuleName -notcontains 'AeroTray.dll' }); Start-Sleep 7; Save-Screen 'after'
+# the lock screen picture, through the real interface of Windows
+Add-Type -Path "$Stage\FrutigerAero.Core.dll"; $was = "$Out\lock-before.jpg"; $has = [FrutigerAero.Modern]::SaveLockPicture($was); "      lock screen: the present picture $(if ($has) { 'is handed out' } else { 'is not handed out here' })"
+[FrutigerAero.LockArt]::Draw("$Stage\Assets\Wallpapers\Tropical Lagoon.jpg", "$Out\lock-ours.jpg", [FrutigerAero.Tint]::Parse('#2A9FD6'), 1920, 1080); $set = [FrutigerAero.Modern]::SetLockPicture("$Out\lock-ours.jpg").Result; "      lock screen: our picture $(if ($set) { 'is accepted' } else { 'is not accepted here' })"
+if ($set) { Test-That 'Windows shows our lock screen picture' ([FrutigerAero.Modern]::SaveLockPicture("$Out\lock-now.jpg") -and (Get-FileHash "$Out\lock-now.jpg").Hash -eq (Get-FileHash "$Out\lock-ours.jpg").Hash); if ($has) { Test-That 'and takes the old one back' ([FrutigerAero.Modern]::SetLockPicture($was).Result -and [FrutigerAero.Modern]::SaveLockPicture("$Out\lock-now.jpg") -and (Get-FileHash "$Out\lock-now.jpg").Hash -eq (Get-FileHash $was).Hash) } }
 if ($script:bad) { "$script:bad failed"; exit 1 }; 'All checks passed'
