@@ -29,7 +29,7 @@ namespace FrutigerAero.MailApp
         public event Action<string> Link, Hover; public bool Plain => _plain != null;
         public Viewer(string data) { _data = data; Background = Brushes.White; }
         /// <summary>One viewer process for all messages. "In private" keeps nothing on the disk.</summary>
-        static Task<CoreWebView2Environment> Env(string data) => _env ?? (_env = CoreWebView2Environment.CreateAsync(null, Path.Combine(data, "mail", "view"), new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = false }));
+        static Task<CoreWebView2Environment> Env(string data) => _env ?? (_env = CoreWebView2Environment.CreateAsync(null, Path.Combine(data, "mail", "view"), new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = false, AllowSingleSignOnUsingOSPrimaryAccount = false }));
         async Task Start()
         {
             try

@@ -198,16 +198,16 @@ namespace FrutigerAero.Mail
         /// <summary>Stays connected to the inbox and calls back the moment something changes there. Ends quietly when the server cannot do that; then the regular check remains.</summary>
         public async Task Watch(Action changed)
         {
-            int wait = 5; while (!_end.IsCancellationRequested) try
+            int wait = 5; bool again = false; while (!_end.IsCancellationRequested) try
                 {
                     using (var i = new ImapClient { Timeout = 60000 })
                     {
-                        Prepare(i, Account.ImapHost); await Connect(i, _end.Token).ConfigureAwait(false); if (!i.Capabilities.Contains(ImapCapability.Idle)) return; await i.Inbox.OpenAsync(FolderAccess.ReadOnly, _end.Token).ConfigureAwait(false); bool seen = false; CancellationTokenSource done = null; void Now(object s, EventArgs e) { seen = true; done?.CancelAfter(400); } i.Inbox.CountChanged += Now; i.Inbox.MessageExpunged += Now; i.Inbox.MessageFlagsChanged += Now;
+                        Prepare(i, Account.ImapHost); await Connect(i, _end.Token).ConfigureAwait(false); if (!i.Capabilities.Contains(ImapCapability.Idle)) return; await i.Inbox.OpenAsync(FolderAccess.ReadOnly, _end.Token).ConfigureAwait(false); bool seen = false; CancellationTokenSource done = null; void Now(object s, EventArgs e) { seen = true; done?.CancelAfter(400); } i.Inbox.CountChanged += Now; i.Inbox.MessageExpunged += Now; i.Inbox.MessageFlagsChanged += Now; if (again) { again = false; changed(); } // something may have come in the meantime
                         while (!_end.IsCancellationRequested) { using (done = new CancellationTokenSource(TimeSpan.FromMinutes(9))) await i.IdleAsync(done.Token, _end.Token).ConfigureAwait(false); done = null; wait = 5; if (seen) { seen = false; changed(); } }
                     }
                 }
                 catch (SignInException) { return; } catch (AuthenticationException) { return; }
-                catch (Exception e) when (Ordinary(e)) { try { await Task.Delay(TimeSpan.FromSeconds(wait), _end.Token).ConfigureAwait(false); } catch (OperationCanceledException) { return; } wait = Math.Min(600, wait * 3); }
+                catch (Exception e) when (Ordinary(e)) { again = true; try { await Task.Delay(TimeSpan.FromSeconds(wait), _end.Token).ConfigureAwait(false); } catch (OperationCanceledException) { return; } wait = Math.Min(600, wait * 3); }
         }
 
         // --- what went wrong -------------------------------------------------------------------------------------------------
