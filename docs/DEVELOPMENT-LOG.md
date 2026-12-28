@@ -66,6 +66,11 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+### Version 1.12.1
+
+- One check of the browser failed on GitHub now and then: going back did not bring the page from memory. More tries did not help, because a session either always kept pages or never did. Asked from inside (`Page.backForwardCacheNotUsed`), the engine named critical memory pressure, with 12 GB free. It sets this off when no page has been visible for some seconds, and does not take it back. The page behind the start page was hidden. With five seconds on the start page it failed 98 of 98 times; the test had been too quick to see it. The page is now moved out of sight. Minimizing the window does not set it off.
+- The test for updates took the short-lived sign-in step for the agent, because both are the same program.
+
 ### Version 1.12.0
 
 | Problem | Solution |

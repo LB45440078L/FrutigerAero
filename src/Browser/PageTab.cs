@@ -30,7 +30,12 @@ namespace FrutigerAero.BrowserApp
         public void Forward() { if (OnStart) { if (CanForward) { OnStart = false; Url = Core.Source; Title = Name1(); Picture = Hub.Picture(Url); Swap(); Tell(); } } else if (Core?.CanGoForward == true) Core.GoForward(); }
         public void Reload() { if (OnStart) _start.Fill(); else if (Core != null) Core.Reload(); else Go(Url); } public void Stop() { Core?.Stop(); Busy = false; Tell(); }
         public void Home() { OnStart = true; Busy = false; Url = Hub.Start; Title = "New tab"; Picture = null; Say = ""; _start.Fill(); Swap(); Tell(); }
-        void Swap() { _start.Visibility = OnStart ? Visibility.Visible : Visibility.Collapsed; if (Web != null) Web.Visibility = OnStart ? Visibility.Hidden : Visibility.Visible; }
+        void Swap() { _start.Visibility = OnStart ? Visibility.Visible : Visibility.Collapsed; if (Web != null) Aside(Web, OnStart); }
+        /// <summary>
+        /// Behind the start page the page is moved out of sight, not hidden. When no page at all is visible for some seconds, the engine takes memory for
+        /// critically short until it ends: it then keeps no page for going back, in any tab. Out of sight it cannot be reached with the keyboard.
+        /// </summary>
+        static void Aside(WebView2 w, bool aside) { w.Margin = aside ? new Thickness(-9000, 0, 9000, 0) : new Thickness(0); w.IsEnabled = !aside; }
         /// <param name="typed">The user wrote only a name, and https was assumed.</param>
         public async void Go(string url, bool typed = false)
         {
@@ -43,7 +48,7 @@ namespace FrutigerAero.BrowserApp
         public Task Ready() => _making ?? (_making = Make());
         async Task Make()
         {
-            Web = new WebView2 { DefaultBackgroundColor = W.IsDark ? System.Drawing.Color.FromArgb(32, 33, 36) : System.Drawing.Color.White, Visibility = OnStart ? Visibility.Hidden : Visibility.Visible }; AutomationProperties.SetName(Web, "Page"); _body.Children.Insert(0, Web);
+            Web = new WebView2 { DefaultBackgroundColor = W.IsDark ? System.Drawing.Color.FromArgb(32, 33, 36) : System.Drawing.Color.White }; Aside(Web, OnStart); AutomationProperties.SetName(Web, "Page"); _body.Children.Insert(0, Web);
             try
             {
                 var env = await Hub.Engine(); if (Dead) return; var o = env.CreateCoreWebView2ControllerOptions(); o.IsInPrivateModeEnabled = Secret; await Web.EnsureCoreWebView2Async(env, o); if (Dead) return; var c = Core; var s = c.Settings;

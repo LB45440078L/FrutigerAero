@@ -1,5 +1,11 @@
 # Changes
 
+## 1.12.1 (28 December 2026)
+
+**Fixed**
+
+- **Aero Browser: Back is instant again.** After a few seconds on the start page the engine took memory for critically short, although it was not, and kept no page for going back, in any tab. Pages were loaded again instead.
+
 ## 1.12.0 (28 December 2026)
 
 **Fixed**
