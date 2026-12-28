@@ -66,6 +66,12 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+### Version 1.10.1
+
+| Problem | Solution |
+|---|---|
+| The offer for shared icons did not appear in time on a real PC. The agent looked once after three minutes; if the Control Panel was open, or something else was due, it looked again only half an hour later | `OfferPlan` decides what comes next and is tested without waiting. A window in the way puts the offer off for one minute. The offer is also part of three pages |
+
 ### Version 1.10.0
 
 | Problem | Solution |

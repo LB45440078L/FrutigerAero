@@ -73,6 +73,11 @@ namespace FrutigerAero.Tests
             var c = new UpdateChoice(); Assert.True(c.Wake(Now)); c.Asked = true; Assert.False(c.Wake(Now)); c.Auto = true; Assert.True(c.Wake(Now)); c.Last = Now.AddHours(-5).ToString("o"); Assert.False(c.Wake(Now)); c.Last = Now.AddHours(-25).ToString("o"); Assert.True(c.Wake(Now));
             Assert.True(c.Wants(new Update { Version = new Version(2, 0, 0) })); c.Skip = "2.0.0"; Assert.False(c.Wants(new Update { Version = new Version(2, 0, 0) })); Assert.True(c.Wants(new Update { Version = new Version(2, 0, 1) })); Assert.False(c.Wants(null));
         }
+        [Fact] public void The_small_window_is_only_put_off_for_a_minute_and_offers_icons_first()
+        {
+            var p = new OfferPlan(); Assert.Equal(OfferPlan.First, p.Wait); for (int i = 0; i < 5; i++) { Assert.Null(p.Next(false, true, () => true)); Assert.Equal(OfferPlan.Soon, p.Wait); } // the Control Panel is open, as after every update
+            Assert.Equal("explorer", p.Next(true, true, () => true)); Assert.Equal(OfferPlan.Soon, p.Wait); Assert.Equal("shared", p.Next(true, true, () => true)); Assert.Equal(OfferPlan.Soon, p.Wait); Assert.Equal("version", p.Next(true, true, () => true)); Assert.Equal(OfferPlan.Calm, p.Wait); Assert.Null(p.Next(true, false, () => false)); Assert.Equal(OfferPlan.Calm, p.Wait);
+        }
         [Fact] public void A_choice_from_an_older_version_is_kept() { var p = P; Directory.CreateDirectory(p.Data); File.WriteAllText(UpdateChoice.FileOf(p), "{\"Auto\":true,\"Last\":\"\"}"); var c = UpdateChoice.Load(p); Assert.True(c.Auto); Assert.False(c.Asked); Assert.True(c.Wants(new Update { Version = new Version(2, 0, 0) })); }
         [Fact] public void Two_windows_do_not_undo_each_others_choice() { var p = P; var a = new Updates(p); var b = new Updates(p); a.Change(c => c.Auto = true); b.Change(c => c.Skip = "2.0.0"); a.Change(c => c.Asked = true); var r = UpdateChoice.Load(p); Assert.True(r.Auto && r.Asked && r.Skip == "2.0.0"); }
 

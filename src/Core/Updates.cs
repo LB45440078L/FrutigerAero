@@ -34,6 +34,21 @@ namespace FrutigerAero
         public bool Wants(Update u) => u != null && u.Version.ToString() != Skip;
     }
 
+    /// <summary>What the small window should be opened for, and when to ask again. It looks at nothing itself, so that tests can go through a day in a moment.</summary>
+    public sealed class OfferPlan
+    {
+        bool _told, _shared; public static readonly TimeSpan First = TimeSpan.FromMinutes(3), Soon = TimeSpan.FromMinutes(1), Calm = TimeSpan.FromMinutes(30);
+        public TimeSpan Wait { get; private set; } = First;
+        /// <param name="free">False while something fills the screen or a window of the theme is open that says the same. Then it is only put off for a minute.</param>
+        /// <param name="held">File Explorer still holds a part of an earlier version.</param>
+        /// <param name="wake">Whether it is time to ask about new versions or to look for one.</param>
+        public string Next(bool free, bool held, Func<bool> wake)
+        {
+            Wait = Soon; if (!free) return null; if (held && !_told) { _told = true; return "explorer"; } if (!_shared) { _shared = true; return "shared"; }
+            Wait = Calm; return wake() ? "version" : null;
+        }
+    }
+
     /// <summary>
     /// Looks for a newer version on the GitHub page of the project. It asks only when the user presses the button or has turned the check on, sends no name and no
     /// identifier, and installs nothing by itself. A package is used only when it has the length and the SHA-256 that GitHub states for it.

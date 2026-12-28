@@ -1,5 +1,13 @@
 # Changes
 
+## 1.10.1 (28 December 2026)
+
+**Fixed**
+
+- **Programs kept their old icon after the update, and nothing said why.** Shortcuts such as those of AutoCAD, Creo, Inventor, MATLAB, RustDesk and Steam often belong to all users of the PC, and changing them needs an administrator. The small window that offers this could be put off for half an hour when the Aero Control Panel was open, as it is after every update. It now comes within minutes.
+- **The offer can also be seen in the Aero Control Panel**, at the top of Theme, Desktop, and Updates and about, for as long as programs still have their old icon.
+- Programs on the desktop are named first.
+
 ## 1.10.0 (28 December 2026)
 
 **New**

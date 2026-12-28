@@ -51,7 +51,7 @@ namespace FrutigerAero.Tests
         }
         [Fact] public void Shared_shortcuts_that_wait_are_named_once_and_only_when_there_is_an_icon()
         {
-            Link("Notes", Sys("notepad.exe")); Link("Notes again", Sys("notepad.exe")); Link("Prompt", Sys("cmd.exe")); Link("Other", Sys("where.exe")); var roots = new[] { Path.Combine(_dir, "links") }; var w = SharedIcons.Waiting(_p, roots, @"C:\ProgramData\FrutigerAero"); Assert.Equal(new[] { "notepad", "terminal" }, w.Select(x => x.Item2).OrderBy(x => x));
+            Link("Notes", Sys("notepad.exe")); Link("Notes again", Sys("notepad.exe")); Link("Prompt", Sys("cmd.exe")); Link("Other", Sys("where.exe")); var roots = new[] { Path.Combine(_dir, "links") }; var w = SharedIcons.Waiting(_p, roots, @"C:\ProgramData\FrutigerAero"); Assert.Equal(new[] { "notepad", "terminal" }, w.Select(x => x.Item2).OrderBy(x => x)); var desk = Path.Combine(_dir, "desk"); Directory.CreateDirectory(desk); File.Copy(Path.Combine(_links, "Prompt.lnk"), Path.Combine(desk, "Zulu.lnk")); Assert.Equal("Zulu", SharedIcons.Waiting(_p, new[] { desk }.Concat(roots), @"C:\ProgramData\FrutigerAero")[0].Item1); // the desktop first
             File.Delete(AppIcons.FileOf(_p, "terminal")); Assert.Single(SharedIcons.Waiting(_p, roots, @"C:\ProgramData\FrutigerAero")); var c = new UpdateChoice { Shared = "steam|notepad" }; Assert.True(c.Offered("notepad")); Assert.False(c.Offered("note")); Assert.False(new UpdateChoice().Offered("steam"));
         }
         [Fact] public void Every_icon_named_in_the_rules_exists_in_the_product()
