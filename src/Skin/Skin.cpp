@@ -107,7 +107,7 @@ static void PutIcons(bool ours, int first, int last) // which of the four sizes
         {
             int at = Ordinary(open != 0), o; HICON& old = g_folderOld[open][l]; if (at < 0 || g_folder[open].empty() || used.count(at)) continue; if (big) { Place(at, g_folder[open], 0); continue; }
             if (!ours) { if (old) { list->ReplaceIcon(at, old, &o); DestroyIcon(old); old = nullptr; } continue; } if (!g_icons) break;
-            used.insert(at); HICON was = nullptr; list->GetIcon(at, ILD_TRANSPARENT, &was); if (HICON i = Load(g_folder[open], 0, cx)) { list->ReplaceIcon(at, i, &o); DestroyIcon(i); if (old) DestroyIcon(old); old = was; } else if (was) DestroyIcon(was);
+            used.insert(at); HICON was = nullptr; list->GetIcon(at, ILD_TRANSPARENT, &was); if (HICON i = Load(g_folder[open], 0, cx)) { list->ReplaceIcon(at, i, &o); DestroyIcon(i); if (!old) { old = was; was = nullptr; } /* the first one is that of Windows; later ones may be ours */ } if (was) DestroyIcon(was);
         }
         list->Release();
     }

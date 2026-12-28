@@ -159,7 +159,7 @@ namespace AeroTaskbar
         void Refresh()
         {
             if (_leaving) return; bool titles = _c.Settings.TaskbarCombine == Choice.Never || _c.Settings.TaskbarCombine == Choice.WhenFull; var l = Groups(); var sign = string.Join("\n", l.Select(g => g.Key + "|" + g.Name + "|" + g.Pinned + "|" + (g.App != null) + "|" + string.Join("|", g.Windows.Select(w => w.Handle + (w.Handle == _active ? "*" : "") + (_attention.Contains(w.Handle) ? "!" : "") + (titles ? w.Title : "")))));
-            if (sign == _drawn && _drawnAt == _middle.ActualWidth && _buttons.Values.All(b => b.Picture != null)) { _preview.Update(); return; } _drawn = sign; _drawnAt = _middle.ActualWidth; Show(l);
+            if (sign == _drawn && _drawnAt == _middle.ActualWidth && _buttons.Values.All(b => b.Picture != null)) { foreach (var g in l) if (_buttons.TryGetValue(g.Key, out var b)) b.Group = g; /* titles may have changed, which only the preview shows */ _preview.Update(); return; } _drawn = sign; _drawnAt = _middle.ActualWidth; Show(l);
         }
         void Show(List<Group> groups)
         {

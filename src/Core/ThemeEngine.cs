@@ -397,6 +397,7 @@ namespace FrutigerAero
             if (!Signal(StopEvent)) return;
             for (int i = 0; i < 50 && IsRunning; i++) Thread.Sleep(100);
             if (IsRunning) log.Warn("The agent did not stop within 5 seconds.");
+            foreach (var id in Companion.All) if (Companion.IsRunning(id)) Companion.Close(id); // soon after signing in the agent may have brought one back in the meantime
         }
     }
 
