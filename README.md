@@ -9,7 +9,7 @@
 <a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="576 automated tests" src="https://img.shields.io/badge/automated_tests-576-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="621 automated tests" src="https://img.shields.io/badge/automated_tests-621-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
 <a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>
@@ -64,10 +64,10 @@ All names, messages and values in the pictures are made up.
 
 | | |
 |---|---|
-| **Desktop** | Five looks, 8 wallpapers (one for dark mode), 10 colours, glass title bars, 278 icons, 17 pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
+| **Desktop** | Five looks, 8 wallpapers (one for dark mode), 10 colours, glass title bars, 280 icons, 17 pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
 | **Taskbar and Start** | Glass taskbar with labels and previews, panels for quick settings, network, sound, battery, clock, language, displays, notifications and hidden icons, lists of recent files, Windows shortcuts that open them, Aero Start with the Windows key |
 | **Files** | Aero Explorer for folders, Aero Search for finding files while you type |
-| **Web** | Aero Browser with the Chromium engine of Windows. Tabs, favourites, InPrivate windows, tracking protection. [Guide](docs/BROWSER.md) |
+| **Web** | Aero Browser with the Chromium engine of Windows. Extensions from the Chrome and Edge stores, dark mode, glass edges, cookies by site, InPrivate windows, tracking protection. [Guide](docs/BROWSER.md) |
 | **Mail** | Gmail, Outlook, iCloud, Yahoo and other mailboxes. You type your address and sign in inside the program. [Guide](docs/MAIL.md) |
 | **Programs** | Calculator, Notepad, Paint, Photo Viewer, Snipping Tool, Task Manager, Terminal, Store. The Windows versions stay installed |
 | **Gadgets** | Clock, Calendar, CPU Meter, Slide Show, Notes, Picture Puzzle, Drives, Weather, Feed Headlines, Currency |
@@ -147,7 +147,7 @@ The package appears in `release`.
 | | |
 |---|---|
 | [Installation](docs/INSTALLATION.md) | Looks, shortcuts, search words, unattended set-up |
-| [Aero Browser](docs/BROWSER.md) | What it can do, privacy, keys |
+| [Aero Browser](docs/BROWSER.md) | What it can do, settings, extensions, privacy, keys |
 | [Aero Mail](docs/MAIL.md) | Mailboxes, signing in, keys, privacy |
 | [Recovery](docs/RECOVERY.md) | When something is wrong |
 | [Compatibility](docs/COMPATIBILITY.md) and [Testing](docs/TESTING.md) | What was tested, and what was not |

@@ -16,15 +16,37 @@ namespace FrutigerAero.Web
     /// <summary>What the user typed into the address field, turned into an address.</summary>
     public static class Address
     {
-        public sealed class Engine { public string Name, Query, Icon; }
-        /// <summary>Services for a search. What is typed goes only to the chosen one, and only after Enter.</summary>
+        public sealed class Engine { public string Name, Query, Pictures; }
+        /// <summary>Services for a search, for words and for pictures. What is typed goes only to the chosen one, and only after Enter.</summary>
         public static readonly Engine[] Engines =
         {
-            new Engine { Name = "DuckDuckGo", Query = "https://duckduckgo.com/?q=" }, new Engine { Name = "Google", Query = "https://www.google.com/search?q=" }, new Engine { Name = "Bing", Query = "https://www.bing.com/search?q=" },
-            new Engine { Name = "Startpage", Query = "https://www.startpage.com/do/search?q=" }, new Engine { Name = "Ecosia", Query = "https://www.ecosia.org/search?q=" }, new Engine { Name = "Wikipedia", Query = "https://en.wikipedia.org/w/index.php?search=" },
+            new Engine { Name = "DuckDuckGo", Query = "https://duckduckgo.com/?q=", Pictures = "https://duckduckgo.com/?iax=images&ia=images&q=" }, new Engine { Name = "Bing", Query = "https://www.bing.com/search?q=", Pictures = "https://www.bing.com/images/search?q=" },
+            new Engine { Name = "Ecosia", Query = "https://www.ecosia.org/search?q=", Pictures = "https://www.ecosia.org/images?q=" }, new Engine { Name = "Startpage", Query = "https://www.startpage.com/do/search?q=", Pictures = "https://www.startpage.com/sp/search?cat=images&query=" },
+            new Engine { Name = "Google", Query = "https://www.google.com/search?q=", Pictures = "https://www.google.com/search?udm=2&q=" }, new Engine { Name = "Brave Search", Query = "https://search.brave.com/search?q=", Pictures = "https://search.brave.com/images?q=" },
+            new Engine { Name = "Qwant", Query = "https://www.qwant.com/?t=web&q=", Pictures = "https://www.qwant.com/?t=images&q=" }, new Engine { Name = "Wikipedia", Query = "https://en.wikipedia.org/w/index.php?search=", Pictures = "https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search=" },
         };
-        public static Engine Find(string name) => Engines.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? Engines[0];
-        public static string Search(string words, string engine) => Find(engine).Query + Uri.EscapeDataString(words.Trim());
+        /// <summary>A service that the user added. %s in its address stands for the words.</summary>
+        public static Engine Own;
+        public static IEnumerable<Engine> All => Own == null ? Engines : Engines.Concat(new[] { Own });
+        /// <summary>A service from what the user wrote, or null when it cannot work.</summary>
+        public static Engine Make(string name, string words, string pictures) { bool Good(string a) => a != null && a.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && a.Contains("%s") && a.IndexOf(' ') < 0 && Uri.TryCreate(a.Replace("%s", "x"), UriKind.Absolute, out var u) && u.Host.Contains("."); name = (name ?? "").Trim(); words = (words ?? "").Trim(); pictures = (pictures ?? "").Trim(); return name.Length == 0 || !Good(words) || pictures.Length > 0 && !Good(pictures) || Engines.Any(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ? null : new Engine { Name = name, Query = words, Pictures = pictures.Length > 0 ? pictures : null }; }
+        public static Engine Find(string name) => All.FirstOrDefault(e => e.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? Engines[0];
+        static string With(string address, string words) { var w = Uri.EscapeDataString(words.Trim()); return address.Contains("%s") ? address.Replace("%s", w) : address + w; }
+        public static string Search(string words, string engine) => With(Find(engine).Query, words);
+        public static string Pictures(string words, string engine) { var e = Find(engine); return With(e.Pictures ?? Engines[0].Pictures, words); }
+        /// <summary>Endings under which people register a name below the second level.</summary>
+        static readonly HashSet<string> Second = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "co", "com", "org", "net", "gov", "edu", "ac", "or", "ne", "go", "gob", "gouv", "github" };
+        /// <summary>The site that a cookie belongs to, without www and other parts in front: mail.example.org is example.org. Only for a list that people read; when in doubt the name stays longer.</summary>
+        public static string Family(string domain)
+        {
+            var d = (domain ?? "").TrimStart('.').ToLowerInvariant(); if (IPAddress.TryParse(d, out _)) return d; var p = d.Split('.'); if (p.Length <= 2) return d; int n = Second.Contains(p[p.Length - 2]) ? 3 : 2; return string.Join(".", p.Skip(Math.Max(0, p.Length - n)));
+        }
+        /// <summary>The same address with encryption, or null when it has it already or is in the own network, where certificates are rare.</summary>
+        public static string Safer(string url)
+        {
+            if (url == null || !url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || !Uri.TryCreate(url, UriKind.Absolute, out var u)) return null; var h = u.DnsSafeHost.TrimEnd('.').ToLowerInvariant(); if (IPAddress.TryParse(h, out _) || !h.Contains(".") || new[] { ".localhost", ".local", ".lan", ".home", ".internal", ".home.arpa", ".test" }.Any(h.EndsWith)) return null;
+            return u.Port == 80 ? "https://" + (u.UserInfo.Length > 0 ? u.UserInfo + "@" : "") + u.Host + u.PathAndQuery + u.Fragment : "https" + url.Substring(4); // a port that is written stays; :80 is the one for pages without encryption
+        }
         static readonly Regex Host = new Regex(@"^(?:[\p{L}\p{N}](?:[\p{L}\p{N}_-]*[\p{L}\p{N}])?\.)+(?:\p{L}{2,}|xn--[a-z0-9-]+)\.?(?::\d{1,5})?(?:[/?#]\S*)?$", RegexOptions.CultureInvariant), Local = new Regex(@"^(?:localhost|\[[0-9a-f:.]+\]|[\w-]+(?=:\d))(?::\d{1,5})?(?:[/?#]\S*)?$", RegexOptions.IgnoreCase), Number = new Regex(@"^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::\d{1,5})?(?:[/?#]\S*)?$");
         /// <summary>An address, or a search when it does not look like one. Scripts and other special addresses are never run: they become a search as well.</summary>
         public static string Resolve(string typed, string engine)
@@ -54,9 +76,15 @@ namespace FrutigerAero.Web
     [DataContract] public sealed class BrowserData
     {
         [DataMember] public string Engine = "DuckDuckGo", Home = ""; [DataMember] public bool Bar = true, Passwords, AskWhere, Status = true, KeepHistory = true, Clean = true; [DataMember] public string Tracking = "Balanced"; [DataMember] public List<string> Open = new List<string>(), PopUps = new List<string>(); [DataMember] public double Width = 1120, Height = 780; [DataMember] public bool Full;
+        // chosen in the window for settings
+        [DataMember] public string Pictures = "DuckDuckGo", OwnName = "", OwnWords = "", OwnPictures = "", Colours = "Theme", Into = ""; [DataMember] public bool Restore, HomeKey, Darken, Edges, Secure = true, Signal = true, Autofill = true, Others = true, EndCookies, EndHistory, Leftover, Fresh = true; [DataMember] public List<string> Keep = new List<string>(), Never = new List<string>(); [DataMember] public double Zoom = 1; [DataMember] public string Asked = "";
+        /// <summary>The service of the user goes where the others are.</summary>
+        public void UseOwn() => Address.Own = Address.Make(OwnName, OwnWords, OwnPictures);
+        /// <summary>Whether cookies of this address stay when the browser closes.</summary>
+        public bool Keeps(string domain) { var d = (domain ?? "").TrimStart('.'); return Keep.Any(k => d.Equals(k, StringComparison.OrdinalIgnoreCase) || d.EndsWith("." + k, StringComparison.OrdinalIgnoreCase)); }
         string _dir; List<Visit> _visits = new List<Visit>(); public const int Most = 4000; public IReadOnlyList<Visit> Visits => _visits; public static string Folder(ProductPaths p) => Path.Combine(p.Data, "browser");
-        [OnDeserializing] void Start(StreamingContext c) { Engine = "DuckDuckGo"; Home = ""; Bar = Status = KeepHistory = Clean = true; Tracking = "Balanced"; Open = new List<string>(); PopUps = new List<string>(); Width = 1120; Height = 780; }
-        public static BrowserData Load(string dir) { Directory.CreateDirectory(dir); var d = Json.Load<BrowserData>(Path.Combine(dir, "browser.json")) ?? new BrowserData(); d._dir = dir; d._visits = Json.Load<List<Visit>>(Path.Combine(dir, "history.json")) ?? new List<Visit>(); d.Open = d.Open ?? new List<string>(); d.PopUps = d.PopUps ?? new List<string>(); return d; }
+        [OnDeserializing] void Start(StreamingContext c) { Engine = "DuckDuckGo"; Home = ""; Bar = Status = KeepHistory = Clean = true; Tracking = "Balanced"; Open = new List<string>(); PopUps = new List<string>(); Width = 1120; Height = 780; Pictures = "DuckDuckGo"; OwnName = OwnWords = OwnPictures = Into = Asked = ""; Colours = "Theme"; Secure = Signal = Autofill = Others = Fresh = true; Keep = new List<string>(); Never = new List<string>(); Zoom = 1; }
+        public static BrowserData Load(string dir) { Directory.CreateDirectory(dir); var d = Json.Load<BrowserData>(Path.Combine(dir, "browser.json")) ?? new BrowserData(); d._dir = dir; d._visits = Json.Load<List<Visit>>(Path.Combine(dir, "history.json")) ?? new List<Visit>(); d.Open = d.Open ?? new List<string>(); d.PopUps = d.PopUps ?? new List<string>(); d.Keep = d.Keep ?? new List<string>(); d.Never = d.Never ?? new List<string>(); if (!(d.Zoom >= .25 && d.Zoom <= 5)) d.Zoom = 1; d.UseOwn(); return d; }
         public void Save() => Json.Save(Path.Combine(_dir, "browser.json"), this); public void SaveHistory() => Json.Save(Path.Combine(_dir, "history.json"), _visits);
         public void Seen(string url, string title, DateTime when)
         {

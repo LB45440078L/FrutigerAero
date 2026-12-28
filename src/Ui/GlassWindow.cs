@@ -57,7 +57,9 @@ namespace FrutigerAero.Ui
         public bool HideTitle; public bool IsDark => Look.DarkApps; internal CaptionBar Caption; public event Action LookChanged; WindowChrome _chrome; HwndSource _source; bool _pressed;
         protected void RefreshGlass() => ApplyGlass();
         public GlassWindow() { FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"); FontSize = 13; UseLayoutRounding = true; SetResourceReference(ForegroundProperty, "Text"); TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal); if (AeroApp.Quiet) ShowActivated = false; }
-        public void SetLook(Settings s) { Look = s; Tokens.Apply(Application.Current.Resources, s); ApplyGlass(); LookChanged?.Invoke(); }
+        /// <summary>A program with a look of its own, such as a browser that is dark by itself, changes the settings here before its windows use them.</summary>
+        public static Func<Settings, Settings> Adapt;
+        public void SetLook(Settings s) { s = Adapt?.Invoke(s) ?? s; Look = s; Tokens.Apply(Application.Current.Resources, s); ApplyGlass(); LookChanged?.Invoke(); }
         [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int i); [DllImport("user32.dll")] static extern int SetWindowLongW(IntPtr h, int i, int v); [DllImport("user32.dll")] static extern int GetSystemMetricsForDpi(int i, uint dpi); [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
         [DllImport("user32.dll")] static extern IntPtr GetSystemMenu(IntPtr h, bool revert); [DllImport("user32.dll")] static extern int TrackPopupMenuEx(IntPtr m, uint f, int x, int y, IntPtr h, IntPtr r); [DllImport("user32.dll")] static extern bool EnableMenuItem(IntPtr m, uint id, uint f); [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, int m, IntPtr w, IntPtr l);
 

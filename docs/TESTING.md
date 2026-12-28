@@ -26,7 +26,7 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 
 | Check | How | Result |
 |---|---|---|
-| Automated suite | 576 tests. 5 need the mail server and were skipped in the last run | 571 pass |
+| Automated suite | 621 tests. 5 need the mail server and were skipped in the last run | 616 pass |
 | Shortcuts of real programs | Copies of the shortcuts of AutoCAD, Creo, Inventor, MATLAB, RustDesk and Steam: each gets its icon and keeps its target | Pass |
 
 ## Version 1.10.0
@@ -34,7 +34,7 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Check | How | Result |
 |---|---|---|
 | Automated suite | 573 tests. 5 need the mail server and were skipped in the last run | 568 pass |
-| New icons | Every design rule for all 278 icons in 9 sizes; looked at on white, glass and dark | Pass |
+| New icons | Every design rule for all 280 icons in 9 sizes; looked at on white, glass and dark | Pass |
 | Pointers | Windows loads all 17 at every scale. The moving ones were drawn picture by picture by Windows | Pass |
 | Icons shared by all users | On a fresh machine in the GitHub workflow: the window names the program and does not ask twice, the shortcut gets its icon, and gets its old one back | Pass |
 
@@ -52,6 +52,10 @@ Run on 27 December 2026.
 | Hand-over of the glass library | On a fresh machine in the GitHub workflow, with Character Map in place of Explorer and an imitated leftover: the agent waits, then enters once, and leaves again | Pass |
 | Small window for updates | Asks once, keeps the answer, stays away without a newer version. Fetching, a wrong package, skipping: with a sample package | Pass |
 | Aero Browser | With its real engine and a web server on the same machine: pages, tabs, blocked pop-ups, location refused, download, favourites, end by force and restart, private window leaves nothing on disk | Pass, 26 checks. With real keys, full screen and menus 7 more, in the GitHub workflow |
+| Settings and extensions of Aero Browser | The same way, with an extension made for the test: settings pages, cookies deleted by site and at the end, also after a crash, dark pages, the signal against selling data, a page that closes itself, panel, tab, options, off, on, removed, not in private windows | Pass, 27 checks |
+| Extensions from the real stores | uBlock Origin Lite, uBlock Origin, Bitwarden, Dark Reader and iCloud Passwords, added through the settings window with a separate profile. Their panels were looked at | Pass on one PC. No account was signed in, and iCloud Passwords was not paired |
+| Encrypted connections | `http://example.com` opens encrypted; `http://http.badssl.com` has no encryption: the browser says so and opens it after a click | Pass |
+| Packages of extensions | Signed for the test, then changed in one bit, cut, signed by others, named after others, with files that point outside their folder | All refused |
 | Design rules | Every icon in every size, and the source of all programs, against [DESIGN-SYSTEM](DESIGN-SYSTEM.md) | Pass |
 | Update while a part of the theme is in use inside Explorer | On a fresh Windows Server 2025 in the GitHub workflow | Pass, Explorer is never closed. With the earlier way of setup the same test hung until the limit of 45 minutes |
 | Taskbar panels | Over a real Explorer in the GitHub workflow: open, close, a program's icon appears, is renamed, is clicked and disappears, the listener leaves | Pass |

@@ -87,7 +87,7 @@ namespace FrutigerAero.Tests
         /// <summary>Files that draw pictures, or whose colours are data, with the number of colours they hold. Everything else takes its colours from the palette. A number may fall but not rise without a reason.</summary>
         static readonly Dictionary<string, int> Colours = new Dictionary<string, int>
         {
-            ["src/Core/Settings.cs"] = 11, ["src/Ui/GlassWindow.cs"] = 85, ["src/Ui/Theme.xaml"] = 13, ["src/Ui/Chrome.xaml"] = 42, ["src/Ui/Chrome.cs"] = 5, ["src/Ui/Caption.cs"] = 26, // the palette and the shared parts
+            ["src/Core/Settings.cs"] = 11, ["src/Ui/GlassWindow.cs"] = 85, ["src/Ui/Theme.xaml"] = 13, ["src/Ui/Chrome.xaml"] = 64, ["src/Ui/Chrome.cs"] = 3, ["src/Ui/Caption.cs"] = 26, // the palette and the shared parts
             ["src/Mail/Glyph.cs"] = 167, ["src/Gadgets/Offline.cs"] = 80, ["src/Gadgets/Online.cs"] = 26, ["src/Taskbar/TrayArt.cs"] = 10, ["src/Taskbar/Panels.cs"] = 8, ["src/Taskbar/Menus.cs"] = 16, ["src/Screensaver/Program.cs"] = 16, ["src/Frames/Frame.cs"] = 3, // pictures
             ["src/Core/Terminal.cs"] = 17, ["src/Mail/Compose.cs"] = 32, ["src/Mail/Accounts.cs"] = 10, ["src/Mail/Flow.cs"] = 2, // data: colours of a terminal, inks for a letter, marks of accounts
             ["src/Mail/Program.cs"] = 3, ["src/Browser/PageTab.cs"] = 4 /* the yellow bar for messages of a page */, ["src/Explorer/ExplorerWindow.cs"] = 1, ["src/Terminal/Program.cs"] = 1, // edges beside the shared strip

@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS  Starts Aero Browser with its real engine and visits pages of a small web server on this computer. Nothing on the internet is opened.
-.NOTES     The three parts do not depend on each other. All runs them side by side, each with its own data, and with -Keys the keys last, alone. Everything is written below -Out, also favourites and downloads. -Keys presses real keys and is for throw-away machines only.
+.NOTES     The parts do not depend on each other. All runs them side by side, each with its own data, and with -Keys the keys last, alone. Everything is written below -Out, also favourites and downloads. -Keys presses real keys and is for throw-away machines only.
 #>
-param([Parameter(Mandatory)][string]$Stage, [string]$Out = "$PWD\browser-test", [switch]$Keys, [ValidateSet('All', 'Pages', 'Asks', 'Traces')][string]$Part = 'All', [int]$Port = 47831)
+param([Parameter(Mandatory)][string]$Stage, [string]$Out = "$PWD\browser-test", [switch]$Keys, [ValidateSet('All', 'Pages', 'Asks', 'Traces', 'Choices', 'Adds')][string]$Part = 'All', [int]$Port = 47831)
 $ErrorActionPreference = 'Stop'; $Stage = (Resolve-Path $Stage).Path; New-Item -ItemType Directory -Force "$Out\data" | Out-Null; $Out = (Resolve-Path $Out).Path; $script:bad = 0; $script:at = Get-Date; function Test-That([string]$what, $ok) { $now = Get-Date; $s = ' ({0:0.0} s)' -f ($now - $script:at).TotalSeconds; $script:at = $now; if ($ok) { "ok    $what$s" } else { $script:bad++; "FAIL  $what$s" } }
 if ($Part -eq 'All')
 {
-    $n = 0; $runs = foreach ($x in 'Pages', 'Asks', 'Traces') { $n++; $o = "$Out\$($x.ToLowerInvariant())"; New-Item -ItemType Directory -Force $o | Out-Null; @{ Name = $x; Out = $o; P = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Stage `"$Stage`" -Out `"$o`" -Part $x -Port $($Port + $n)" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$o\result.txt" -RedirectStandardError "$o\errors.txt" } }
+    $n = 0; $runs = foreach ($x in 'Pages', 'Asks', 'Traces', 'Choices', 'Adds') { $n++; $o = "$Out\$($x.ToLowerInvariant())"; New-Item -ItemType Directory -Force $o | Out-Null; @{ Name = $x; Out = $o; P = Start-Process powershell.exe "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Stage `"$Stage`" -Out `"$o`" -Part $x -Port $($Port + $n)" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$o\result.txt" -RedirectStandardError "$o\errors.txt" } }
     foreach ($r in $runs) { if (-not $r.P.WaitForExit(240000)) { $r.P.Kill(); $script:bad++; "FAIL  $($r.Name) did not finish" }; "--- $($r.Name)"; Get-Content "$($r.Out)\result.txt", "$($r.Out)\errors.txt"; if ((Get-Content "$($r.Out)\result.txt" | Select-Object -Last 1) -ne '0 failed') { $script:bad++ } }
     if ($Keys) { '--- Keys'; & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath -Stage $Stage -Out "$Out\keys" -Part Pages -Keys -Port $Port; if ($LASTEXITCODE) { $script:bad++ } }
     exit [int]($script:bad -gt 0)
@@ -32,10 +32,12 @@ $server = Start-Job -ArgumentList $Port, "$Out\server.log" {
         '/meadow' = "<title>Meadow notes</title>$style<h1>Meadow notes</h1><p>The river runs past the old mill. In June the river is warm, and by the river grow irises.<p><a href='/second'>Second page</a> <a href='/third' target='_blank'>Third page in a new window</a> <a href='/file.bin'>A file</a>"
         '/second' = "<title>Second page</title>$style<h1>Second page</h1>"; '/third' = "<title>Third page</title>$style<h1>Third page</h1>"; '/secret' = "<title>Secret page</title>$style<h1>Secret page</h1>"
         '/pushy'  = "<title>Pushy page</title>$style<h1>Pushy page</h1><script>window.open('/third')</script>"
+        '/leave'  = "<title>Leave page</title>$style<h1>Leave page</h1><button onclick='window.close()'>Close myself</button>"; '/door' = "<title>Door page</title>$style<h1>Door page</h1><a href='/leave' target='_blank' rel='opener'>Open the leaver</a>"
+        '/shade'  = "<title>Shade page</title>$style<h1>Shade page</h1><script>document.title=(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light')+' shade'+(navigator.globalPrivacyControl?' signal':'')</script>"
         '/where'  = "<title>Where page</title>$style<h1>Where page</h1><p id=a>waiting<script>navigator.geolocation.getCurrentPosition(()=>a.textContent='allowed',e=>{a.textContent='refused '+e.code;fetch('/told?refused'+e.code)})</script>"
     }
     while ($true) {
-        $c = $l.GetContext(); $u = $c.Request.Url; if ($u.AbsolutePath -eq '/stop') { $c.Response.Close(); $l.Stop(); return }; Add-Content $log "$($u.PathAndQuery) cookie=[$($c.Request.Headers['Cookie'])]"; $r = $c.Response
+        $c = $l.GetContext(); $u = $c.Request.Url; if ($u.AbsolutePath -eq '/stop') { $c.Response.Close(); $l.Stop(); return }; Add-Content $log "$($u.PathAndQuery) cookie=[$($c.Request.Headers['Cookie'])] gpc=[$($c.Request.Headers['Sec-GPC'])]"; $r = $c.Response
         try {
             if ($u.AbsolutePath -eq '/file.bin') { $r.ContentType = 'application/octet-stream'; $r.AddHeader('Content-Disposition', 'attachment; filename="meadow data.bin"'); $b = New-Object byte[] 300000 }
             elseif ($pages[$u.AbsolutePath]) { $r.ContentType = 'text/html'; $r.AddHeader('Set-Cookie', 'visitor=known; Max-Age=9999'); $b = [Text.Encoding]::UTF8.GetBytes('<!DOCTYPE html>' + $pages[$u.AbsolutePath]) } else { $r.StatusCode = 404; $b = [Text.Encoding]::UTF8.GetBytes('nothing') }
@@ -44,6 +46,11 @@ $server = Start-Job -ArgumentList $Port, "$Out\server.log" {
     }
 }
 $env:FRUTIGER_AERO_DATA = "$Out\data"; $env:FRUTIGER_AERO_QUIET = '1'; $p = $null; $data = "$Out\data\browser"
+function Find-Any([string]$name) { $A::RootElement.FindAll([Windows.Automation.TreeScope]::Children, (Is $A::ProcessIdProperty $p.Id)) | ForEach-Object { $_.FindFirst([Windows.Automation.TreeScope]::Subtree, (Is $A::NameProperty $name)) } | Where-Object { $_ } | Select-Object -First 1 }
+function Press-Any([string]$name, [int]$seconds = 10) { $e = Wait-For { Find-Any $name } $seconds; if (-not $e) { return $false }; foreach ($k in [Windows.Automation.InvokePattern], [Windows.Automation.TogglePattern], [Windows.Automation.SelectionItemPattern]) { $q = $null; if ($e.TryGetCurrentPattern($k::Pattern, [ref]$q)) { if ($q.PSObject.Methods['Invoke']) { $q.Invoke() } elseif ($q.PSObject.Methods['Toggle']) { $q.Toggle() } else { $q.Select() }; return $true } }; $false }
+function Set-Choice([hashtable]$h) { New-Item -ItemType Directory -Force $data | Out-Null; $f = "$data\browser.json"; $j = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { New-Object PSObject }; foreach ($k in $h.Keys) { $j | Add-Member -NotePropertyName $k -NotePropertyValue $h[$k] -Force }; [IO.File]::WriteAllText($f, ($j | ConvertTo-Json -Depth 5)) }
+function Close-Browser { $p.Refresh(); [void]$p.CloseMainWindow(); [void](Wait-For { $p.Refresh(); $p.MainWindowHandle -eq 0 } 8); Start-Sleep 1; Stop-Browser }
+function Stop-Browser { [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(12000); Start-Sleep 2 }
 function Get-Log { if (Test-Path "$Out\server.log") { Get-Content "$Out\server.log" } }
 try
 {
@@ -83,8 +90,40 @@ try
         Test-That 'it ends when asked' ([FrutigerAero.Companion]::Close('Browser') -and $p.WaitForExit(8000)); $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'the history is kept' ($saved -match '/second')
 
         # nothing stays of a private window
-        $p = Open "/private $site/secret"; Test-That 'a private window opens' (Test-Title 'Secret page' 20); Test-That 'and says so' ($p.MainWindowTitle -like '*InPrivate*'); Save-Window 'private'; Test-That 'a site does not recognise the visitor there' ((Get-Log) -match '^/secret cookie=\[\]$'); [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(8000)
+        $p = Open "/private $site/secret"; Test-That 'a private window opens' (Test-Title 'Secret page' 20); Test-That 'and says so' ($p.MainWindowTitle -like '*InPrivate*'); Save-Window 'private'; Test-That 'a site does not recognise the visitor there' ((Get-Log) -match '^/secret cookie=\[\]'); [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(8000)
         $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'nothing about it is written down' ($saved -notmatch '/secret'); $trace = Get-ChildItem $data -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 20MB } | Select-String -Pattern "localhost:$Port/secret" -SimpleMatch -List -ErrorAction SilentlyContinue; Test-That "nor in the files of the engine $(@($trace | ForEach-Object { Split-Path $_.Path -Leaf }) -join ', ')" (-not $trace)
+    }
+    if ($Part -eq 'Choices')
+    {
+        # a page that closes itself takes only its tab with it
+        $p = Open "$site/door"; [void](Test-Title 'Door page' 40); Test-That 'a page opens a second one' ((Press 'Open the leaver') -and (Test-Title 'Leave page')); Test-That 'which closes itself, and the window stays' ((Press 'Close myself') -and (Test-Title 'Door page') -and -not $p.HasExited)
+
+        # the window for settings, and cookies
+        (Open '/settings:Cookies').WaitForExit(9000) | Out-Null; Test-That 'the settings open' (Wait-For { Find-Any 'Find a site' } 15); Test-That 'the site with a cookie is listed' (Wait-For { Find-Any 'Delete the cookies of localhost' } 10); Test-That 'its cookies are deleted' ((Press-Any 'Delete the cookies of localhost') -and (Wait-For { Find-Any 'No site has left cookies.' } 8)); Start-Sleep 1
+        (Open "$site/second").WaitForExit(9000) | Out-Null; [void](Test-Title 'Second page'); Test-That 'the site does not know the visitor any more' (Wait-For { (Get-Log) -match '^/second cookie=\[\]' } 6); Test-That 'the signal against selling data is sent' ((Get-Log) -match '^/second .*gpc=\[1\]'); Test-That 'every page of the settings opens' (-not ('General', 'Appearance', 'Search', 'Privacy and safety', 'Extensions' | Where-Object { -not (Press-Any $_) })); Stop-Browser
+
+        # dark, and forgetful
+        Set-Choice @{ Colours = 'Dark'; Edges = $true; EndCookies = $true; EndHistory = $true; Signal = $false }; $p = Open "$site/shade"; Test-That 'a dark browser asks for dark pages' (Test-Title 'Dark shade' 30); Test-That 'and the signal can be turned off' ($p.MainWindowTitle -notlike '*signal*'); Save-Window 'dark'; $b = New-Object Drawing.Bitmap "$Out\dark.png"; $c = $b.GetPixel([int]($b.Width / 2), [int]($b.Height * 0.7)); $b.Dispose(); Test-That 'and black words without a background of their own stay on white' ($c.R -gt 240 -and $c.G -gt 240); (Open "$site/meadow").WaitForExit(9000) | Out-Null; [void](Test-Title 'Meadow notes'); Test-That 'the cookie is there while it runs' ((Get-Log) -match '^/meadow cookie=\[visitor=known\]')
+        Close-Browser; $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'no history is left at the end' ($p.HasExited -and $saved -notmatch '/meadow'); $n = @(Get-Log).Count; $p = Open "$site/second"; [void](Test-Title 'Second page' 30); Test-That 'and no cookies' ((Get-Log | Select-Object -Skip $n) -match '^/second cookie=\[\]')
+        $p.Kill(); [void]$p.WaitForExit(5000); Start-Sleep 3; $n = @(Get-Log).Count; $p = Open "$site/second"; [void](Test-Title 'Second page' 30); Test-That 'after a crash they are deleted before the first page' ((Get-Log | Select-Object -Skip $n) -match '^/second cookie=\[\]'); Stop-Browser
+        Set-Choice @{ Colours = 'Light'; EndCookies = $false; EndHistory = $false; Never = @('Geolocation') }; $p = Open "$site/where"; [void](Test-Title 'Where page' 30); Test-That 'what may never be asked is refused at once' ((Wait-For { (Get-Log) -match '^/told\?refused1' } 8) -and -not (Find 'Never here'))
+    }
+    if ($Part -eq 'Adds')
+    {
+        # an extension of its own, as the browser stores them after it has checked their signatures
+        $id = 'gndggepainkgigjdhdlmclnlcggebnaj'; $key = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1rMoJpwX/PpMv+HijvENB084pOPp3L7aoNuJmeWtxCZCuHeJ5ZL3UkWZfHKvwCc5rgZPPjfatGRBflxyp5DoESbsBAzoMS4FKAt3//C/UdPUGH6QDsp6sssDQHncB5C5I7xVW7B1GJ6O4Pi54d11AAQBftANLfZhSTBe2/S87MqGoHAixu3Lje7EIBvtmc9ou0Lzclgrhe72DHGAvqXudrBqz9cSoPL1S4XkNyOskCmiYg5HTpbQynaXzQSIZQOga3yPOaoqF5Z645bd8PLwyCopFX1qXXCx0EM8YuPkxvDMDKH7rZtF+UVQrpPvIMCEx4/M8ppTvBzDJNK5Qc/48wIDAQAB'; $x = "$data\extensions\$id"; New-Item -ItemType Directory -Force $x | Out-Null
+        [IO.File]::WriteAllText("$x\manifest.json", ('{"manifest_version":3,"name":"Meadow test","version":"1.0","key":"KEY","permissions":["tabs","storage"],"host_permissions":["http://localhost/*"],"action":{"default_popup":"panel.html"},"options_page":"options.html","background":{"service_worker":"back.js"},"content_scripts":[{"matches":["http://localhost/*"],"js":["mark.js"]}]}' -creplace 'KEY', $key))
+        [IO.File]::WriteAllText("$x\mark.js", "document.title='Marked '+document.title"); [IO.File]::WriteAllText("$x\back.js", "chrome.runtime.onInstalled.addListener(()=>{})"); [IO.File]::WriteAllText("$x\options.html", '<!DOCTYPE html><title>Options of the test</title><h1>Options of the test</h1>')
+        [IO.File]::WriteAllText("$x\panel.html", '<!DOCTYPE html><meta charset="utf-8"><title>Panel</title><body style="width:260px"><h2 id=a>...</h2><button id=t>Open a tab</button><button id=c>Leave</button><script src="panel.js"></script>'); [IO.File]::WriteAllText("$x\panel.js", "chrome.tabs.query({active:true,currentWindow:true},l=>{document.getElementById('a').textContent='Front '+new URL(l[0].url).pathname});document.getElementById('t').onclick=()=>chrome.tabs.create({url:'http://localhost:$Port/third'});document.getElementById('c').onclick=()=>window.close()")
+        [IO.File]::WriteAllText("$data\extensions\extensions.json", "[{""Id"":""$id"",""Store"":""Chrome Web Store"",""Version"":""1.0"",""Name"":""Meadow test"",""About"":""A test"",""Panel"":""panel.html"",""Options"":""options.html"",""Kind"":3,""On"":true,""Fresh"":true,""May"":[]}]"); Set-Choice @{ Signal = $true }
+        $p = Open "$site/meadow"; Test-That 'an extension works on the first page' (Test-Title 'Marked Meadow notes' 40)
+        function Open-Panel { foreach ($try in 1..4) { if ((Press-Any 'Extensions') -and (Press-Any 'Meadow test' 3)) { return $true } }; $false } # a menu of a window in the background closes when another window comes
+        Test-That 'its panel opens and knows the page in front' ((Open-Panel) -and (Wait-For { Find-Any 'Front /meadow' } 15)); Test-That 'a panel that closes itself leaves the browser alone' ((Press-Any 'Leave') -and (Wait-For { -not (Find-Any 'Front /meadow') } 6) -and -not $p.HasExited -and (Get-Tabs).Count -eq 1)
+        Test-That 'it opens a page in a tab' ((Open-Panel) -and (Press-Any 'Open a tab' 15) -and (Test-Title 'Marked Third page') -and (Get-Tabs).Count -eq 2)
+        (Open "/private $site/secret").WaitForExit(9000) | Out-Null; Test-That 'it does not see private windows' (Wait-For { Find-Any 'Secret page' } 15)
+        (Open '/settings:Extensions').WaitForExit(9000) | Out-Null; Test-That 'it is turned off' (Press-Any 'Meadow test is on' 12); Start-Sleep 2; (Open "$site/second").WaitForExit(9000) | Out-Null; Test-That 'and then does nothing' (Test-Title 'Second page')
+        Test-That 'its options open in a tab' (Press-Any 'Meadow test is on'); Start-Sleep 1; Test-That 'when it is on' ((Press-Any 'Options: Meadow test') -and (Test-Title 'Options of the test'))
+        Test-That 'it is removed' ((Press-Any 'Remove: Meadow test') -and (Press-Any 'Remove it' 6) -and (Wait-For { (Get-Content "$data\extensions\extensions.json" -Raw) -notmatch $id } 8)); Stop-Browser; $p = Open "$site/meadow"; Test-That 'and is gone after the next start' ((Test-Title 'Meadow notes' 30) -and -not (Test-Path $x))
     }
 }
 catch { $script:bad++; "FAIL  $($_.Exception.Message) at line $($_.InvocationInfo.ScriptLineNumber)" }

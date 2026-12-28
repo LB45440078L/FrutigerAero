@@ -20,7 +20,7 @@ namespace FrutigerAero.BrowserApp
     sealed class PageTab : DockPanel
     {
         public readonly BrowserWindow W; public readonly bool Secret; public WebView2 Web; public CoreWebView2 Core => Web?.CoreWebView2; public string Url = Hub.Start, Title = "New tab", Say = ""; public ImageSource Picture, Thumb; public bool Busy, OnStart = true, Dead; public DateTime Left = DateTime.UtcNow;
-        readonly StackPanel _bars = new StackPanel(); readonly Grid _body = new Grid(); readonly StartPane _start; Task _making; string _guess; int _step;
+        readonly StackPanel _bars = new StackPanel(); readonly Grid _body = new Grid(); readonly StartPane _start; Task _making; string _guess, _safer, _offered, _signal; int _step; ulong _nav;
         public PageTab(BrowserWindow w, bool secret) { W = w; Secret = secret; SetDock(_bars, Dock.Top); Children.Add(Access.Sized(_bars)); Children.Add(_body); _body.Children.Add(_start = new StartPane(this)); }
         void Tell() { if (!Dead) W.Changed(this); }
 
@@ -47,19 +47,55 @@ namespace FrutigerAero.BrowserApp
             try
             {
                 var env = await Hub.Engine(); if (Dead) return; var o = env.CreateCoreWebView2ControllerOptions(); o.IsInPrivateModeEnabled = Secret; await Web.EnsureCoreWebView2Async(env, o); if (Dead) return; var c = Core; var s = c.Settings;
-                s.AreHostObjectsAllowed = s.IsWebMessageEnabled = s.IsStatusBarEnabled = false; s.IsPasswordAutosaveEnabled = Hub.D.Passwords && !Secret; s.IsGeneralAutofillEnabled = !Secret; s.IsReputationCheckingRequired = true; c.Profile.PreferredTrackingPreventionLevel = Hub.Level; c.Profile.PreferredColorScheme = W.IsDark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light; if (Access.TextScale > 1) Web.ZoomFactor = Access.TextScale;
-                c.NavigationStarting += (x, e) => { if (Quit) return; Busy = true; _bars.Children.Clear(); Tell(); }; c.SourceChanged += (x, e) => { if (OnStart) return; Url = c.Source; var p = Hub.Picture(Url); if (p != null || !e.IsNewDocument) Picture = p ?? Picture; else Picture = null; Tell(); }; c.HistoryChanged += (x, e) => Tell(); c.NavigationCompleted += (x, e) => Ended(e);
+                s.AreHostObjectsAllowed = s.IsWebMessageEnabled = s.IsStatusBarEnabled = false; s.IsReputationCheckingRequired = true; KeepWindow(Web); Obey(); if (Access.TextScale > 1 || Hub.D.Zoom != 1) Web.ZoomFactor = Math.Min(5, Access.TextScale * Hub.D.Zoom);
+                if (!Secret) { await Hub.Prepare(c); if (Dead) return; }
+                c.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.Document); c.WebResourceRequested += (x, e) => { if (Hub.D.Signal) e.Request.Headers.SetHeader("Sec-GPC", "1"); };
+                c.NavigationStarting += (x, e) => { if (Quit || Safer(e)) return; _nav = e.NavigationId; Busy = true; _bars.Children.Clear(); Tell(); }; c.SourceChanged += (x, e) => { if (OnStart) return; Url = c.Source; var p = Hub.Picture(Url); if (p != null || !e.IsNewDocument) Picture = p ?? Picture; else Picture = null; Tell(); Offer(); }; c.HistoryChanged += (x, e) => Tell(); c.NavigationCompleted += (x, e) => Ended(e);
                 c.DocumentTitleChanged += (x, e) => { if (OnStart) return; Title = Name1(); if (!Secret) Hub.D.Named(Url, Title); Tell(); }; c.FaviconChanged += (x, e) => Favicon(); c.StatusBarTextChanged += (x, e) => { Say = c.StatusBarText; Tell(); }; c.IsDocumentPlayingAudioChanged += (x, e) => Tell(); c.IsMutedChanged += (x, e) => Tell(); Web.ZoomFactorChanged += (x, e) => Tell();
                 if (Hub.C.Paths.CustomData) c.Profile.DefaultDownloadFolderPath = Directory.CreateDirectory(Path.Combine(Hub.C.Paths.Data, "Downloads")).FullName; c.NewWindowRequested += Opened; c.WindowCloseRequested += (x, e) => Dispatcher.BeginInvoke(new Action(() => W.Close(this))); c.PermissionRequested += Asked; c.DownloadStarting += Download; c.ContextMenuRequested += Menu; c.ContainsFullScreenElementChanged += (x, e) => W.PageFills(this, c.ContainsFullScreenElement);
-                c.ServerCertificateErrorDetected += (x, e) => { if (Uri.TryCreate(e.RequestUri, UriKind.Absolute, out var u)) Hub.Doubtful.Add(u.Host); Tell(); }; c.ProcessFailed += (x, e) => Dispatcher.BeginInvoke(new Action(() => Failed(e.ProcessFailedKind)));
+                c.ContentLoading += (x, e) => { if (Web.DefaultBackgroundColor != System.Drawing.Color.White) Web.DefaultBackgroundColor = System.Drawing.Color.White; }; /* dark only until the first page comes: pages without colours of their own count on white paper */ c.ServerCertificateErrorDetected += (x, e) => { if (Uri.TryCreate(e.RequestUri, UriKind.Absolute, out var u)) Hub.Doubtful.Add(u.Host); Tell(); }; c.ProcessFailed += (x, e) => Dispatcher.BeginInvoke(new Action(() => Failed(e.ProcessFailedKind)));
             }
             catch (Exception e) when (e is WebView2RuntimeNotFoundException || e is System.Runtime.InteropServices.COMException || e is UnauthorizedAccessException || e is InvalidOperationException || e is IOException || e is DllNotFoundException) { if (Dead) return; Hub.C.Engine.Log.Error("Aero Browser", e); Hub.EngineGone(); Drop1(); Busy = false; Bar("error", "Pages cannot be shown, because the WebView2 Runtime did not start. Windows 11 normally contains it.", new KeyValuePair<string, Action>("Try again", () => Go(Url))); Tell(); }
         }
-        bool Quit => Dead || Core == null; void Drop1() { var w = Web; Web = null; _making = null; if (w == null) return; _body.Children.Remove(w); w.Dispose(); }
+        /// <summary>
+        /// The part of the engine that sits in a window closes the whole window when a page asks to be closed. In a browser only the tab may go, so this takes
+        /// that answer away; the tab has its own.
+        /// </summary>
+        public static void KeepWindow(WebView2 w)
+        {
+            const System.Reflection.BindingFlags own = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic; var part = typeof(WebView2).GetField("m_webview2Base", own)?.GetValue(w); var m = part?.GetType().GetMethod("CoreWebView2_WindowCloseRequested", own); if (m != null) { w.CoreWebView2.WindowCloseRequested -= (EventHandler<object>)Delegate.CreateDelegate(typeof(EventHandler<object>), part, m); return; }
+            Hub.C.Engine.Log.Warn("Aero Browser: a page that closes itself may close its window.");
+        }
+        /// <summary>The choices of the user, for this page. Called again whenever one changes.</summary>
+        public async void Obey()
+        {
+            if (Quit) return; try
+            {
+                var c = Core; var s = c.Settings; var p = c.Profile; s.IsPasswordAutosaveEnabled = Hub.D.Passwords && !Secret; s.IsGeneralAutofillEnabled = Hub.D.Autofill && !Secret; p.PreferredTrackingPreventionLevel = Hub.Level; p.PreferredColorScheme = W.IsDark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
+                if (!Hub.C.Paths.CustomData && Hub.D.Into.Length > 0 && Directory.Exists(Hub.D.Into)) p.DefaultDownloadFolderPath = Hub.D.Into; bool dark = Hub.D.Darken && W.IsDark; if (dark != _dark) { _dark = dark; await c.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride", dark ? "{\"enabled\":true}" : "{}"); }
+                if (Quit) return; if (Hub.D.Signal && _signal == null) { _signal = ""; _signal = await c.AddScriptToExecuteOnDocumentCreatedAsync("try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true,enumerable:true})}catch(e){}"); } else if (!Hub.D.Signal && !string.IsNullOrEmpty(_signal)) { c.RemoveScriptToExecuteOnDocumentCreated(_signal); _signal = null; }
+            }
+            catch (Exception e) when (Addons.Lost(e)) { Hub.C.Engine.Log.Warn("Aero Browser: " + e.Message); }
+        }
+        bool _dark;
+        /// <summary>A page without encryption is asked for with encryption first. True when that happens.</summary>
+        bool Safer(CoreWebView2NavigationStartingEventArgs e)
+        {
+            if (!Hub.D.Secure) return false; var to = Address.Safer(e.Uri); if (to == null || Hub.Plain.Contains(new Uri(to).Host)) return false; e.Cancel = true; var plain = e.Uri; bool back = e.IsRedirected && _safer == to; _safer = to;
+            Dispatcher.BeginInvoke(new Action(() => { if (Quit) return; if (back) { Busy = false; if (Address.Web(Core.Source)) { Url = Core.Source; Title = Name1(); Picture = Hub.Picture(Url); } /* the page that is still there, not the one that did not come */ Tell(); Unsafe1(plain, Address.Site(plain) + " is only offered without encryption. Others can read what you send."); } else Go(to, true); })); return true;
+        }
+        void Unsafe1(string plain, string text) => Bar("warning", text, new KeyValuePair<string, Action>("Open without encryption", () => { if (Uri.TryCreate(plain, UriKind.Absolute, out var u)) Hub.Plain.Add(u.Host); Go(plain); }));
+        /// <summary>On the page of an extension in one of the two stores the browser offers to add it. The buttons of the stores work only in their own browsers.</summary>
+        void Offer()
+        {
+            var f = Secret || OnStart ? null : Extensions.Find(Url); var id = f?.Value; if (id == _offered) return; _offered = id; if (f == null) return; var shop = f.Value.Key; var have = Addons.Shelf[id]; Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (Quit || _offered != id) return; if (have != null) Bar("extension", have.Name + " is one of your extensions.", new KeyValuePair<string, Action>("Extensions...", () => OptionsWindow.Open(W, "Extensions"))); else Bar("extension", "You can add this extension to Aero Browser.", new KeyValuePair<string, Action>("Add to Aero Browser...", () => { _ = Addons.Add(W, shop, id); })); }));
+        }
+        public void Unbar(Border b) => _bars.Children.Remove(b);
+        bool Quit => Dead || Core == null; void Drop1() { var w = Web; Web = null; _making = null; _signal = _offered = null; _dark = false; if (w == null) return; _body.Children.Remove(w); w.Dispose(); }
         async void Ended(CoreWebView2NavigationCompletedEventArgs e)
         {
-            if (Quit) return; Busy = false; if (!OnStart) Title = Name1(); var guess = _guess; _guess = null; Tell(); if (e.IsSuccess) { if (!Secret && !OnStart) { Hub.D.Seen(Url, Title, DateTime.Now); Hub.Later(); } await Task.Delay(700); await Shoot(); return; }
-            var s = e.WebErrorStatus; if (guess != null && (s == CoreWebView2WebErrorStatus.CannotConnect || s == CoreWebView2WebErrorStatus.ConnectionReset || s == CoreWebView2WebErrorStatus.ConnectionAborted || s == CoreWebView2WebErrorStatus.Disconnected || s == CoreWebView2WebErrorStatus.Timeout || s == CoreWebView2WebErrorStatus.ServerUnreachable)) Bar("info", Address.Site(guess) + " does not answer over an encrypted connection.", new KeyValuePair<string, Action>("Try without encryption", () => Go("http" + guess.Substring(5))));
+            if (Quit || e.NavigationId != _nav) return; Busy = false; if (!OnStart) Title = Name1(); var guess = _guess; _guess = null; Tell(); if (e.IsSuccess) { if (!Secret && !OnStart) { Hub.D.Seen(Url, Title, DateTime.Now); Hub.Later(); } await Task.Delay(700); await Shoot(); return; }
+            var s = e.WebErrorStatus; if (guess != null && (s == CoreWebView2WebErrorStatus.CannotConnect || s == CoreWebView2WebErrorStatus.ConnectionReset || s == CoreWebView2WebErrorStatus.ConnectionAborted || s == CoreWebView2WebErrorStatus.Disconnected || s == CoreWebView2WebErrorStatus.Timeout || s == CoreWebView2WebErrorStatus.ServerUnreachable || guess == _safer && s.ToString().StartsWith("Certificate"))) Unsafe1("http" + guess.Substring(5), Address.Site(guess) + " does not answer over an encrypted connection.");
         }
         /// <summary>A small picture of the page for Quick Tabs. Only of a page that is visible.</summary>
         public async Task Shoot() { if (Quit || OnStart || !Web.IsVisible || W.WindowState == WindowState.Minimized) return; try { using (var m = new MemoryStream()) { var t = Core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, m); if (await Task.WhenAny(t, Task.Delay(2500)) != t) { _ = t.ContinueWith(x => x.Exception, TaskContinuationOptions.OnlyOnFaulted); return; } await t; m.Position = 0; Thumb = Hub.Decode(m, 420) ?? Thumb; } } catch (Exception e) when (e is System.Runtime.InteropServices.COMException || e is InvalidOperationException || e is ObjectDisposedException) { } }
@@ -72,7 +108,7 @@ namespace FrutigerAero.BrowserApp
         // --- what a page may ask for --------------------------------------------------------------------------------
         async void Opened(object s, CoreWebView2NewWindowRequestedEventArgs e)
         {
-            if (Dead) return; var site = Address.Site(Url); var uri = e.Uri; if (!e.IsUserInitiated && !Hub.D.PopUps.Contains(site, StringComparer.OrdinalIgnoreCase))
+            if (Dead) return; var site = Address.Site(Url); var uri = e.Uri; if (Addons.Owns(uri)) { e.Handled = true; if (!Address.Web(e.OriginalSourceFrameInfo?.Source)) W.Add(uri, false); return; } /* only an extension opens its own pages, never a site */ if (!e.IsUserInitiated && !Hub.D.PopUps.Contains(site, StringComparer.OrdinalIgnoreCase))
             {
                 e.Handled = true; var open = new KeyValuePair<string, Action>("Open it once", () => { if (Address.Web(uri)) W.Add(uri, Secret); }); if (Address.Web(uri)) Bar("shield", "A window that " + site + " wanted to open was blocked.", open, new KeyValuePair<string, Action>("Always allow here", () => { Hub.D.PopUps.Add(site); Hub.Later(); W.Add(uri, Secret); })); return;
             }
@@ -83,10 +119,12 @@ namespace FrutigerAero.BrowserApp
         {
             switch (k) { case CoreWebView2PermissionKind.Microphone: return "use your microphone"; case CoreWebView2PermissionKind.Camera: return "use your camera"; case CoreWebView2PermissionKind.Geolocation: return "know where you are"; case CoreWebView2PermissionKind.Notifications: return "show notifications"; case CoreWebView2PermissionKind.ClipboardRead: return "read what you have copied"; case CoreWebView2PermissionKind.MultipleAutomaticDownloads: return "download several files"; case CoreWebView2PermissionKind.LocalFonts: return "see which fonts you have"; case CoreWebView2PermissionKind.MidiSystemExclusiveMessages: return "control your music devices"; case CoreWebView2PermissionKind.WindowManagement: return "place windows on all your screens"; case CoreWebView2PermissionKind.LocalNetwork: case CoreWebView2PermissionKind.LoopbackNetwork: return "reach devices in your own network"; default: return null; }
         }
+        /// <summary>The network has two names in the engine and one for the user.</summary>
+        public static string Group(CoreWebView2PermissionKind k) => (k == CoreWebView2PermissionKind.LoopbackNetwork ? CoreWebView2PermissionKind.LocalNetwork : k).ToString();
         public static string Named(CoreWebView2PermissionKind k) { var w = Wants(k); return w == null ? k.ToString() : char.ToUpperInvariant(w[0]) + w.Substring(1); }
         void Asked(object s, CoreWebView2PermissionRequestedEventArgs e)
         {
-            var w = Wants(e.PermissionKind); if (w == null) return; e.Handled = true; var d = e.GetDeferral(); bool said = false; void Answer(CoreWebView2PermissionState st, bool keep) { if (said) return; said = true; try { e.State = st; e.SavesInProfile = keep && !Secret; d.Complete(); } catch (Exception x) when (x is System.Runtime.InteropServices.COMException || x is InvalidOperationException || x is ObjectDisposedException) { } } // the page may be gone by now
+            var w = Wants(e.PermissionKind); if (w == null) return; e.Handled = true; if (Hub.D.Never.Contains(Group(e.PermissionKind))) { e.State = CoreWebView2PermissionState.Deny; e.SavesInProfile = false; return; } var d = e.GetDeferral(); bool said = false; void Answer(CoreWebView2PermissionState st, bool keep) { if (said) return; said = true; try { e.State = st; e.SavesInProfile = keep && !Secret; d.Complete(); } catch (Exception x) when (x is System.Runtime.InteropServices.COMException || x is InvalidOperationException || x is ObjectDisposedException) { } } // the page may be gone by now
             var b = Bar("shield", Address.Site(e.Uri) + " wants to " + w + ".", new KeyValuePair<string, Action>("Allow", () => Answer(CoreWebView2PermissionState.Allow, true)), new KeyValuePair<string, Action>("Never here", () => Answer(CoreWebView2PermissionState.Deny, true))); b.Unloaded += (x, a) => { if (!_bars.Children.Contains(b)) Answer(CoreWebView2PermissionState.Deny, false); };
         }
         void Download(object s, CoreWebView2DownloadStartingEventArgs e)
@@ -111,7 +149,7 @@ namespace FrutigerAero.BrowserApp
                     var it = i; var label = i.Name == "openLinkInNewWindow" ? "Open link in new tab" : i.Label.Replace("_", "__").Replace("&&", "\u0001").Replace("&", "_").Replace("\u0001", "&"); var x = new MenuItem { Header = label, IsEnabled = i.IsEnabled, IsChecked = i.IsChecked, InputGestureText = i.ShortcutKeyDescription }; to.Items.Add(x); if (i.Kind == CoreWebView2ContextMenuItemKind.Submenu) Fill(x, i.Children); else x.Click += (o, a) => e.SelectedCommandId = it.CommandId;
                 }
             }
-            Fill(m, e.MenuItems); if (word.Length > 0 && !t.IsEditable) { m.Items.Insert(0, new Separator()); var f = new MenuItem { Header = "Search with " + Hub.D.Engine, ToolTip = word.Length > 80 ? word.Substring(0, 80) + "..." : word }; f.Click += (o, a) => W.Add(Address.Search(word.Length > 300 ? word.Substring(0, 300) : word, Hub.D.Engine), Secret); m.Items.Insert(0, f); }
+            Fill(m, e.MenuItems); if (word.Length > 0 && !t.IsEditable) { m.Items.Insert(0, new Separator()); var f = new MenuItem { Header = "Search with " + Hub.D.Engine, ToolTip = word.Length > 80 ? word.Substring(0, 80) + "..." : word }; f.Click += (o, a) => W.Add(Address.Search(word.Length > 300 ? word.Substring(0, 300) : word, Hub.D.Engine), Secret); var p = new MenuItem { Header = "Search pictures with " + Hub.D.Pictures, ToolTip = f.ToolTip }; p.Click += (o, a) => W.Add(Address.Pictures(word.Length > 300 ? word.Substring(0, 300) : word, Hub.D.Pictures), Secret); m.Items.Insert(0, p); m.Items.Insert(0, f); }
             m.Closed += (o, a) => Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(d.Complete)); if (m.Items.Count == 0) { d.Complete(); return; } m.IsOpen = true;
         }
 
@@ -133,6 +171,6 @@ namespace FrutigerAero.BrowserApp
     static class Yellow
     {
         static Brush V(string a, string b) { var x = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(a), (Color)ColorConverter.ConvertFromString(b), 90); x.Freeze(); return x; }
-        static readonly Brush _bar = V("#FFFDEB", "#FCEFA9"), _line = Chrome.Solid("#D8C46A"), _doubt = Chrome.Solid("#F8D5D0"); public static Brush Bar => Access.Contrast ? SystemColors.InfoBrush : _bar; public static Brush BarLine => _line; public static Brush Ink => Access.Contrast ? SystemColors.InfoTextBrush : Chrome.Ink; public static Brush Doubt => Access.Contrast ? SystemColors.WindowBrush : _doubt;
+        static readonly Brush _bar = V("#FFFDEB", "#FCEFA9"), _line = Chrome.Solid("#D8C46A"), _doubt = Chrome.Solid("#F8D5D0"); public static bool Night; public static Brush Bar => Access.Contrast ? SystemColors.InfoBrush : _bar; public static Brush BarLine => _line; public static Brush Ink => Access.Contrast ? SystemColors.InfoTextBrush : Chrome.DayInk; public static Brush Doubt => Access.Contrast ? SystemColors.WindowBrush : Night ? (Brush)Chrome.Art["DoubtNight"] : _doubt;
     }
 }

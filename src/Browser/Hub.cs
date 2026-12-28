@@ -24,14 +24,47 @@ namespace FrutigerAero.BrowserApp
         public static readonly HashSet<string> Doubtful = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static List<Favourite> _all; public static event Action FavouritesChanged; static string _dir; static Task<CoreWebView2Environment> _env; static readonly DispatcherTimer _save = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         public static void Begin(AeroContext c)
         {
-            if (C != null) return; C = c; _dir = BrowserData.Folder(c.Paths); D = BrowserData.Load(_dir); F = new Favourites(c.Paths.CustomData ? Path.Combine(c.Paths.Data, "Favourites") : Favourites.Default); Crashed = !D.Clean && D.Open.Count > 0; Last = D.Open.ToList(); _save.Tick += (s, e) => { _save.Stop(); Write(); };
+            if (C != null) return; C = c; _dir = BrowserData.Folder(c.Paths); D = BrowserData.Load(_dir); Addons.Shelf = new ExtensionShelf(_dir); GlassWindow.Adapt = Look; F = new Favourites(c.Paths.CustomData ? Path.Combine(c.Paths.Data, "Favourites") : Favourites.Default); Crashed = !D.Clean && D.Open.Count > 0; Last = D.Open.ToList(); _save.Tick += (s, e) => { _save.Stop(); Write(); };
         }
+        /// <summary>The look of the theme, with the browser's own choice of light or dark.</summary>
+        static Settings Look(Settings s) { var c = s.Clone(); c.DarkApps = D.Colours == "Dark" || D.Colours != "Light" && s.DarkApps; Chrome.Night(Yellow.Night = c.DarkApps); return c; }
+        public static void Dress() { foreach (var w in Application.Current.Windows.OfType<GlassWindow>().ToList()) w.SetLook(C.Settings); }
+        /// <summary>A choice was changed: every page follows it at once.</summary>
+        public static void Obey() { Later(); foreach (var w in Application.Current.Windows.OfType<BrowserWindow>().ToList()) { w.Bars(); foreach (var t in w.Tabs) t.Obey(); } }
+        /// <summary>The engine of an ordinary window, which is started if need be. Null when only InPrivate windows are open.</summary>
+        public static async Task<CoreWebView2> Normal() { var c = Program.Engines().FirstOrDefault(x => !x.Profile.IsInPrivateModeEnabled); if (c != null) return c; var w = Application.Current.Windows.OfType<BrowserWindow>().LastOrDefault(x => !x.Secret && x.IsVisible); if (w == null) return null; var t = w.Now; await t.Ready(); return t.Core; }
+        /// <summary>Sites that the user wants to see without encryption, for this run.</summary>
+        public static readonly HashSet<string> Plain = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>What has to go when the browser closes. If it could not go then, because the computer was turned off, it goes before the first page of the next run.</summary>
+        static Task _ready; static bool _run;
+        /// <summary>Before the first page of a run: extensions start, and what should have gone at the end of the last run goes now.</summary>
+        public static Task Prepare(CoreWebView2 c) => _ready ?? (_ready = Prepare1(c)); static async Task Prepare1(CoreWebView2 c) { await Addons.Start(c.Profile); if (!_run && D.Leftover) await Wipe(c); _run = true; if (Tidy) { D.Leftover = true; Write(); } }
+        /// <summary>The last window has closed. If another one opens before the program ends, that is a new run.</summary>
+        public static void Over() { _ready = null; _run = false; }
+        public static bool Tidy => D.EndCookies || D.EndHistory;
+        public static async Task Wipe(CoreWebView2 c)
+        {
+            if (D.EndHistory) { D.Forget(DateTime.MinValue); D.Open.Clear(); Last.Clear(); Closed.Clear(); ForgetPictures(); } if (c == null) { Write(); return; } try
+            {
+                if (D.EndHistory) await c.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.BrowsingHistory | CoreWebView2BrowsingDataKinds.DownloadHistory | CoreWebView2BrowsingDataKinds.DiskCache);
+                if (D.EndCookies) { if (D.Keep.Count == 0) await c.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.AllSite); else foreach (var g in (await c.CookieManager.GetCookiesAsync("")).Where(x => !D.Keeps(x.Domain)).GroupBy(x => x.Domain.TrimStart('.')).ToList()) await Forget(c, g.Key, g); } D.Leftover = false;
+            }
+            catch (Exception e) when (Addons.Lost(e)) { C.Engine.Log.Warn("Aero Browser could not tidy up: " + e.Message); } Write();
+        }
+        /// <summary>Deletes the cookies of a site and what it keeps on this PC.</summary>
+        public static async Task Forget(CoreWebView2 c, string site, IEnumerable<CoreWebView2Cookie> cookies) { foreach (var x in cookies) c.CookieManager.DeleteCookie(x); foreach (var o in new[] { "https://" + site, "https://www." + site, "http://" + site }) await c.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin", "{\"origin\":" + Json.Write(o) + ",\"storageTypes\":\"all\"}"); }
         public static List<Favourite> All => _all ?? (_all = F.All()); public static void Refresh() { _all = null; FavouritesChanged?.Invoke(); }
         public static void Later() { _save.Stop(); _save.Start(); }
         public static void Write() { try { D.Save(); D.SaveHistory(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { C.Engine.Log.Warn("Aero Browser could not save: " + e.Message); } }
         /// <summary>The Chromium engine of Windows (WebView2). Windows keeps it up to date by itself. Never signs in with the account of Windows.</summary>
-        public static Task<CoreWebView2Environment> Engine() { if (_env == null || _env.IsFaulted) _env = CoreWebView2Environment.CreateAsync(null, Path.Combine(_dir, "profile"), new CoreWebView2EnvironmentOptions { AllowSingleSignOnUsingOSPrimaryAccount = false, AreBrowserExtensionsEnabled = false, EnableTrackingPrevention = true }); return _env; }
-        public static void EngineGone() => _env = null;
+        public static Task<CoreWebView2Environment> Engine() { if (_env == null || _env.IsFaulted) _env = Begin1(); return _env; }
+        /// <summary>What the engine was started with, or null before that.</summary>
+        public static bool? OthersNow { get; private set; }
+        /// <summary>From now on something has to be deleted at the end, or no longer.</summary>
+        public static void Mark() { D.Leftover = Tidy; Later(); }
+        static Task<CoreWebView2Environment> Begin1() { Addons.Shelf.Settle(); OthersNow = D.Others; return CoreWebView2Environment.CreateAsync(null, Path.Combine(_dir, "profile"), new CoreWebView2EnvironmentOptions { AllowSingleSignOnUsingOSPrimaryAccount = false, AreBrowserExtensionsEnabled = true, EnableTrackingPrevention = true, AdditionalBrowserArguments = D.Others ? "--test-third-party-cookie-phaseout" : null }); } // the switch with which browsers test pages without cookies of other sites
+        public static void EngineGone() { _env = null; _ready = null; Addons.Gone(); }
         public static string Version { get { try { return CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch (WebView2RuntimeNotFoundException) { return null; } } }
         public static CoreWebView2TrackingPreventionLevel Level => Enum.TryParse(D.Tracking, out CoreWebView2TrackingPreventionLevel l) ? l : CoreWebView2TrackingPreventionLevel.Balanced;
 

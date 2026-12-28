@@ -14,6 +14,19 @@ using Microsoft.Win32;
 
 namespace FrutigerAero.Ui
 {
+    /// <summary>A check box that does the same for a screen reader as for the mouse. The one of WPF changes its mark, but the program is not told that it was clicked.</summary>
+    public sealed class AeroCheck : System.Windows.Controls.CheckBox
+    {
+        public AeroCheck() => SetResourceReference(StyleProperty, typeof(System.Windows.Controls.CheckBox)); protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+        sealed class Peer : CheckBoxAutomationPeer, IToggleProvider { public Peer(AeroCheck c) : base(c) { } void IToggleProvider.Toggle() { if (!IsEnabled()) throw new System.Windows.Automation.ElementNotEnabledException(); ((AeroCheck)Owner).OnClick(); } }
+    }
+    /// <summary>The same for a button that stays down.</summary>
+    public sealed class AeroToggle : System.Windows.Controls.Primitives.ToggleButton
+    {
+        protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
+        sealed class Peer : ToggleButtonAutomationPeer, IToggleProvider { public Peer(AeroToggle c) : base(c) { } void IToggleProvider.Toggle() { if (!IsEnabled()) throw new System.Windows.Automation.ElementNotEnabledException(); ((AeroToggle)Owner).OnClick(); } }
+    }
+
     /// <summary>What people need who do not see the screen well, or at all: words for screen readers, the contrast colours of Windows, and its text size.</summary>
     public static class Access
     {
@@ -55,7 +68,7 @@ namespace FrutigerAero.Ui
         /// <summary>Under a contrast theme every colour of the theme becomes one the user chose in Windows. Only pairs that Windows promises to be readable are used.</summary>
         internal static void Apply(ResourceDictionary r)
         {
-            r["PrimaryText"] = Brushes.White; r["Ink"] = Chrome.Ink; if (!Contrast) return;
+            r["PrimaryText"] = Brushes.White; r["Ink"] = Chrome.Ink.CloneCurrentValue(); /* a copy, because resources of a program are frozen */ if (!Contrast) return;
             Brush ground = SystemColors.WindowBrush, text = SystemColors.WindowTextBrush, mark = SystemColors.HighlightBrush, none = Brushes.Transparent; void All(Brush b, params string[] keys) { foreach (var k in keys) r[k] = b; }
             All(ground, "Panel", "Menu", "Field", "Btn", "BtnHot", "BtnDown", "Track", "ScrollTrack", "ScrollTrackH", "NavSel", "Wash", "Solid", "TaskPane", "Page", "Hover", "Header", "MenuBar", "CommandBar", "Desk", "Photo", "KeyFace");
             All(text, "Text", "TextSoft", "Heading", "HeadText", "CheckMark", "Warn", "Bad", "Good", "Line", "TaskLine", "BtnLine", "GreenLine", "Knob", "ScrollThumb", "ScrollThumbH"); All(mark, "Accent", "NavLine", "HoverLine", "Primary", "Green", "ScrollThumbHot", "ScrollThumbHHot"); All(none, "Inner", "Gloss", "GlossSoft");

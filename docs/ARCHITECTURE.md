@@ -81,7 +81,11 @@
 ## Aero Browser
 
 - `src/Browser` is the program, `src/Core/Browsing.cs` everything that needs no window: what is an address and what is a search, suggestions, history, favourites, bookmarks of other browsers.
-- One `CoreWebView2Environment` with a profile in the `browser` folder of the data directory. Private windows use the private mode of the engine and write neither history nor session. Signing in with the Windows account and extensions are off.
+- One `CoreWebView2Environment` with a profile in the `browser` folder of the data directory. Private windows use the private mode of the engine and write neither history nor session. Signing in with the Windows account is off.
+- Extensions: `src/Core/Extensions.cs` asks the store for a package (CRX3), checks the signature of the maker, from whose key the name of the extension is made, and the signature of the store against its known key, unpacks it below `browser\extensions` and writes the maker's key into the manifest, so that it keeps its name. `src/Browser/Addons.cs` hands the folders to the engine (`AddBrowserExtensionAsync`) and shows their panels. A new version lies beside the old one until the next start, before the engine runs.
+- Each page and each panel is a window of its own for the engine, so a panel that asks for "the active tab" would get itself. A small script in the panel, and only there, answers with the page that the user sees.
+- The WPF control of WebView2 closes its window when a page asks to be closed. `PageTab.KeepWindow` removes that handler by reflection; a live test notices if an update of the control changes it.
+- Blocking cookies of other sites uses a switch of the engine at its start, so it waits for the next start. Everything in the settings window that needs the engine goes through `Hub.Normal`.
 - Nothing from the command line reaches the engine unless `Address.FromOutside` accepts it: `http`, `https`, or a file that exists.
 - A page asks through the yellow bar in `PageTab`. Closing the bar or the page means no. A certificate that Windows does not accept shows the warning of the engine, and the address turns red.
 - It is registered under `StartMenuInternet` for this user. Only the user can make it the default. The registration, history and cookies go with the uninstall; favourites are ordinary files and stay.
@@ -100,7 +104,7 @@ While the bar runs, `AeroTray.dll` sees the message by which Windows tells its o
 
 ## Network
 
-Four parts use the network themselves: Aero Browser, which opens the pages the user asks for; the gadgets, through one function in `src/Gadgets/Online.cs`; Aero Mail, which talks to the servers of the mailboxes the user has set up; and the check for updates in `src/Core/Updates.cs`. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
+Four parts use the network themselves: Aero Browser, which opens the pages the user asks for, and asks the store of an extension for new versions if the user has added one; the gadgets, through one function in `src/Gadgets/Online.cs`; Aero Mail, which talks to the servers of the mailboxes the user has set up; and the check for updates in `src/Core/Updates.cs`. The Store has winget do it. Nothing is requested before the user has set the gadget up. Weather sends a town name once, then coordinates rounded to about 10 km. Currency sends two currency codes. Headlines asks only for the feed address the user typed. No cookies or identifiers are sent.
 
 ## Findings worth keeping
 

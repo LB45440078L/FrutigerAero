@@ -44,7 +44,7 @@ namespace AeroSearch
     public sealed class SearchWindow : GlassWindow
     {
         readonly AeroContext _c; SearchService _service; FileIndex _scoped; string _scope; int _run; CancellationTokenSource _cancel = new CancellationTokenSource();
-        readonly TextBox _q = new TextBox(); readonly ListBox _list = new ListBox { SelectionMode = SelectionMode.Extended }; readonly ComboBox _kind = new ComboBox(), _date = new ComboBox(), _size = new ComboBox(), _sort = new ComboBox(); readonly ToggleButton _inside = new ToggleButton();
+        readonly TextBox _q = new TextBox(); readonly ListBox _list = new ListBox { SelectionMode = SelectionMode.Extended }; readonly ComboBox _kind = new ComboBox(), _date = new ComboBox(), _size = new ComboBox(), _sort = new ComboBox(); readonly ToggleButton _inside = new AeroToggle();
         readonly TextBlock _status = Parts.Text(""); readonly Border _chip = new Border(); readonly TextBlock _chipText = Parts.Text(""); readonly StackPanel _preview = new StackPanel { Margin = new Thickness(14) }, _empty = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = 420 };
         readonly DispatcherTimer _type = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(35) }, _live = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) }; Point _down; bool _sameRowsWanted;
 

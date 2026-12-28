@@ -91,7 +91,7 @@ namespace FrutigerAero.App
         }
 
         // ---- rows for settings of Windows itself: they act at once and are not part of a look ----
-        void Check(string title, string sub, bool now, Action<bool> set) { var b = new CheckBox { Content = title, IsChecked = now, Margin = new Thickness(0, 8, 0, sub == null ? 8 : 0) }; AutomationProperties.SetName(b, title); b.Click += (s, e) => { if (!_offline) set(b.IsChecked == true); }; _c.Children.Add(b); if (sub != null) { AutomationProperties.SetHelpText(b, sub); _c.Children.Add(new TextBlock { Text = sub, Style = St("Sub"), Margin = new Thickness(25, 1, 0, 8) }); } }
+        void Check(string title, string sub, bool now, Action<bool> set) { var b = new AeroCheck { Content = title, IsChecked = now, Margin = new Thickness(0, 8, 0, sub == null ? 8 : 0) }; AutomationProperties.SetName(b, title); b.Click += (s, e) => { if (!_offline) set(b.IsChecked == true); }; _c.Children.Add(b); if (sub != null) { AutomationProperties.SetHelpText(b, sub); _c.Children.Add(new TextBlock { Text = sub, Style = St("Sub"), Margin = new Thickness(25, 1, 0, 8) }); } }
         Slider Range(string title, string sub, double min, double max, double now, Action<int> set, Func<int, string> show = null)
         {
             var v = new TextBlock { Width = 74, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Text = show?.Invoke((int)now) ?? "" }; var s = new Slider { Minimum = min, Maximum = max, Value = now, SmallChange = 1, LargeChange = Math.Max(1, (max - min) / 10), IsSnapToTickEnabled = true, TickFrequency = 1, Width = 230 }; var calm = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) }; calm.Tick += (o, e) => { calm.Stop(); if (!_offline) set((int)s.Value); };

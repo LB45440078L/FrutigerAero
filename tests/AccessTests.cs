@@ -2,6 +2,9 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Controls.Primitives;
+using System.Windows.Automation.Provider;
+using System.Windows.Automation.Peers;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -21,6 +24,15 @@ namespace FrutigerAero.Tests
         static double Luminance(Color c) { double F(byte b) { double v = b / 255.0; return v <= .03928 ? v / 12.92 : Math.Pow((v + .055) / 1.055, 2.4); } return .2126 * F(c.R) + .7152 * F(c.G) + .0722 * F(c.B); }
         static double Ratio(Color a, Color b) { double x = Luminance(a), y = Luminance(b); return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05); }
 
+        [Fact] public void A_screen_reader_switches_a_check_box_as_the_mouse_does() => Sta(() =>
+        {
+            Theme(); int told = 0; void Press(ToggleButton b, bool on) { b.Click += (s, e) => told++; ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(b).GetPattern(PatternInterface.Toggle)).Toggle(); Assert.Equal(on, b.IsChecked); }
+            Press(new CheckBox(), true); Assert.Equal(0, told); /* the fault of WPF, for which the next two exist */ Press(new AeroCheck(), true); Assert.Equal(1, told); Press(new AeroCheck { IsChecked = true }, false); Press(new AeroToggle(), true); Assert.Equal(3, told); Assert.Throws<ElementNotEnabledException>(() => Press(new AeroCheck { IsEnabled = false }, true));
+        });
+        [Fact] public void The_strip_of_glass_is_readable_at_night() => Sta(() =>
+        {
+            Theme(); var a = new ResourceDictionary { Source = new Uri("/FrutigerAero.UI;component/Chrome.xaml", UriKind.Relative) }; foreach (var time in new[] { "Day", "Night" }) { var ground = (Color)a["Ground" + time]; Assert.True(Ratio((Color)a["Ink" + time], ground) >= 7); Assert.True(Ratio((Color)a["Soft" + time], ground) >= 4.5); } foreach (var s in ((LinearGradientBrush)a["TabOnNight"]).GradientStops) Assert.True(Ratio((Color)a["InkNight"], s.Color) >= 4.5);
+        });
         [Fact]
         public void The_gleam_of_the_progress_bar_stays_inside_at_every_width() => Sta(() =>
         {

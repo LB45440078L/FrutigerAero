@@ -122,6 +122,7 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 
 ## Outstanding
 
+- Pair iCloud Passwords in Aero Browser and let it fill in a password; try the keyboard shortcuts of extensions.
 - Use Aero Browser on real sites: signing in, films, printing, very many tabs. Once, in an early run on a desktop in use, a second new tab was seen; it did not come back in nine repeats.
 - Try the shortcuts, displays and Bluetooth panels with a second screen and real devices.
 - Check frames around the real Discord on a second display and while it moves, and update while an Aero program is open.

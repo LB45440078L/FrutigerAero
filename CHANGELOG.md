@@ -1,5 +1,26 @@
 # Changes
 
+## 1.11.0 (28 December 2026)
+
+Aero Browser grows up, and stays as simple as before.
+
+**New**
+
+- **A window with all settings** of the browser: Tools, Settings, or Ctrl+comma.
+- **Extensions** from the Chrome Web Store and Edge Add-ons, such as uBlock Origin Lite, uBlock Origin, Bitwarden, Dark Reader and iCloud Passwords. Open their page in the store and the browser offers to add them. You see what they may do first, the signatures of maker and store are checked, and new versions come by themselves. [What works and what does not](docs/BROWSER.md#extensions)
+- **Search services for words and for pictures**, chosen apart: DuckDuckGo at first, or Bing, Ecosia, Startpage, Google, Brave Search, Qwant, Wikipedia, or your own.
+- **Dark mode for the browser alone**, if you like, with the strip at the top dark as well. Pages without a dark version can be darkened.
+- **Glass edges:** the frame around the page and all bars become transparent.
+- **Safer by itself:** pages are opened with encryption, and the browser asks before it goes on without. Cookies of other sites are blocked. Sites are told not to sell or share your data.
+- **Cookies** are listed by site. Delete those of one site or of all, or let them go whenever the browser closes, except for sites you want to keep.
+- What sites may never ask for, the folder for downloads, the size of pages, and what is shown at the start can be chosen.
+
+**Fixed**
+
+- A page that closes itself, as sign-in windows do, closed the whole browser window with all its tabs. Now only its tab goes.
+- In dark mode, pages that name no background showed black words on dark grey. They are on white again, as in other browsers.
+- Check boxes in all programs of the theme did nothing when a screen reader switched them.
+
 ## 1.10.1 (28 December 2026)
 
 **Fixed**

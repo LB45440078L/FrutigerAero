@@ -94,7 +94,7 @@ namespace FrutigerAero.Ui
             Directory.CreateDirectory(c.Paths.Data); var settle = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             settle.Tick += (s, e) =>
             {
-                settle.Stop(); c.Settings = Read(c.Engine); ShellImage.Use(c.Paths, c.Settings); Tokens.Apply(app.Resources, c.Settings);
+                settle.Stop(); c.Settings = Read(c.Engine); ShellImage.Use(c.Paths, c.Settings); Tokens.Apply(app.Resources, GlassWindow.Adapt?.Invoke(c.Settings) ?? c.Settings);
                 foreach (var w in app.Windows.OfType<GlassWindow>()) w.SetLook(c.Settings); c.Raise();
             };
             var f = new FileSystemWatcher(c.Paths.Data, Path.GetFileName(c.Paths.SettingsFile)) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName };
