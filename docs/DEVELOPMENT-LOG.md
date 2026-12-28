@@ -71,6 +71,8 @@
 | Problem | Solution |
 |---|---|
 | The offer for shared icons did not appear in time on a real PC. The agent looked once after three minutes; if the Control Panel was open, or something else was due, it looked again only half an hour later | `OfferPlan` decides what comes next and is tested without waiting. A window in the way puts the offer off for one minute. The offer is also part of three pages |
+| A code review found that one shortcut with quotes in its icon path hid the offer, that a read-only one was reported as done, and that the notice could be out of date | Each shortcut is handled by itself, failures reach the user, and the pages look again when the window comes to the front |
+| Undoing removed the pictures even when a shortcut could not be put back | They stay, with the list, until the next try |
 
 ### Version 1.10.0
 

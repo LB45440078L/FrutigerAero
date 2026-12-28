@@ -100,8 +100,9 @@ namespace FrutigerAero.Tests
             var w = new OfferWindow(e, news, OfferWindow.Step.Found, u); string got = null; w.Install = f => got = f; Assert.False(w.ShowActivated); w.Press("Update"); Until(() => w.Now == OfferWindow.Step.Ready); Assert.Null(got); w.Press("Install now"); Assert.True(File.Exists(got) && Updates.Matches(got, u));
             web.Answer = new byte[5000]; w = new OfferWindow(e, news, OfferWindow.Step.Found, u) { Install = f => got = "wrong" }; got = null; w.Press("Update"); Until(() => w.Now == OfferWindow.Step.Failed); Assert.Null(got); w.Press("Close");
             w = new OfferWindow(e, news, OfferWindow.Step.Found, u); w.Press("Skip this version"); Assert.False(news.Choice.Wants(u)); w = new OfferWindow(e, news, OfferWindow.Step.Ask); w.Press("Yes, once a day"); Assert.True(UpdateChoice.Load(p).Auto);
-            int runs = 0; bool gone = false; w = new OfferWindow(e, news, OfferWindow.Step.Shared, null, new List<string> { "RustDesk" }) { Share = () => { runs++; return true; } }; w.Closed += (s, a) => gone = true; Assert.Equal(0, runs); w.Press("Change the icons"); Until(() => gone); Assert.Equal(1, runs);
-            w = new OfferWindow(e, news, OfferWindow.Step.Shared, null, new List<string> { "RustDesk", "Steam" }) { Share = () => { runs += 10; return true; } }; w.Press("No, thank you"); Assert.Equal(1, runs);
+            int runs = 0; bool gone = false; w = new OfferWindow(e, news, OfferWindow.Step.Shared, null, new List<string> { "RustDesk" }) { Share = () => { runs++; return SharedIcons.Done; } }; w.Closed += (s, a) => gone = true; Assert.Equal(0, runs); w.Press("Change the icons"); Until(() => gone); Assert.Equal(1, runs);
+            w = new OfferWindow(e, news, OfferWindow.Step.Shared, null, new List<string> { "RustDesk", "Steam" }) { Share = () => { runs += 10; return SharedIcons.Done; } }; w.Press("No, thank you"); Assert.Equal(1, runs);
+            gone = false; w = new OfferWindow(e, news, OfferWindow.Step.Shared, null, new List<string> { "Steam" }) { Share = () => { runs++; return SharedIcons.Partly; } }; w.Closed += (s, a) => gone = true; w.Press("Change the icons"); Until(() => runs == 2 && w.Has("Some icons could not be changed")); Assert.False(gone); w.Press("Close");
         }
     }
 }

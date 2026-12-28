@@ -31,7 +31,7 @@ namespace FrutigerAero
                 case "uninstall-cleanup":
                     int unsent = MailTraces.Remove(e.Paths); if (unsent > 0) o(unsent + " message(s) that were never sent are in Documents, Rescued by Frutiger Aero.");
                     var web = Web.BrowserData.Folder(e.Paths); if (Directory.Exists(web)) MailTraces.Drop(web); // favourites are files of the user in the Favourites folder and stay
-                    var r = e.Restore(x => o("  " + x)); if (SharedIcons.Active && !SharedIcons.Run(e.Paths, false)) o("The icons shared by all users were left as they are. Their files are in ProgramData\\FrutigerAero."); if (r.Success) e.Purge();
+                    var r = e.Restore(x => o("  " + x)); if (SharedIcons.Active && SharedIcons.Run(e.Paths, false) != SharedIcons.Done) o("The icons shared by all users were not put back, or not all of them. Their files are in ProgramData\\FrutigerAero."); if (r.Success) e.Purge();
                     else foreach (var f in new[] { "Restore-WindowsLook.ps1", "Restore Windows look.cmd" }) // the backup stays, so leave the tool that can finish the job
                     { var src = Path.Combine(e.Paths.Install, f); if (File.Exists(src)) File.Copy(src, Path.Combine(e.Paths.Data, f), true); }
                     return Print(r, o);

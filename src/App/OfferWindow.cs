@@ -22,7 +22,7 @@ namespace FrutigerAero.App
         readonly ThemeEngine _e; readonly Updates _news; readonly Update _u; readonly StackPanel _words = new StackPanel(), _row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; readonly TextBlock _main = new TextBlock { FontSize = 16 };
         CancellationTokenSource _stop; string _file; public Step Now { get; private set; }
         /// <summary>For tests: what "Install now" and "Restart now" do.</summary>
-        internal Action<string> Install; internal Func<bool> Restart, Share; readonly List<string> _names;
+        internal Action<string> Install; internal Func<bool> Restart; internal Func<int> Share; readonly List<string> _names;
 
         public OfferWindow(ThemeEngine e, Updates news, Step first, Update u = null, List<string> names = null)
         {
@@ -33,6 +33,7 @@ namespace FrutigerAero.App
             SizeChanged += (s, a) => Corner(); Loaded += (s, a) => Corner(); Closed += (s, a) => _stop?.Cancel(); PreviewKeyDown += (s, a) => { if (a.Key == System.Windows.Input.Key.Escape) { a.Handled = true; Close(); } }; Show(first);
         }
         /// <summary>For tests: presses the button with this text.</summary>
+        internal bool Has(string main) => _main.Text == main;
         internal void Press(string text) { foreach (Button b in _row.Children) if ((string)b.Content == text) { b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); return; } throw new InvalidOperationException("There is no button " + text); }
         void Corner() { var a = Screens.Work; Left = a.Right - ActualWidth - 12; Top = Math.Max(a.Top, a.Bottom - ActualHeight - 12); }
         void Put(string main, string text, params Tuple<string, Action>[] buttons)
@@ -61,7 +62,7 @@ namespace FrutigerAero.App
                 case Step.Failed: Put("The update was not installed", why, B("Try again", () => Fetch()), B("Close", Close)); break;
                 case Step.Shared:
                     var few = string.Join(", ", _names.Take(6)) + (_names.Count > 6 ? " and " + (_names.Count - 6) + " more" : ""); Put(_names.Count == 1 ? "One program still has its old icon" : _names.Count + " programs still have their old icons", few + ".\n\nTheir shortcuts belong to all users of this PC, so Windows asks for the permission of an administrator. Ordinary folders get their glass picture as well. You can undo this at any time under Desktop in the Aero Control Panel.",
-                        B("Change the icons", async () => { foreach (Button b in _row.Children) b.IsEnabled = false; bool ok = await Task.Run(() => Share()); if (ok) Close(); else Put("Nothing was changed", "Windows did not get the permission. You can do this later under Desktop in the Aero Control Panel.", B("Close", Close)); }), B("No, thank you", Close)); break;
+                        B("Change the icons", async () => { foreach (Button b in _row.Children) b.IsEnabled = false; int r = await Task.Run(() => Share()); if (r == SharedIcons.Done) Close(); else if (r == SharedIcons.Partly) Put("Some icons could not be changed", "Windows did not let these shortcuts be saved. The others have their new icon.", B("Close", Close)); else Put("Nothing was changed", "Windows did not get the permission. You can do this later under Desktop in the Aero Control Panel.", B("Close", Close)); }), B("No, thank you", Close)); break;
                 case Step.Explorer:
                     Put("One step is left", "File Explorer still holds a part of the earlier version, so folders do not have their Aero pictures. Restarting it helps. The taskbar disappears for a moment and open folder windows close. Other programs are not affected.",
                         B("Restart File Explorer", async () => { foreach (Button b in _row.Children) b.IsEnabled = false; bool ok = await Task.Run(() => Restart()); if (ok) Close(); else Put("File Explorer could not be restarted", "Sign out and in again instead.", B("Close", Close)); }), B("Later", Close)); break;

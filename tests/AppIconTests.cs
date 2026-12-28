@@ -83,6 +83,17 @@ namespace FrutigerAero.Tests
         {
             Link("Notes", Sys("notepad.exe"), "", Sys("shell32.dll")); var plan = SharedIcons.Plan(new[] { Path.Combine(_dir, "links") }, @"C:\ProgramData\FrutigerAero"); var x = Assert.Single(plan); Assert.EndsWith("shell32.dll", x.Item1.Icon, StringComparison.OrdinalIgnoreCase); Assert.Equal(@"C:\ProgramData\FrutigerAero\notepad.ico", x.Item2);
         }
+        [Fact] public void One_odd_shared_shortcut_does_not_hide_the_others()
+        {
+            Link("Notes", Sys("notepad.exe")); var odd = Link("Odd", Sys("cmd.exe")); using (var l = new ShellLink(odd)) { l.SetIcon("\"C:\\a b\\x.ico\"", 0); l.Save(); } using (var l = new ShellLink(odd)) Assert.Contains("\"", l.IconFile);
+            Assert.Contains("notepad", SharedIcons.Waiting(_p, new[] { _links }, @"C:\ProgramData\FrutigerAero").Select(x => x.Item2));
+        }
+        [Fact] public void A_read_only_shortcut_gets_its_icon_and_a_locked_one_is_reported()
+        {
+            var a = Link("Notes", Sys("notepad.exe")); var icon = Path.Combine(_dir, "x.ico"); File.SetAttributes(a, File.GetAttributes(a) | FileAttributes.ReadOnly);
+            try { Assert.True(SharedIcons.SetIcon(a, icon, 0)); Assert.Equal("x.ico", IconOf(a)); Assert.True((File.GetAttributes(a) & FileAttributes.ReadOnly) != 0); } finally { File.SetAttributes(a, FileAttributes.Normal); }
+            using (File.Open(a, FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.False(SharedIcons.SetIcon(a, Path.Combine(_dir, "y.ico"), 0)); Assert.Equal("x.ico", IconOf(a)); Assert.False(SharedIcons.SetIcon(Path.Combine(_links, "gone.lnk"), icon, 0));
+        }
         [Fact] public void Changing_shared_icons_is_refused_without_an_administrator()
         {
             using (var me = System.Security.Principal.WindowsIdentity.GetCurrent()) if (new System.Security.Principal.WindowsPrincipal(me).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator)) return; Assert.Equal(5, SharedIcons.Execute(true, _p));
