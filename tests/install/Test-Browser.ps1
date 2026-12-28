@@ -43,6 +43,7 @@ $server = Start-Job -ArgumentList $Port, "$Out\server.txt" {
         '/leave'  = "<title>Leave page</title>$style<h1>Leave page</h1><button onclick='window.close()'>Close myself</button>"; '/door' = "<title>Door page</title>$style<h1>Door page</h1><a href='/leave' target='_blank' rel='opener'>Open the leaver</a><script>addEventListener('click',()=>fetch('/pressed'),true)</script>"
         '/shade'  = "<title>Shade page</title>$style<h1>Shade page</h1><script>document.title=(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light')+' shade'+(navigator.globalPrivacyControl?' signal':'')</script>"
         '/outer'  = "<title>Outer page</title>$style<h1>Outer page</h1><iframe src='http://localhost:$port/inner'></iframe><script>setTimeout(()=>{document.querySelector('iframe').src='http://localhost:$port/inner?again'},900)</script>"; '/inner' = '<title>Inner page</title><p>Inner'
+        '/keep'   = "<title>Keep page</title>$style<h1>Keep page</h1><a href='/second'>Go on</a><script>addEventListener('pageshow',e=>{if(e.persisted)document.title='Kept page'})</script>"
         '/where'  = "<title>Where page</title>$style<h1>Where page</h1><p id=a>waiting<script>navigator.geolocation.getCurrentPosition(()=>a.textContent='allowed',e=>{a.textContent='refused '+e.code;fetch('/told?refused'+e.code)})</script>"
     }
     while ($true) {
@@ -65,6 +66,8 @@ try
 {
     if ($Part -eq 'Pages')
     {
+        # the engine is ready before the first address, and going back does not load again
+        $p = Open; Test-That 'the engine starts while the start page is shown' (Wait-For { Test-Path "$data\profile\EBWebView\Default" } 25); (Open "$site/keep").WaitForExit(9000) | Out-Null; Test-That 'the first page uses the tab of the start page' ((Test-Title 'Keep page' 30) -and (Get-Tabs).Count -eq 1); [void](Press 'Go on'); [void](Test-Title 'Second page'); $n = @(Get-Log).Count; Test-That 'back brings the page from memory' ((Press 'Back (Alt+Left)') -and (Test-Title 'Kept page')); Test-That 'and asks the site for nothing' (@(Get-Log).Count -eq $n); Stop-Browser
         # pages and tabs
         $p = Open "$site/meadow"; Test-That 'a page opens' (Test-Title 'Meadow notes' 40)
         Test-That 'one tab' ((Get-Tabs).Count -eq 1); Test-That 'the address says that the connection is not encrypted' (Find 'The connection to this site is not encrypted')
@@ -106,7 +109,7 @@ try
         Test-That 'it ends when asked' ([FrutigerAero.Companion]::Close('Browser') -and $p.WaitForExit(8000)); $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'the history is kept' ($saved -match '/second')
 
         # nothing stays of a private window
-        $p = Open "/private $site/secret"; Test-That 'a private window opens' (Test-Title 'Secret page' 20); Test-That 'and says so' ($p.MainWindowTitle -like '*InPrivate*'); Save-Window 'private'; Test-That 'a site does not recognise the visitor there' ((Get-Log) -match '^/secret cookie=\[\]'); [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(8000)
+        $p = Open "/private $site/secret"; Test-That 'a private window opens' (Test-Title 'Secret page' 20); Test-That 'and says so' ($p.MainWindowTitle -like '*InPrivate*'); Save-Window 'private'; Test-That 'a site does not recognise the visitor there' ((Get-Log) -match '^/secret cookie=\[\]'); Test-That 'and gets the privacy signal' ((Get-Log) -match '^/secret .*gpc=\[1\]'); [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(8000)
         $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'nothing about it is written down' ($saved -notmatch '/secret'); $trace = Get-ChildItem $data -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Length -lt 20MB } | Select-String -Pattern "localhost:$Port/secret" -SimpleMatch -List -ErrorAction SilentlyContinue; Test-That "nor in the files of the engine $(@($trace | ForEach-Object { Split-Path $_.Path -Leaf }) -join ', ')" (-not $trace)
     }
     if ($Part -eq 'Choices')

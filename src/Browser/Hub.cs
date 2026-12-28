@@ -30,7 +30,7 @@ namespace FrutigerAero.BrowserApp
         static Settings Look(Settings s) { var c = s.Clone(); c.DarkApps = D.Colours == "Dark" || D.Colours != "Light" && s.DarkApps; Chrome.Night(Yellow.Night = c.DarkApps); return c; }
         public static void Dress() { foreach (var w in Application.Current.Windows.OfType<GlassWindow>().ToList()) w.SetLook(C.Settings); }
         /// <summary>A choice was changed: every page follows it at once.</summary>
-        public static void Obey() { Later(); foreach (var w in Application.Current.Windows.OfType<BrowserWindow>().ToList()) { w.Bars(); foreach (var t in w.Tabs) t.Obey(); } }
+        public static void Obey() { Later(); Signal(); foreach (var w in Application.Current.Windows.OfType<BrowserWindow>().ToList()) { w.Bars(); foreach (var t in w.Tabs) t.Obey(); } }
         /// <summary>The engine of an ordinary window, which is started if need be. Null when only InPrivate windows are open.</summary>
         public static async Task<CoreWebView2> Normal() { var c = Program.Engines().FirstOrDefault(x => !x.Profile.IsInPrivateModeEnabled); if (c != null) return c; var w = Application.Current.Windows.OfType<BrowserWindow>().LastOrDefault(x => !x.Secret && x.IsVisible); if (w == null) return null; var t = w.Now; await t.Ready(); return t.Core; }
         /// <summary>Sites that the user wants to see without encryption, for this run.</summary>
@@ -39,9 +39,26 @@ namespace FrutigerAero.BrowserApp
         /// <summary>What has to go when the browser closes. If it could not go then, because the computer was turned off, it goes before the first page of the next run.</summary>
         static Task _ready; static bool _run;
         /// <summary>Before the first page of a run: extensions start, and what should have gone at the end of the last run goes now.</summary>
-        public static Task Prepare(CoreWebView2 c) => _ready ?? (_ready = Prepare1(c)); static async Task Prepare1(CoreWebView2 c) { await Addons.Start(c.Profile); if (!_run && D.Leftover) await Wipe(c); _run = true; if (Tidy) { D.Leftover = true; Write(); } }
+        public static Task Prepare(CoreWebView2 c) => _ready ?? (_ready = Prepare1(c)); static async Task Prepare1(CoreWebView2 c) { await Rule(c.Profile); await Addons.Start(c.Profile); if (!_run && D.Leftover) await Wipe(c); _run = true; if (Tidy) { D.Leftover = true; Write(); } }
+        /// <summary>
+        /// The signal of Global Privacy Control as a rule inside the engine: a tiny extension of our own without any code. Asking this program for every single file
+        /// of a page made pages with many files take up to twice as long. False when the engine did not take the rule; then the pages ask as before.
+        /// </summary>
+        public static bool Ruled { get; private set; }
+        static CoreWebView2BrowserExtension _rule; static async Task Rule(CoreWebView2Profile p)
+        {
+            const string name = "Aero Browser: Global Privacy Control"; try
+            {
+                var d = Path.Combine(_dir, "signal"); var files = new Dictionary<string, string> { { "manifest.json", "{\"manifest_version\":3,\"name\":\"" + name + "\",\"version\":\"1\",\"permissions\":[\"declarativeNetRequestWithHostAccess\"],\"host_permissions\":[\"<all_urls>\"],\"declarative_net_request\":{\"rule_resources\":[{\"id\":\"gpc\",\"enabled\":true,\"path\":\"rules.json\"}]}}" }, { "rules.json", "[{\"id\":1,\"action\":{\"type\":\"modifyHeaders\",\"requestHeaders\":[{\"header\":\"Sec-GPC\",\"operation\":\"set\",\"value\":\"1\"}]},\"condition\":{\"resourceTypes\":[\"main_frame\",\"sub_frame\",\"stylesheet\",\"script\",\"image\",\"font\",\"object\",\"xmlhttprequest\",\"ping\",\"csp_report\",\"media\",\"websocket\",\"other\"]}}]" } };
+                Directory.CreateDirectory(d); bool same = true; foreach (var f in files) { var to = Path.Combine(d, f.Key); if (File.Exists(to) && File.ReadAllText(to) == f.Value) continue; same = false; File.WriteAllText(to, f.Value); }
+                var x = same ? (await p.GetBrowserExtensionsAsync()).FirstOrDefault(e => e.Name == name) : null; if (x == null) { if (!D.Signal) { Ruled = true; _made = () => p.AddBrowserExtensionAsync(d); return; } x = await p.AddBrowserExtensionAsync(d); } _rule = x; if (x.IsEnabled != D.Signal) await x.EnableAsync(D.Signal); Ruled = true;
+            }
+            catch (Exception e) when (Addons.Lost(e)) { Ruled = false; C.Engine.Log.Warn("Aero Browser: the rule for the privacy signal was not taken: " + e.Message); }
+        }
+        static Func<Task<CoreWebView2BrowserExtension>> _made;
+        static async void Signal() { if (!Ruled) return; try { if (_rule == null) { if (!D.Signal || _made == null) return; var m = _made; _made = null; _rule = await m(); } if (_rule.IsEnabled != D.Signal) await _rule.EnableAsync(D.Signal); } catch (Exception e) when (Addons.Lost(e)) { C.Engine.Log.Warn("Aero Browser: " + e.Message); } }
         /// <summary>The last window has closed. If another one opens before the program ends, that is a new run.</summary>
-        public static void Over() { _ready = null; _run = false; }
+        public static void Over() { _ready = null; _run = false; _rule = null; Ruled = false; }
         public static bool Tidy => D.EndCookies || D.EndHistory;
         public static async Task Wipe(CoreWebView2 c)
         {
@@ -64,8 +81,8 @@ namespace FrutigerAero.BrowserApp
         public static bool? OthersNow { get; private set; }
         /// <summary>From now on something has to be deleted at the end, or no longer.</summary>
         public static void Mark() { D.Leftover = Tidy; Later(); }
-        static Task<CoreWebView2Environment> Begin1() { Addons.Shelf.Settle(); OthersNow = D.Others; return CoreWebView2Environment.CreateAsync(null, Path.Combine(_dir, "profile"), new CoreWebView2EnvironmentOptions { AllowSingleSignOnUsingOSPrimaryAccount = false, AreBrowserExtensionsEnabled = true, EnableTrackingPrevention = true, AdditionalBrowserArguments = D.Others ? "--test-third-party-cookie-phaseout" : null }); } // the switch with which browsers test pages without cookies of other sites
-        public static void EngineGone() { _env = null; _ready = null; Addons.Gone(); }
+        static Task<CoreWebView2Environment> Begin1() { Addons.Shelf.Settle(); OthersNow = D.Others; return CoreWebView2Environment.CreateAsync(null, Path.Combine(_dir, "profile"), new CoreWebView2EnvironmentOptions { AllowSingleSignOnUsingOSPrimaryAccount = false, AreBrowserExtensionsEnabled = true, EnableTrackingPrevention = true, AdditionalBrowserArguments = "--enable-features=BackForwardCache" + (D.Others ? " --test-third-party-cookie-phaseout" : "") }); } // the switch with which browsers test pages without cookies of other sites
+        public static void EngineGone() { _env = null; _ready = null; _rule = null; Ruled = false; Addons.Gone(); }
         public static string Version { get { try { return CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch (WebView2RuntimeNotFoundException) { return null; } } }
         public static CoreWebView2TrackingPreventionLevel Level => Enum.TryParse(D.Tracking, out CoreWebView2TrackingPreventionLevel l) ? l : CoreWebView2TrackingPreventionLevel.Balanced;
 

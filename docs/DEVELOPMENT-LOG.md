@@ -118,6 +118,18 @@
 
 **History of the repository.** Before the project was opened, icons that imitated logos of Microsoft, the program that drew them, and pictures of Windows screens were removed from all commits before 1.7.0. Those old commits can be read, but they no longer build a complete package.
 
+**Speed of Aero Browser, 28 December 2026.** Measured on one PC against Edge, which has the same engine and version. "Before" is 1.11.1.
+
+| | Before | 1.11.2 | Edge |
+|---|---|---|---|
+| Address to first request, from the start page | 590 ms | 155 ms | 90 ms |
+| Page with 240 files on a local server: first answer, first content | 44, 294 ms | 32, 266 ms | 28, 254 ms |
+| Six real sites, sum of first content | 3.1 s | 2.5 s | 2.8 s |
+| Back | loads again | from memory | from memory |
+| Program start with an address, to first request | 0.8 s | 0.8 s | 0.5 s |
+
+Real sites vary by a third from run to run. Tried and dropped: starting the engine before the window (90 ms slower, and once 10 seconds), a start profile of .NET (10 to 20 ms). Stricter tracking protection gave no clear gain on news sites, which show few trackers before their cookie question is answered. Chrome itself was not measured.
+
 ## Completed
 
 Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, screen saver, command line, recovery script, artwork, installer, automated tests, build script, documentation, live tests on one PC.

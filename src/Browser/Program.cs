@@ -17,7 +17,7 @@ namespace FrutigerAero.BrowserApp
         static GlassWindow Make(AeroContext c, string[] a)
         {
             bool first = Hub.C == null; Hub.Begin(c); if (first) Application.Current.Exit += (s, e) => Hub.Write(); var pages = a.Where(x => !x.StartsWith("/")).Select(Address.FromOutside).Where(x => x != null).ToList(); bool secret = a.Contains("/private"); var w = Application.Current.Windows.OfType<BrowserWindow>().LastOrDefault(x => x.IsVisible && x.Secret == secret);
-            if (w != null && pages.Count > 0) { foreach (var p in pages) if (w.Now.OnStart && w.Now.Core == null) w.Go(p); else w.Add(p, secret); AeroApp.Front(w); return null; }
+            if (w != null && pages.Count > 0) { foreach (var p in pages) if (w.Now.Fresh) w.Go(p); else w.Add(p, secret); AeroApp.Front(w); return null; }
             var options = a.FirstOrDefault(x => x.StartsWith("/settings")); options = options == null ? null : options.Length > 10 ? options.Substring(10) : "General"; if (w != null && options != null) { AeroApp.Front(w); OptionsWindow.Open(w, options); return null; }
             var n = New(secret); bool again = Hub.Crashed; if (!secret) { if (Hub.Crashed) { Hub.Crashed = false; if (!Hub.D.EndHistory) n.Now.Bar("info", "Aero Browser was not closed properly the last time.", new KeyValuePair<string, Action>("Open those pages again", n.Session)); } Hub.D.Clean = false; Hub.Later(); if (pages.Count == 0 && first && !again && Hub.D.Restore && Hub.Last.Count > 0) n.Session(); else if (pages.Count == 0 && Address.Web(Hub.D.Home) && !Hub.D.HomeKey) n.Go(Hub.D.Home); }
             if (options != null) n.ContentRendered += (s, e) => OptionsWindow.Open(n, options);

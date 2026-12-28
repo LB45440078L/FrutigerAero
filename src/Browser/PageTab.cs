@@ -48,10 +48,10 @@ namespace FrutigerAero.BrowserApp
             {
                 var env = await Hub.Engine(); if (Dead) return; var o = env.CreateCoreWebView2ControllerOptions(); o.IsInPrivateModeEnabled = Secret; await Web.EnsureCoreWebView2Async(env, o); if (Dead) return; var c = Core; var s = c.Settings;
                 s.AreHostObjectsAllowed = s.IsWebMessageEnabled = s.IsStatusBarEnabled = false; s.IsReputationCheckingRequired = true; KeepWindow(Web); Obey(); if (Access.TextScale > 1 || Hub.D.Zoom != 1) Web.ZoomFactor = Math.Min(5, Access.TextScale * Hub.D.Zoom);
-                if (!Secret) { await Hub.Prepare(c); if (Dead) return; }
+                if (!Secret) { await Hub.Prepare(c); if (Dead) return; } Ask(c);
                 c.WebResourceRequested += (x, e) => { if (Hub.D.Signal) e.Request.Headers.SetHeader("Sec-GPC", "1"); };
                 c.NavigationStarting += (x, e) => { if (Quit || Safer(e)) return; _nav = e.NavigationId; Busy = true; _bars.Children.Clear(); Tell(); }; c.SourceChanged += (x, e) => { if (OnStart) return; Url = c.Source; var p = Hub.Picture(Url); if (p != null || !e.IsNewDocument) Picture = p ?? Picture; else Picture = null; Tell(); Offer(); }; c.HistoryChanged += (x, e) => Tell(); c.NavigationCompleted += (x, e) => Ended(e);
-                c.DocumentTitleChanged += (x, e) => { if (OnStart) return; Title = Name1(); if (!Secret) Hub.D.Named(Url, Title); Tell(); }; c.FaviconChanged += (x, e) => Favicon(); c.StatusBarTextChanged += (x, e) => { Say = c.StatusBarText; Tell(); }; c.IsDocumentPlayingAudioChanged += (x, e) => Tell(); c.IsMutedChanged += (x, e) => Tell(); Web.ZoomFactorChanged += (x, e) => Tell();
+                c.DocumentTitleChanged += (x, e) => { if (OnStart) return; Title = Name1(); if (!Secret) Hub.D.Named(Url, Title); Tell(); }; c.FaviconChanged += (x, e) => Favicon(); c.StatusBarTextChanged += (x, e) => { Say = c.StatusBarText; if (!Dead) W.Say(this); }; c.IsDocumentPlayingAudioChanged += (x, e) => Tell(); c.IsMutedChanged += (x, e) => Tell(); Web.ZoomFactorChanged += (x, e) => Tell();
                 if (Hub.C.Paths.CustomData) c.Profile.DefaultDownloadFolderPath = Directory.CreateDirectory(Path.Combine(Hub.C.Paths.Data, "Downloads")).FullName; c.NewWindowRequested += Opened; c.WindowCloseRequested += (x, e) => Dispatcher.BeginInvoke(new Action(() => W.Close(this))); c.PermissionRequested += Asked; c.DownloadStarting += Download; c.ContextMenuRequested += Menu; c.ContainsFullScreenElementChanged += (x, e) => W.PageFills(this, c.ContainsFullScreenElement);
                 c.ContentLoading += (x, e) => { if (Web.DefaultBackgroundColor != System.Drawing.Color.White) Web.DefaultBackgroundColor = System.Drawing.Color.White; }; /* dark only until the first page comes: pages without colours of their own count on white paper */ c.ServerCertificateErrorDetected += (x, e) => { if (Uri.TryCreate(e.RequestUri, UriKind.Absolute, out var u)) Hub.Doubtful.Add(u.Host); Tell(); }; c.ProcessFailed += (x, e) => Dispatcher.BeginInvoke(new Action(() => Failed(e.ProcessFailedKind)));
             }
@@ -72,12 +72,21 @@ namespace FrutigerAero.BrowserApp
             if (Quit) return; try
             {
                 var c = Core; var s = c.Settings; var p = c.Profile; s.IsPasswordAutosaveEnabled = Hub.D.Passwords && !Secret; s.IsGeneralAutofillEnabled = Hub.D.Autofill && !Secret; p.PreferredTrackingPreventionLevel = Hub.Level; p.PreferredColorScheme = W.IsDark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
-                if (!Hub.C.Paths.CustomData && Hub.D.Into.Length > 0 && Directory.Exists(Hub.D.Into)) p.DefaultDownloadFolderPath = Hub.D.Into; if (Hub.D.Signal != _filter) { _filter = Hub.D.Signal; if (_filter) c.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All); else c.RemoveWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All); } /* also what a page fetches from others: those are the ones who sell */ bool dark = Hub.D.Darken && W.IsDark; if (dark != _dark) { _dark = dark; await c.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride", dark ? "{\"enabled\":true}" : "{}"); }
+                if (!Hub.C.Paths.CustomData && Hub.D.Into.Length > 0 && Directory.Exists(Hub.D.Into)) p.DefaultDownloadFolderPath = Hub.D.Into; if (_asks) Ask(c); bool dark = Hub.D.Darken && W.IsDark; if (dark != _dark) { _dark = dark; await c.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride", dark ? "{\"enabled\":true}" : "{}"); }
                 if (Quit) return; if (Hub.D.Signal && _signal == null) { _signal = ""; _signal = await c.AddScriptToExecuteOnDocumentCreatedAsync("try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true,enumerable:true})}catch(e){}"); } else if (!Hub.D.Signal && !string.IsNullOrEmpty(_signal)) { c.RemoveScriptToExecuteOnDocumentCreated(_signal); _signal = null; }
             }
             catch (Exception e) when (Addons.Lost(e)) { Hub.C.Engine.Log.Warn("Aero Browser: " + e.Message); }
         }
-        bool _filter; bool _dark;
+        /// <summary>The slow way to send the privacy signal: the engine asks this program about every file. Only for InPrivate windows, where the engine takes no rules.</summary>
+        void Ask(CoreWebView2 c)
+        {
+            _asks = true; bool on = Hub.D.Signal && (Secret || !Hub.Ruled); if (on == _filter) return; _filter = on; if (on) c.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All); else c.RemoveWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All);
+        }
+        /// <summary>A tab without a page yet. Its engine may already be waiting.</summary>
+        public bool Fresh => OnStart && (Core == null || Core.Source == "about:blank");
+        /// <summary>Gets the engine ready while the user is still looking at the start page, so that the first address does not have to wait for it.</summary>
+        public void Warm() { if (Motion.Still || _making != null) return; Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (!Dead) _ = Ready(); })); }
+        bool _filter, _asks; bool _dark;
         /// <summary>A page without encryption is asked for with encryption first. True when that happens.</summary>
         bool Safer(CoreWebView2NavigationStartingEventArgs e)
         {
@@ -91,10 +100,10 @@ namespace FrutigerAero.BrowserApp
             var f = Secret || OnStart ? null : Extensions.Find(Url); var id = f?.Value; if (id == _offered) return; _offered = id; if (f == null) return; var shop = f.Value.Key; var have = Addons.Shelf[id]; Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => { if (Quit || _offered != id) return; if (have != null) Bar("extension", have.Name + " is one of your extensions.", new KeyValuePair<string, Action>("Extensions...", () => OptionsWindow.Open(W, "Extensions"))); else Bar("extension", "You can add this extension to Aero Browser.", new KeyValuePair<string, Action>("Add to Aero Browser...", () => { _ = Addons.Add(W, shop, id); })); }));
         }
         public void Unbar(Border b) => _bars.Children.Remove(b);
-        bool Quit => Dead || Core == null; void Drop1() { var w = Web; Web = null; _making = null; _signal = _offered = null; _dark = false; if (w == null) return; _body.Children.Remove(w); w.Dispose(); }
+        bool Quit => Dead || Core == null; void Drop1() { var w = Web; Web = null; _making = null; _signal = _offered = null; _dark = _filter = _asks = false; if (w == null) return; _body.Children.Remove(w); w.Dispose(); }
         async void Ended(CoreWebView2NavigationCompletedEventArgs e)
         {
-            if (Quit || e.NavigationId != _nav) return; Busy = false; if (!OnStart) Title = Name1(); var guess = _guess; _guess = null; Tell(); if (e.IsSuccess) { if (!Secret && !OnStart) { Hub.D.Seen(Url, Title, DateTime.Now); Hub.Later(); } await Task.Delay(700); await Shoot(); return; }
+            if (Quit || e.NavigationId != _nav) return; Busy = false; if (!OnStart) Title = Name1(); var guess = _guess; _guess = null; Tell(); if (e.IsSuccess) { if (!Secret && !OnStart) { Hub.D.Seen(Url, Title, DateTime.Now); Hub.Later(); } var nav = _nav; await Task.Delay(2500); if (nav == _nav && !Busy && W.Tabs.Count > 1) await Shoot(); return; }
             var s = e.WebErrorStatus; if (guess != null && (s == CoreWebView2WebErrorStatus.CannotConnect || s == CoreWebView2WebErrorStatus.ConnectionReset || s == CoreWebView2WebErrorStatus.ConnectionAborted || s == CoreWebView2WebErrorStatus.Disconnected || s == CoreWebView2WebErrorStatus.Timeout || s == CoreWebView2WebErrorStatus.ServerUnreachable || guess == _safer && s.ToString().StartsWith("Certificate"))) Unsafe1("http" + guess.Substring(5), Address.Site(guess) + " does not answer over an encrypted connection.");
         }
         /// <summary>A small picture of the page for Quick Tabs. Only of a page that is visible.</summary>

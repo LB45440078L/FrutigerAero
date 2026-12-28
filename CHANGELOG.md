@@ -1,5 +1,14 @@
 # Changes
 
+## 1.11.2 (28 December 2026)
+
+Aero Browser is faster:
+
+- **The first address opens at once.** The engine gets ready while you see the start page or a new tab. Before, it started only when you had typed an address: 0.6 seconds of waiting, now 0.15.
+- **Back and forward come from memory** instead of loading the page again.
+- **Pages with many files load faster.** Since 1.11.0 the privacy signal (Global Privacy Control) made the engine ask the program about every single file. The engine now adds it by itself. InPrivate windows still use the slower way, because the engine takes no rules there.
+- The small picture for Quick Tabs is taken later, and only when there are several tabs. The toolbar no longer refreshes for every link under the pointer.
+
 ## 1.11.1 (28 December 2026)
 
 - **Tabs of Aero Browser can be clicked.** A click on a tab did nothing: the code for dragging tabs took the mouse away before the click arrived. A tab now comes to the front as soon as the button goes down.
