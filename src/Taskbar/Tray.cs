@@ -41,20 +41,29 @@ namespace AeroTaskbar
         }
         static void Say(FrameworkElement b, string t) { if (!Equals(b.ToolTip, t)) { b.ToolTip = t; AutomationProperties.SetName(b, t); } }
         static void Put(Image at, ref string shown, string now, Func<ImageSource> draw) { if (shown == now) return; shown = now; at.Source = draw(); } // drawn again only when something has changed
-        public void Leave() { Panel.Leave(); Panel.Close(); Icons.Dispose(); }
+        volatile bool _volAsk; bool _wifi; public void Leave() { _sound?.Dispose(); Panel.Leave(); Panel.Close(); Icons.Dispose(); }
         string _netName = ""; /// <summary>Opens the panel for a shortcut of Windows. False when there is none for it.</summary>
         public bool Shortcut(char key)
         {
             var before = Desk.GetForegroundWindow(); if (key == 'A') Panel.Toggle(new QuickPanel(() => _netName.Length > 0 ? _netName : "Not connected", Panel.Go, before, Layout(), Waiting), _network); else if (key == 'N') Panel.Toggle(new NoticePanel { Counted = Waiting }, _notices); else if (key == 'P') Panel.Toggle(new ProjectPanel(), _network); else return false; return true;
         }
 
-        public void Update()
+        DateTime _netAt, _volAt; Sound.Listener _sound; bool _tells;
+        /// <summary>Every five seconds: the clock and the battery. Sound and network are asked only when Windows has said that something is new, and now and then to be safe.</summary>
+        public void Beat() { var now = DateTime.UtcNow; if (now - _netAt > TimeSpan.FromSeconds(30)) _netAsk |= _wifi; Show(!_tells || now - _volAt > TimeSpan.FromSeconds(30)); }
+        public void Update() => Show(true);
+        void Show(bool sound)
         {
             var now = DateTime.Now; _time.Text = now.ToString("t"); _date.Text = now.ToString("d"); Say(_clock, now.ToString("D")); if (_language.Visibility == Visibility.Visible) _lang.Text = InputLanguage().ToUpperInvariant();
-            if (_netAsk) { _netAsk = false; Task.Run(() => Network()).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { var n = t.Status == TaskStatus.RanToCompletion ? t.Result : Tuple.Create("", 0, ""); if (n.Item1 == "wifi") _netAsk = true; /* the strength changes all the time */ Put(_net, ref _netShown, n.Item1 + n.Item2, () => n.Item1 == "wifi" ? TrayArt.Wireless(n.Item2) : TrayArt.Wired(n.Item1 == "wire")); _netName = n.Item3; Say(_network, n.Item1 == "wifi" ? "Network: connected by Wi-Fi, signal " + n.Item2 + " of 5" : n.Item1 == "wire" ? "Network: connected by cable" : "Network: not connected"); }))); }
+            if (_netAsk) { _netAsk = false; _netAt = DateTime.UtcNow; Task.Run(() => Network()).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() => { var n = t.Status == TaskStatus.RanToCompletion ? t.Result : Tuple.Create("", 0, ""); _wifi = n.Item1 == "wifi"; /* the strength changes all the time */ Put(_net, ref _netShown, n.Item1 + n.Item2, () => n.Item1 == "wifi" ? TrayArt.Wireless(n.Item2) : TrayArt.Wired(n.Item1 == "wire")); _netName = n.Item3; Say(_network, n.Item1 == "wifi" ? "Network: connected by Wi-Fi, signal " + n.Item2 + " of 5" : n.Item1 == "wire" ? "Network: connected by cable" : "Network: not connected"); }))); }
             var p = System.Windows.Forms.SystemInformation.PowerStatus; bool has = (p.BatteryChargeStatus & System.Windows.Forms.BatteryChargeStatus.NoSystemBattery) == 0 && p.BatteryLifePercent <= 1; _battery.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
             if (has) { int pc = (int)Math.Round(p.BatteryLifePercent * 100); bool plug = p.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online; Put(_bat, ref _batShown, pc + "/" + plug, () => TrayArt.Battery(pc, plug)); Say(_battery, "Battery: " + pc + "%" + (plug ? ", plugged in" : "")); }
-            int vol = Sound.Volume; bool off = vol >= 0 && Sound.Mute; int waves = vol < 0 || off ? -1 : vol == 0 ? 0 : vol < 34 ? 1 : vol < 67 ? 2 : 3; Put(_vol, ref _volShown, "v" + waves, () => TrayArt.Speaker(waves)); Say(_volume, vol < 0 ? "Volume: no sound device" : off ? "Volume: muted" : "Volume: " + vol + "%"); Notices();
+            Notices(); if (sound) Loud();
+        }
+        void Loud()
+        {
+            _volAt = DateTime.UtcNow; if (!AeroApp.Quiet) { if (_sound == null) _sound = new Sound.Listener(() => { if (!_volAsk) { _volAsk = true; Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() => { _volAsk = false; Loud(); })); } }); _tells = _sound.Follow(); }
+            int vol = Sound.Volume; bool off = vol >= 0 && Sound.Mute; int waves = vol < 0 || off ? -1 : vol == 0 ? 0 : vol < 34 ? 1 : vol < 67 ? 2 : 3; Put(_vol, ref _volShown, "v" + waves, () => TrayArt.Speaker(waves)); Say(_volume, vol < 0 ? "Volume: no sound device" : off ? "Volume: muted" : "Volume: " + vol + "%");
         }
         /// <summary>How many notifications wait. Asked four times a minute at most, and only when the user has allowed it.</summary>
         void Notices()

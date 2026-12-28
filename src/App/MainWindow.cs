@@ -154,7 +154,7 @@ namespace FrutigerAero.App
         /// <summary>The one feature that needs an administrator, so it is a button and never happens by itself.</summary>
         void Shared()
         {
-            var w = new WrapPanel(); if (SharedIcons.Active) w.Children.Add(Btn("Change them back...", () => ShareIcons(false))); else w.Children.Add(Btn("Change these too...", () => ShareIcons(true))); foreach (Button b in w.Children) b.Margin = new Thickness(0);
+            var w = new WrapPanel(); if (SharedIcons.Active) { if (SharedIcons.OldFolder(_p) != null) w.Children.Add(Btn("Bring them up to date...", () => ShareIcons(true))); w.Children.Add(Btn("Change them back...", () => ShareIcons(false))); } else w.Children.Add(Btn("Change these too...", () => ShareIcons(true))); foreach (Button b in w.Children) b.Margin = new Thickness(0, 0, 6, 0);
             Row("Icons shared by all users", "Many programs, Office and Steam among them, put their shortcuts in a place that belongs to every user of this PC, and so does the picture of ordinary folders. Changing those needs an administrator.", w);
         }
         void ShareIcons(bool on) => Run(x => { x("Waiting for your permission"); int c = SharedIcons.Run(_p, on); return new EngineResult { Success = c == SharedIcons.Done, Message = c == SharedIcons.Partly ? "Windows did not let some shortcuts be saved. They keep the icon they have." : c != SharedIcons.Done ? "Nothing was changed: administrator permission was not given." : on ? "The shared icons are glossy now. Folders may need a File Explorer restart." : "The shared icons are back to normal." }; }, _ => Show(_page));
@@ -166,15 +166,15 @@ namespace FrutigerAero.App
             if (_offline) { OldCard(place, new List<string> { "AutoCAD", "MATLAB", "RustDesk", "Steam" }); return; }
             OldCard(place, _old); _look = async () =>
             {
-                int n = ++_looks; List<string> found; try { found = await Task.Run(() => SharedIcons.Waiting(_p).Select(x => x.Item1).ToList()); } catch (Exception e) { _e.Log.Warn("Shared icons: " + e.Message); return; } // only a hint: it must never put an error in front of the user
+                int n = ++_looks; List<string> found; try { found = await Task.Run(() => SharedIcons.AllWaiting(_p).Select(x => x.Item1).ToList()); } catch (Exception e) { _e.Log.Warn("Shared icons: " + e.Message); return; } // only a hint: it must never put an error in front of the user
                 if (n != _looks || _old != null && _old.SequenceEqual(found)) return; _old = found; OldCard(place, found);
             };
             _look();
         }
         void OldCard(StackPanel place, List<string> old)
         {
-            place.Children.Clear(); if (old == null || old.Count == 0) return; var b = Btn("Change the icons...", () => ShareIcons(true), true); b.Margin = new Thickness(0); var text = new StackPanel(); text.Children.Add(new TextBlock { Text = old.Count == 1 ? "One program still has its old icon" : old.Count + " programs still have their old icons", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-            text.Children.Add(new TextBlock { Text = string.Join(", ", old.Take(8)) + (old.Count > 8 ? " and " + (old.Count - 8) + " more" : "") + ". Their shortcuts belong to all users of this PC, so Windows asks for the permission of an administrator.", Style = St("Sub"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+            place.Children.Clear(); if (old == null || old.Count == 0) return; var b = Btn("Change the icons...", () => ShareIcons(true), true); b.Margin = new Thickness(0); var text = new StackPanel(); text.Children.Add(new TextBlock { Text = old.Count == 1 ? "One old icon is left" : old.Count + " old icons are left", FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            text.Children.Add(new TextBlock { Text = string.Join(", ", old.Take(8)) + (old.Count > 8 ? " and " + (old.Count - 8) + " more" : "") + ". They belong to all users of this PC, so Windows asks for the permission of an administrator.", Style = St("Sub"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
             var row = new DockPanel(); DockPanel.SetDock(b, Dock.Right); b.VerticalAlignment = VerticalAlignment.Center; text.Margin = new Thickness(0, 0, 16, 0); row.Children.Add(b); row.Children.Add(text); var card = new Border { Child = row, Padding = new Thickness(14, 10, 14, 11), Margin = new Thickness(0, 4, 0, 8), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1) }; card.SetResourceReference(Border.BorderBrushProperty, "Line"); card.SetResourceReference(Border.BackgroundProperty, "Field"); place.Children.Add(card);
         }
         RadioButton Wall(string label, string file, string value) { var g = new StackPanel { Width = 164 }; g.Children.Add(new Border { Height = 100, CornerRadius = new CornerRadius(5), Background = new ImageBrush(Art.Thumb(file, 340)) { Stretch = Stretch.UniformToFill } }); g.Children.Add(new TextBlock { Text = label, Margin = new Thickness(4, 4, 4, 2), TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap }); var r = new RadioButton { Style = St("Card"), GroupName = "wall", Content = g, IsChecked = !_s.Slideshow && _s.Wallpaper == value }; AutomationProperties.SetName(r, label); r.Click += (s, e) => { _s.Wallpaper = value; _s.Slideshow = false; Changed(); Show(_page); }; return r; }

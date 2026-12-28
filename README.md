@@ -64,7 +64,7 @@ All names, messages and values in the pictures are made up.
 
 | | |
 |---|---|
-| **Desktop** | Five looks, 8 wallpapers (one for dark mode), 10 colours, glass title bars, 280 icons, 17 pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
+| **Desktop** | Five looks, 8 wallpapers (one for dark mode), 10 colours, glass title bars, 284 icons, 17 pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
 | **Taskbar and Start** | Glass taskbar with labels and previews, panels for quick settings, network, sound, battery, clock, language, displays, notifications and hidden icons, lists of recent files, Windows shortcuts that open them, Aero Start with the Windows key |
 | **Files** | Aero Explorer for folders, Aero Search for finding files while you type |
 | **Web** | Aero Browser with the Chromium engine of Windows. Extensions from the Chrome and Edge stores, dark mode, glass edges, cookies by site, InPrivate windows, tracking protection. [Guide](docs/BROWSER.md) |

@@ -13,6 +13,11 @@ namespace FrutigerAero.Agent
         static int Main(string[] args)
         {
             UserEnvironment.Refresh(); var engine = ThemeEngine.CreateDefault(); var log = new Log(Path.Combine(engine.Paths.LogDir, "agent.log"));
+            if (args.Length > 0 && args[0] == SignIn.Argument) // started by the task at sign-in, before the desktop is there
+            {
+                if (SystemInformation.BootMode != BootMode.Normal || !SignIn.Allowed()) return 0; /* safe mode stays plain */ if (!SignIn.WaitForDesktop(TimeSpan.FromMinutes(3))) { log.Warn("The desktop did not come, so the theme starts with the other programs."); return 0; }
+                log.Info("Signed in; the desktop is there."); if (SignIn.Bound && SignIn.ThroughExplorer(engine.Paths.AgentExe)) return 0;
+            }
             using (var mutex = new Mutex(true, AgentControl.MutexName, out var first))
             {
                 if (!first) return 0;
@@ -80,6 +85,14 @@ namespace FrutigerAero.Agent
             _w2 = ThreadPool.RegisterWaitForSingleObject(_stop, (o, t) => _ui.Post(_ => { log.Info("Stop requested"); CrashGuard.Leave(engine); ExitThread(); }, null), null, -1, true);
             SystemEvents.DisplaySettingsChanged += Later; SystemEvents.PowerModeChanged += Power; SystemEvents.UserPreferenceChanged += Prefs;
             log.Info("Agent started on build " + Compatibility.FullBuild); Configure();
+            _look.Tick += (s, e) => { _look.Interval = 45000; if (++_looks == 2) _look.Stop(); Missing(_engine.LoadSettings(), true); }; _look.Start();
+        }
+        /// <summary>While signing in much can go wrong for a program that starts too early. Twice in the first minute the agent makes sure that everything is there.</summary>
+        readonly System.Windows.Forms.Timer _look = new System.Windows.Forms.Timer { Interval = 15000 }; int _looks;
+        void Missing(Settings s, bool again)
+        {
+            void Need(bool wanted, string id, string args = "") { if (!wanted || Companion.IsRunning(id)) return; if (again) _log.Warn("Aero " + id + " was missing and has been started."); Open(id, args); }
+            Need(s.AeroTaskbar && !_contrast, Companion.Taskbar); Need(s.AppFrames && !_contrast, Companion.Frames); Need(s.AeroStart, Companion.Start, "--ready"); Need(s.Gadgets, Companion.Gadgets); // Start waits unseen, so that the menu opens at once
         }
         // --- the small window of the Control Panel: a new version, or an update that needs one more step ---
         readonly OfferPlan _plan = new OfferPlan(); readonly System.Windows.Forms.Timer _news = new System.Windows.Forms.Timer { Interval = (int)OfferPlan.First.TotalMilliseconds };
@@ -111,10 +124,10 @@ namespace FrutigerAero.Agent
             }
             if (!_winKey.Enable(s.WindowsKey && s.AeroStart && !_contrast)) _log.Warn("The Windows key could not be reserved, so it opens the Windows Start menu.");
             _shortcuts.Enable(s.AppIcons);
-            if (s.AeroTaskbar && !_contrast) { if (!Companion.IsRunning(Companion.Taskbar)) Open(Companion.Taskbar); } else Companion.Close(Companion.Taskbar, 0);
-            if (s.AppFrames && !_contrast) { if (!Companion.IsRunning(Companion.Frames)) Open(Companion.Frames); } else Companion.Close(Companion.Frames, 0);
-            if (s.AeroStart && !Companion.IsRunning(Companion.Start)) Open(Companion.Start, "--ready"); // waits unseen, so that the menu opens at once
-            if (s.Gadgets) { if (!Companion.IsRunning(Companion.Gadgets)) Open(Companion.Gadgets); } else Companion.Close(Companion.Gadgets, 0);
+            if (!s.AeroTaskbar || _contrast) Companion.Close(Companion.Taskbar, 0);
+            if (!s.AppFrames || _contrast) Companion.Close(Companion.Frames, 0);
+            if (!s.Gadgets) Companion.Close(Companion.Gadgets, 0);
+            Missing(s, false);
             _log.Info($"Configured: profile={s.Profile} frames={(frames ? s.FrameStyle : "off")} windows={_frames?.Count ?? 0} taskbars={_sheen?.Count ?? 0} battery={_battery} contrast={_contrast}");
             Win.TrimMemory();
         }
@@ -134,7 +147,7 @@ namespace FrutigerAero.Agent
             {
                 _gone = true;
                 SystemEvents.DisplaySettingsChanged -= Later; SystemEvents.PowerModeChanged -= Power; SystemEvents.UserPreferenceChanged -= Prefs;
-                _w1.Unregister(null); _w2.Unregister(null); /* the two events are left to the end of the process: a pool thread may still be looking at them */ _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _news.Dispose(); _log.Info("Agent stopped; window frames reset");
+                _w1.Unregister(null); _w2.Unregister(null); /* the two events are left to the end of the process: a pool thread may still be looking at them */ _frames?.Dispose(); _sheen?.Dispose(); _styler?.Dispose(); _winKey.Enable(false); _shortcuts.Enable(false); for (int i = 1; i <= Keys.Length; i++) Win.UnregisterHotKey(_sink.Handle, i); _sink.Dispose(); _settle.Dispose(); _news.Dispose(); _look.Dispose(); _log.Info("Agent stopped; window frames reset");
             }
             base.Dispose(disposing);
         }

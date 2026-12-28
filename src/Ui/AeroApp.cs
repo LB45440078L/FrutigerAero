@@ -57,6 +57,8 @@ namespace FrutigerAero.Ui
         /// <param name="create">Builds the program and returns what to do on every activation, the first included.</param>
         public static int Run(string id, string title, string[] args, Func<AeroContext, Action<string[]>> create)
         {
+            // The parts that are always there are small windows with much standing still. Drawn without the graphics card they need half the memory and no driver threads.
+            if (id == Companion.Taskbar || id == Companion.Gadgets || id == Companion.Start) System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
             UserEnvironment.Refresh(); var c = new AeroContext { Engine = ThemeEngine.CreateDefault(), Args = args }; c.Paths = c.Engine.Paths; var handover = id.ToLowerInvariant() + ".*.args";
             using (var mutex = new Mutex(true, Companion.Mutex(id), out var first))
             using (var toggle = new EventWaitHandle(false, EventResetMode.AutoReset, Companion.Toggle(id)))

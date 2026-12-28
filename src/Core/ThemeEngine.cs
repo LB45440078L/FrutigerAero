@@ -67,7 +67,7 @@ namespace FrutigerAero
         public static ThemeEngine CreateDefault(ProductPaths p = null)
         {
             p = p ?? new ProductPaths(); var reg = new UserRegistry(); var log = new Log(p.MainLog);
-            return new ThemeEngine(p, reg, new IFacet[] { new WallpaperFacet(p, reg), new LockScreenFacet(p, reg, log), new EffectsFacet(), new SystemColorsFacet(), new ShortcutFacet(new ShortcutIcons(p, log)), new DesktopLinkFacet(p), new TerminalFacet(p), new VencordFacet(p) }, new SystemEffects(p, log), log);
+            return new ThemeEngine(p, reg, new IFacet[] { new WallpaperFacet(p, reg), new LockScreenFacet(p, reg, log), new EffectsFacet(), new SystemColorsFacet(), new ShortcutFacet(new ShortcutIcons(p, log)), new DesktopLinkFacet(p), new TerminalFacet(p), new VencordFacet(p), new SignInFacet(p, log) }, new SystemEffects(p, log), log);
         }
 
         public ProductPaths Paths => _p;

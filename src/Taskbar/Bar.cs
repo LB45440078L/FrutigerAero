@@ -37,7 +37,7 @@ namespace AeroTaskbar
         {
             _c = c; _pins = TaskbarPins.Load(c.Paths); _keys = new Shortcuts(c); _osd = new Osd(c); Title = WindowTitle; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; ShowActivated = false; Topmost = true; Focusable = false; WindowStartupLocation = WindowStartupLocation.Manual; Background = Brushes.Transparent; AllowsTransparency = true; FontFamily = new FontFamily("Segoe UI"); FontSize = 12; Foreground = Brushes.White; UseLayoutRounding = true; Height = 48; Width = 1200;
             _event = OnWinEvent; _preview = new Preview(c, this); _tray = new Tray(c, this); _root.Children.Add(_glass); _root.Children.Add(_gloss); var d = new DockPanel { LastChildFill = true }; BuildOrb(); DockPanel.SetDock(_tray, Dock.Right); d.Children.Add(_tray); DockPanel.SetDock(_orb, Dock.Left); d.Children.Add(_orb); _middle.Child = _tasks; _middle.Background = Brushes.Transparent; _middle.ClipToBounds = true; d.Children.Add(_middle); _root.Children.Add(d); Content = _root;
-            MouseRightButtonUp += (s, e) => { if (!e.Handled) BarMenu(); }; _soon.Tick += (s, e) => { _soon.Stop(); Refresh(); }; _titles.Tick += (s, e) => { _titles.Stop(); Refresh(); }; _slow.Tick += (s, e) => { _slow.Stop(); ReadOrder(); }; _tick.Tick += (s, e) => { _tray.Update(); if (_yield && DateTime.UtcNow - _yieldAt > TimeSpan.FromSeconds(12)) _yield = false; KeepAbove(); WatchGuard(); }; _middle.SizeChanged += (s, e) => Refresh(); c.SettingsChanged += () => { Paint(); Refresh(); _tray.Panel.Leave(); if (_h != IntPtr.Zero) { _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _keys.Configure(_h); _tray.Update(); } }; Paint();
+            MouseRightButtonUp += (s, e) => { if (!e.Handled) BarMenu(); }; _soon.Tick += (s, e) => { _soon.Stop(); Refresh(); }; _titles.Tick += (s, e) => { _titles.Stop(); Refresh(); }; _slow.Tick += (s, e) => { _slow.Stop(); ReadOrder(); }; _tick.Tick += (s, e) => { _tray.Beat(); if (_yield && DateTime.UtcNow - _yieldAt > TimeSpan.FromSeconds(12)) _yield = false; KeepAbove(); WatchGuard(); }; _middle.SizeChanged += (s, e) => Refresh(); c.SettingsChanged += () => { Paint(); _drawn = null; Refresh(); _tray.Panel.Leave(); if (_h != IntPtr.Zero) { _tray.Icons.Configure(_c.Settings.AeroPanels, _h); _keys.Configure(_h); _tray.Update(); } }; Paint();
         }
 
         // --- look ------------------------------------------------------------------------------------------------------
@@ -63,7 +63,14 @@ namespace AeroTaskbar
         }
 
         // --- life ------------------------------------------------------------------------------------------------------
+        int _waits;
+        /// <summary>While signing in the taskbar of Windows may not be there yet. This one then waits for up to a minute instead of giving up.</summary>
         public void Begin()
+        {
+            if (_leaving) return; if (SignIn.DesktopReady || _waits++ >= 240) { Start(); return; } if (_waits == 1) _c.Engine.Log.Info("Aero taskbar: waiting for the Windows taskbar.");
+            var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) }; t.Tick += (s, e) => { t.Stop(); Begin(); }; t.Start();
+        }
+        void Start()
         {
             if (WindowsBar.AutoHide) { _c.Engine.Log.Info("Aero taskbar: Windows hides its taskbar automatically, so it is left alone."); Application.Current.Shutdown(); return; }
             Place(); Show(); _h = new WindowInteropHelper(this).Handle; SetWindowLongW(_h, -20, GetWindowLongW(_h, -20) | 0x80 | 0x08000000); // tool window that never takes the focus
@@ -147,7 +154,13 @@ namespace AeroTaskbar
         /// <summary>The taskbar of Windows lists our running program beside the one it stands in for. Here they are one button.</summary>
         bool Twin(App a) { var r = Ours(a); return r != null && Pinned(r) != null; }
         static string Describe(OpenWindow w) { try { if (w.Exe != null) { var d = FileVersionInfo.GetVersionInfo(w.Exe).FileDescription; if (!string.IsNullOrWhiteSpace(d)) return d; } } catch (IOException) { } return w.Title; }
-        void Refresh() { if (!_leaving) Show(Groups()); }
+        string _drawn; double _drawnAt;
+        /// <summary>Windows reports far more than concerns the taskbar, every tooltip that goes for instance. Only when a button would look different are they touched.</summary>
+        void Refresh()
+        {
+            if (_leaving) return; bool titles = _c.Settings.TaskbarCombine == Choice.Never || _c.Settings.TaskbarCombine == Choice.WhenFull; var l = Groups(); var sign = string.Join("\n", l.Select(g => g.Key + "|" + g.Name + "|" + g.Pinned + "|" + (g.App != null) + "|" + string.Join("|", g.Windows.Select(w => w.Handle + (w.Handle == _active ? "*" : "") + (_attention.Contains(w.Handle) ? "!" : "") + (titles ? w.Title : "")))));
+            if (sign == _drawn && _drawnAt == _middle.ActualWidth && _buttons.Values.All(b => b.Picture != null)) { _preview.Update(); return; } _drawn = sign; _drawnAt = _middle.ActualWidth; Show(l);
+        }
         void Show(List<Group> groups)
         {
             bool centre = _c.Settings.TaskbarAlign == Choice.Center, labels = _c.Settings.TaskbarCombine == Choice.Never || _c.Settings.TaskbarCombine == Choice.WhenFull; double room = Math.Max(100, (_middle.ActualWidth > 0 ? _middle.ActualWidth : 800) - 8);

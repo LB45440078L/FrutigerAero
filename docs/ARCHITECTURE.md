@@ -116,6 +116,20 @@ Four parts use the network themselves: Aero Browser, which opens the pages the u
 - **Button size:** Explorer does not notice when `IconSizePreference` is deleted. The engine shows it the Windows default for a moment before removing the value.
 - **Installer rollback:** a per-user package without administrator rights cannot undo its own registration. The theme is therefore applied before the product is registered; otherwise a failure at that point leaves an entry that blocks later installs and only an administrator can remove.
 
+## Signing in
+
+- `SignInFacet` (`src/Core/SignIn.cs`) registers a task "Frutiger Aero <SID>" for the user, with ordinary rights and priority. It runs `FrutigerAero.Agent.exe /signin`.
+- That process ends at once in safe mode, when the theme is off, or when the user has turned the entry off in the settings of Windows. Otherwise it waits for `Progman` and `Shell_TrayWnd`, and lets Explorer start the agent. So the agent, and every program opened from Aero Start, does not belong to the job of the task.
+- The value in the `Run` key stays. Where Windows allows no task, it is the way in; otherwise the second agent sees the mutex and ends.
+- The agent looks after 15 and after 60 seconds whether all parts run. Restoring, removing and `Restore-WindowsLook.ps1` delete the task.
+
+## Resources
+
+- Taskbar, Start and gadgets use `RenderMode.SoftwareOnly` (`AeroApp.Run`). They are small and stand still most of the time; the graphics driver alone costs 50 MB for each process.
+- Nothing asks Windows again and again when Windows can tell: `Sound.Listener` for the volume, network events, window events. `Bar.Refresh` compares before it touches a button.
+- A timer wakes when something is due (`Gadget.Wait`). What does not move is drawn once and kept.
+- `TermView` has one `DrawingVisual` for each line and one for the cursor. A line is drawn again when its number changes.
+
 ## Updates and releases
 
 - The version is written in one place, `Directory.Build.props`. `build.ps1` passes it to the installer.

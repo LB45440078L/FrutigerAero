@@ -129,4 +129,4 @@ Step by step: [How the icons are made](ICONS.md). `AssetForge.exe try <folder> <
 
 ## Artwork
 
-187 program icons and 93 other icons in 9 sizes, 17 pointers, 16 sounds, 8 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.
+187 program icons and 97 other icons in 9 sizes, 17 pointers, 16 sounds, 8 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.

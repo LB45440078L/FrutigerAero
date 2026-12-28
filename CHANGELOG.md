@@ -1,5 +1,25 @@
 # Changes
 
+## 1.12.0 (28 December 2026)
+
+**Fixed**
+
+- **The taskbar, Aero Start and the gadgets are there right after you sign in.** Windows starts the programs in its list one after the other and waits for each. The theme came last, on one PC 72 seconds after signing in. A task of your own account now starts it together with the desktop. It needs no administrator, and is removed with the theme. If you turn "Frutiger Aero" off under Settings, Apps, Startup, it stays off.
+- If a part of the theme is missing after signing in, it is started again. The taskbar waits for the one of Windows instead of giving up.
+- **All folders have the glass picture, in Explorer and on the desktop.** After "Change these too..." ordinary folders showed the picture of Windows 11 from medium size up, because Windows then keeps their picture in another place.
+
+**New**
+
+- **New folders**, drawn in the style of the late 2000s: pale yellow glass, two leaves with tabs, paper with blue labels. Contacts, Favourites, Links, Saved Games and Searches have their own.
+- The Control Panel tells you when the folder picture shared by all programs is from an older version.
+
+**Lighter**
+
+- Taskbar, Aero Start and gadgets are drawn without the graphics card. The gadgets need about 65 MB instead of 120, an open Aero Start 78 instead of 109.
+- The slide show gadget opened a large picture again every few seconds. It now keeps small copies.
+- The taskbar asked for volume and Wi-Fi every five seconds. Windows now tells it about the volume, and Wi-Fi is asked every 30 seconds. Buttons are drawn only when something has changed.
+- Aero Terminal draws only the lines that have changed: a fifth of the work while a program updates one line.
+
 ## 1.11.2 (28 December 2026)
 
 Aero Browser is faster:

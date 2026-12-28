@@ -4,7 +4,12 @@
 # Security shields and warnings of User Account Control are left alone on purpose.
 
 # Folders
-imageres.dll 3,4,5,10,18,115,123,162,181,185,186,1020,1023,5325 = @Apps\folder.ico
+imageres.dll 3,4,5,10,123,162,1020,1023,5325 = @Apps\folder.ico
+imageres.dll 18 = @folder_search.ico
+imageres.dll 115 = @folder_favorites.ico
+imageres.dll 181 = @folder_contacts.ico
+imageres.dll 185 = @folder_links.ico
+imageres.dll 186 = @folder_games.ico
 imageres.dll 6 = @folder_open.ico
 imageres.dll 8,1025 = @folder_search.ico
 imageres.dll 73,74,143 = @folder_network.ico

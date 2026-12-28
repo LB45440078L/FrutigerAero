@@ -14,7 +14,8 @@ namespace FrutigerAero
         [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IDevice { [PreserveSig] int Activate(ref Guid iid, int ctx, IntPtr p, [MarshalAs(UnmanagedType.IUnknown)] out object o); [PreserveSig] int OpenPropertyStore(int access, out IStore s); [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id); }
         [StructLayout(LayoutKind.Sequential, Pack = 4)] struct KEY { public Guid F; public int P; } [StructLayout(LayoutKind.Sequential)] struct VARIANT { public ushort Type, a, b, c; public IntPtr A, B; }
         [ComImport, Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IStore { void GetCount(out int n); void GetAt(int i, out KEY k); [PreserveSig] int GetValue(ref KEY k, out VARIANT v); }
-        [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEndpointVolume { void N1(); void N2(); void N3(); void N4(); [PreserveSig] int SetMasterVolumeLevelScalar(float v, IntPtr c); void N6(); [PreserveSig] int GetMasterVolumeLevelScalar(out float v); void N8(); void N9(); void N10(); void N11(); [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, IntPtr c); [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m); }
+        [ComVisible(true), Guid("657804FA-D6AD-4496-8A60-352752AF4F89"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] public interface INotify { [PreserveSig] int OnNotify(IntPtr data); }
+        [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IEndpointVolume { [PreserveSig] int RegisterControlChangeNotify(INotify n); [PreserveSig] int UnregisterControlChangeNotify(INotify n); void N3(); void N4(); [PreserveSig] int SetMasterVolumeLevelScalar(float v, IntPtr c); void N6(); [PreserveSig] int GetMasterVolumeLevelScalar(out float v); void N8(); void N9(); void N10(); void N11(); [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool m, IntPtr c); [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool m); }
         [ComImport, Guid("C02216F6-8C67-4B5B-9D00-D008E73E0064"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMeter { [PreserveSig] int GetPeakValue(out float p); }
         [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IManager { void N1(); void N2(); [PreserveSig] int GetSessionEnumerator(out ISessions s); }
         [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface ISessions { [PreserveSig] int GetCount(out int n); [PreserveSig] int GetSession(int i, out ISession s); }
@@ -38,6 +39,16 @@ namespace FrutigerAero
         /// <summary>0 to 100, or -1 without a playback device.</summary>
         public static int Volume { get => Try(() => { var v = Get<IEndpointVolume>(Output()); return v != null && v.GetMasterVolumeLevelScalar(out var f) == 0 ? (int)Math.Round(f * 100) : -1; }, -1); set => Try(() => Get<IEndpointVolume>(Output())?.SetMasterVolumeLevelScalar(Math.Max(0, Math.Min(100, value)) / 100f, IntPtr.Zero), null); }
         public static bool Mute { get => Try(() => { var v = Get<IEndpointVolume>(Output()); return v != null && v.GetMute(out var m) == 0 && m; }, false); set => Try(() => Get<IEndpointVolume>(Output())?.SetMute(value, IntPtr.Zero), null); }
+        /// <summary>Windows says when the volume of the playback device changes, so that nobody has to ask again and again. It says so on a thread of its own.</summary>
+        public sealed class Listener : INotify, IDisposable
+        {
+            readonly Action _changed; IEndpointVolume _v; string _id; public Listener(Action changed) { _changed = changed; Follow(); }
+            /// <summary>Goes over to another playback device when the user has chosen one. False when Windows says nothing here.</summary>
+            public bool Follow() => Try(() => { var d = Output(); string id = null; d?.GetId(out id); if (id == _id) return _v != null; Leave(); _id = id; var v = Get<IEndpointVolume>(d); if (v == null || v.RegisterControlChangeNotify(this) != 0) return false; _v = v; return true; }, false);
+            int INotify.OnNotify(IntPtr data) { _changed(); return 0; }
+            void Leave() { var v = _v; _v = null; if (v != null) Try(() => v.UnregisterControlChangeNotify(this), 0); }
+            public void Dispose() => Leave();
+        }
         /// <summary>How loud it is right now, 0 to 1.</summary>
         public static Func<float> Meter() { var m = Try(() => Get<IMeter>(Output()), null); return () => m != null && Try(() => m.GetPeakValue(out var p) == 0 ? p : 0, 0) is float f ? f : 0; }
         public static List<Device> Devices() => Try(() => { var r = new List<Device>(); string now = null; Output()?.GetId(out now); if (All().EnumAudioEndpoints(0, 1, out var c) != 0) return r; c.GetCount(out var n); for (uint i = 0; i < n; i++) if (c.Item(i, out var d) == 0 && d.GetId(out var id) == 0) r.Add(new Device { Id = id, Name = Name(d), Default = id == now }); return r; }, new List<Device>());

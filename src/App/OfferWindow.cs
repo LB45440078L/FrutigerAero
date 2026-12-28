@@ -87,7 +87,7 @@ namespace FrutigerAero.App
                 if (what == "explorer") { if (!AgentControl.ExplorerHoldsOldPart) return 0; step = Step.Explorer; }
                 else if (what == "shared")
                 {
-                    if (!e.LoadSettings().AppIcons || Json.Load<EngineState>(e.Paths.StateFile)?.Phase != EngineState.Applied) return 0; var all = SharedIcons.Waiting(e.Paths); var fresh = all.Where(x => !news.Choice.Offered(x.Item2)).ToList(); if (fresh.Count == 0) return 0;
+                    if (!e.LoadSettings().AppIcons || Json.Load<EngineState>(e.Paths.StateFile)?.Phase != EngineState.Applied) return 0; var all = SharedIcons.AllWaiting(e.Paths); var fresh = all.Where(x => !news.Choice.Offered(x.Item2)).ToList(); if (fresh.Count == 0) return 0;
                     news.Change(c => c.Shared = string.Join("|", (c.Shared ?? "").Split('|').Concat(all.Select(x => x.Item2)).Where(x => x.Length > 0).Distinct())); names = all.Select(x => x.Item1).ToList(); step = Step.Shared; // closing the window is an answer too
                 }
                 else if (!news.Choice.Auto) { if (news.Choice.Asked) return 0; news.Change(c => c.Asked = true); step = Step.Ask; } // closing the window is an answer too

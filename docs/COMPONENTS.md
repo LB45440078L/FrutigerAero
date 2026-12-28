@@ -24,7 +24,7 @@ Tested on build 26300.10253 (Home, x64, one 1920×1200 display). "Pass" means it
 | Shake to minimise | Done | Explorer value | May need signing out and in | Registry only |
 | System, drive and file type icons | Done | `DefaultIcon` | File types that belong to a modern app keep that app's icon. Here that is .txt and .ini, which belong to Notepad | Pass for This PC, Recycle Bin, Network, drive C, .bat and .zip. No change for .txt and .ini |
 | Program icons (96) | Done | Icon of the shortcut; the original file is kept | Store apps keep their own icon in the Windows menus | Pass on copies of 44 real shortcuts: 14 changed, all restored exactly |
-| Shared shortcuts and ordinary folders | Optional | Needs an administrator: shared `.lnk` files and `Shell Icons` for the whole PC | Whether this Windows build uses the folder value is not verified | Refusal without rights tested. The step itself has not been run |
+| Shared shortcuts and ordinary folders | Optional | Needs an administrator: shared `.lnk` files and `Shell Icons` for the whole PC | Programs that ask for previews need the library in Explorer as well | Pass on one PC and on GitHub |
 | File Explorer and Notepad toolbars | Done | DWM acrylic backdrop | The file list and text area stay solid: glass there makes text unreadable | Pass, seen in both |
 | Terminal and consoles | Done | Terminal fragment file, one settings line, console values | Colours chosen in Terminal win | File tests pass. Not seen live |
 | Full right-click menus | Done | Per-user COM override | Needs one Explorer restart | Pass, compared with the modern menu |

@@ -23,6 +23,8 @@ namespace AeroGadgets
         public virtual Geometry Outline => new RectangleGeometry(new Rect(0, 0, W, H), 8, 8);
         public abstract FrameworkElement Build();
         public virtual TimeSpan? Every => null;
+        /// <summary>How long until it wants to be woken again. A clock wakes when the hand moves, not several times in between.</summary>
+        public virtual TimeSpan Wait => Every ?? TimeSpan.FromMinutes(1);
         public virtual void Tick() { }
         /// <summary>Adds rows to the options window; null title rows are free text. Returns false when there is nothing to set.</summary>
         public virtual bool Options(OptionsPanel p) => false;

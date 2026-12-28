@@ -38,7 +38,8 @@ namespace AeroGadgets
 
     sealed class ClockGadget : Gadget
     {
-        public override double H => 148; public override Geometry Outline => new EllipseGeometry(new Point(74, 74), 68, 68); Canvas2 _c; public override TimeSpan? Every => TimeSpan.FromMilliseconds(Seconds ? 250 : 1000); bool Seconds => Data["seconds"] != "0"; int _last = -1;
+        public override double H => 148; public override Geometry Outline => new EllipseGeometry(new Point(74, 74), 68, 68); Canvas2 _c; public override TimeSpan? Every => TimeSpan.FromSeconds(1); public override TimeSpan Wait => Until(DateTime.Now, Seconds); /// <summary>To just after the next second, or the next minute when there is no second hand.</summary>
+        internal static TimeSpan Until(DateTime n, bool seconds) => TimeSpan.FromMilliseconds(seconds ? 1010 - n.Millisecond : 60010 - n.Second * 1000 - n.Millisecond); bool Seconds => Data["seconds"] != "0"; int _last = -1;
         static readonly string[] Faces = { "Water glass", "Porcelain", "Leaf", "Night" };
         TimeZoneInfo Zone { get { try { return Data["zone"] == null ? TimeZoneInfo.Local : TimeZoneInfo.FindSystemTimeZoneById(Data["zone"]); } catch (Exception e) when (e is TimeZoneNotFoundException || e is InvalidTimeZoneException) { return TimeZoneInfo.Local; } } }
         public override FrameworkElement Build() { _c = new Canvas2 { Width = W, Height = H, Paint = Draw }; return _c; }
@@ -115,9 +116,16 @@ namespace AeroGadgets
         void Draw(DrawingContext d) { double k = Data["sample"] == "1" ? 1 : (double)_c.GetValue(NeedleProperty); Dial(d, 50, 68, 47, _from + (_cpu - _from) * k, "CPU"); Dial(d, 110, 40, 35, _fromM + (_mem - _fromM) * k, "RAM"); }
         void Dial(DrawingContext d, double x, double y, double r, double v, string name)
         {
+            var c = new Point(x, y); double q = r - 8.5; if (!_dials.TryGetValue(name, out var dial)) { dial = new DrawingGroup(); using (var p = dial.Open()) Plate(p, x, y, r, name); dial.Freeze(); _dials[name] = dial; } d.DrawDrawing(dial);
+            Pen2.Text(d, Math.Round(v) + "%", x, y + r * .56, r * .29, Brushes.White, FontWeights.SemiBold); double deg = -130 + v * 2.6; d.DrawLine(Pen2.P("#FF7A3C", r * .055), Pen2.On(x, y, deg + 180, r * .14), Pen2.On(x, y, deg, q - r * .1)); d.DrawEllipse(Pen2.V("#FFFFFF", 0, "#8FA3AF", 1), Pen2.P("#80000000", .8), c, r * .1, r * .1); d.DrawGeometry(Pen2.V("#70FFFFFF", 0, "#0CFFFFFF", 1), null, Pen2.Upper(x, y, r - 5, .74));
+        }
+        /// <summary>Everything that never moves. Drawn once.</summary>
+        readonly Dictionary<string, DrawingGroup> _dials = new Dictionary<string, DrawingGroup>();
+        void Plate(DrawingContext d, double x, double y, double r, string name)
+        {
             var c = new Point(x, y); d.DrawEllipse(Pen2.V("#FFFFFF", 0, "#B9CAD4", .48, "#7F95A2", .5, "#E4EDF2", 1), Pen2.P("#A0102838", 1), c, r, r); var dark = new Tint(4, 20, 32); d.DrawEllipse(Pen2.V(Mix(dark, .55), 0, Mix(dark, .9), 1), Pen2.P("#60000000", 1), c, r - 4, r - 4); double q = r - 8.5;
             void Arc(double a, double b, string col) { var g = new StreamGeometry(); using (var s = g.Open()) { s.BeginFigure(Pen2.On(x, y, a, q), false, false); s.ArcTo(Pen2.On(x, y, b, q), new Size(q, q), 0, b - a > 180, SweepDirection.Clockwise, true, true); } var p = Pen2.P(col, r * .085); p.StartLineCap = p.EndLineCap = PenLineCap.Flat; d.DrawGeometry(null, p, g); } Arc(-130, 26, "#6CD94A"); Arc(28, 78, "#F2C52E"); Arc(80, 130, "#F0563A"); for (int i = 0; i <= 10; i++) d.DrawLine(Pen2.P("#D0FFFFFF", i % 5 == 0 ? 1.4 : .7), Pen2.On(x, y, -130 + i * 26, q - r * .07), Pen2.On(x, y, -130 + i * 26, q - r * (i % 5 == 0 ? .2 : .14)));
-            Pen2.Text(d, name, x, y - r * .3, r * .2, new SolidColorBrush(Color.FromArgb(210, 255, 255, 255)), FontWeights.SemiBold); Pen2.Text(d, Math.Round(v) + "%", x, y + r * .56, r * .29, Brushes.White, FontWeights.SemiBold); double deg = -130 + v * 2.6; d.DrawLine(Pen2.P("#FF7A3C", r * .055), Pen2.On(x, y, deg + 180, r * .14), Pen2.On(x, y, deg, q - r * .1)); d.DrawEllipse(Pen2.V("#FFFFFF", 0, "#8FA3AF", 1), Pen2.P("#80000000", .8), c, r * .1, r * .1); d.DrawGeometry(Pen2.V("#70FFFFFF", 0, "#0CFFFFFF", 1), null, Pen2.Upper(x, y, r - 5, .74));
+            Pen2.Text(d, name, x, y - r * .3, r * .2, new SolidColorBrush(Color.FromArgb(210, 255, 255, 255)), FontWeights.SemiBold);
         }
     }
 
@@ -137,10 +145,14 @@ namespace AeroGadgets
         }
         void Pause() { _paused = !_paused; ((TextBlock)_play.Content).Text = _paused ? "\u25B8" : "\u23F8"; _play.ToolTip = _paused ? "Play" : "Pause"; AutomationProperties.SetName(_play, (string)_play.ToolTip); }
         public override void Tick() { if (!_paused && _at >= 0 && _files.Count > 1 && Data["sample"] != "1") Go(1); }
+        /// <summary>A small collection is read from the disk once and kept, as small as it is shown. Opening a large photo again every few seconds was the most expensive thing that all gadgets did together.</summary>
+        const int Keep = 24; int _px; readonly System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource> _kept = new System.Collections.Concurrent.ConcurrentDictionary<string, ImageSource>();
+        static DoubleAnimation Slow(DoubleAnimation a) { Timeline.SetDesiredFrameRate(a, 20); return a; }
         void Go(int step)
         {
-            if (_files.Count == 0 || _busy) return; _busy = true; _at = (_at + step + _files.Count) % _files.Count; var f = _files[_at]; Task.Run(() => { try { return Art.Thumb(f, 480); } catch (Exception e) when (e is IOException || e is NotSupportedException || e is UnauthorizedAccessException || e is ArgumentException || e is OverflowException || e is COMException) { return null; } })
-                .ContinueWith(t => { _busy = false; if (t.Result == null) { _files.Remove(f); if (_files.Count > 0) { _at = Math.Max(-1, _at - 1); Go(1); } return; } _a.Source = _b.Source; _b.Source = t.Result; _b.ToolTip = IOPath.GetFileName(f); _b.BeginAnimation(UIElement.OpacityProperty, Motion.On && _a.Source != null ? Motion.From(0, 1, 700) : null); }, TaskScheduler.FromCurrentSynchronizationContext());
+            if (_files.Count == 0 || _busy) return; _busy = true; _at = (_at + step + _files.Count) % _files.Count; var f = _files[_at]; int px = (int)Math.Ceiling(200 * Data.Scale / 100.0 * VisualTreeHelper.GetDpi(_b).PixelsPerDip); if (px != _px) { _kept.Clear(); _px = px; }
+            Task.Run(() => { if (_kept.TryGetValue(f, out var had)) return had; try { var made = Art.Thumb(f, px); if (_files.Count <= Keep) _kept[f] = made; return made; } catch (Exception e) when (e is IOException || e is NotSupportedException || e is UnauthorizedAccessException || e is ArgumentException || e is OverflowException || e is COMException) { return null; } })
+                .ContinueWith(t => { _busy = false; if (t.Result == null) { _files.Remove(f); if (_files.Count > 0) { _at = Math.Max(-1, _at - 1); Go(1); } return; } _a.Source = _b.Source; _b.Source = t.Result; _b.ToolTip = IOPath.GetFileName(f); _b.BeginAnimation(UIElement.OpacityProperty, Motion.On && _a.Source != null ? Slow(Motion.From(0, 1, 700)) : null); }, TaskScheduler.FromCurrentSynchronizationContext());
         }
         public override bool Options(OptionsPanel p)
         {

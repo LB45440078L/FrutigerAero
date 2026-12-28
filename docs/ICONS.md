@@ -1,6 +1,6 @@
 # How the icons are made
 
-All 280 icons (187 for programs, 93 for folders, drives, files, settings and signs) are drawn by a small program of this project, `tools/AssetForge`. The code was written with Claude, an AI assistant, but no AI image generator was used: nothing was made by describing a picture. No icon was traced, and no file of Windows or of another company was taken over. Each icon is a few lines of code that say **which parts it has, what they are made of and where they lie**. The light is worked out by the computer.
+All 284 icons (187 for programs, 97 for folders, drives, files, settings and signs) are drawn by a small program of this project, `tools/AssetForge`. The code was written with Claude, an AI assistant, but no AI image generator was used: nothing was made by describing a picture. No icon was traced, and no file of Windows or of another company was taken over. Each icon is a few lines of code that say **which parts it has, what they are made of and where they lie**. The light is worked out by the computer.
 
 That is why they look like one family: they stand under the same lamp.
 
@@ -31,7 +31,7 @@ An icon painted by hand needs shine, shadow and edges on every shape, and every 
 | Material | Take it for | Do not take it for |
 |---|---|---|
 | `Glass` | Balls, bubbles, marks, letters that shine | Large flat areas |
-| `Lacquer` | Folders, handles, cases, leaves | Paper |
+| `Lacquer` | Fronts of folders (`FolderFront`: `#FFFBC4` in the light, `#F0BE2E` in the depth, with a white sheen), handles, cases, leaves | Paper |
 | `Porcelain` | White signs on coloured glass | The main body |
 | `Satin` | Drives, plastic, backs of folders | Anything that should gleam |
 | `Paper` | Pages, photos, envelopes | Round bodies |

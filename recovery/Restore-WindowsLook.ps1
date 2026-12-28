@@ -27,6 +27,8 @@ public static void Show()
 }
 '@
     [FA.Bar]::Show()
+    # The task that starts the theme when you sign in. It is your own, so no administrator is needed.
+    try { $t = New-Object -ComObject Schedule.Service; $t.Connect(); $t.GetFolder('\').DeleteTask('Frutiger Aero ' + [Security.Principal.WindowsIdentity]::GetCurrent().User.Value, 0) } catch { } # there is none
 }
 $file = Join-Path $DataFolder 'backup\baseline.json'
 $b = $null

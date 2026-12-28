@@ -22,6 +22,15 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.12.0
+
+| Check | How | Result |
+|---|---|---|
+| Automated suite | 631 tests. 5 need the mail server and were skipped in the last run | 626 pass |
+| Folders | A window of Aero Explorer on a PC with the administrator step, before and after | Before: 23 folders with the look of Windows 11. After: none |
+| Start at sign-in | A task made, run and removed on a real PC. On GitHub: agent ended, task run, all parts back, switch of Windows respected, task gone after removal | See the workflow |
+| Terminal | One line changes ten times a second | 20 ms of CPU per second, before 100 |
+
 ## Version 1.10.1
 
 | Check | How | Result |

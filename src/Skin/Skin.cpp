@@ -54,6 +54,7 @@ static HRESULT WINAPI MyDrawEx(HTHEME t, HDC dc, int part, int state, LPCRECT r,
 // The shell keeps one list of icons per process, filled from a cache that all programs share. Only the list of this process is changed,
 // through its documented interface, so the shared cache and all other programs keep the original pictures.
 struct Entry { std::wstring lib; int id; std::wstring file; int from; std::wstring ext; HICON old[4]; }; static std::vector<Entry>* g_map; static std::map<std::pair<std::wstring, int>, size_t>* g_byId;
+static std::wstring g_folder[2]; static HICON g_folderOld[2][4]; // the ordinary folder, closed and open
 static const int Lists[]{ SHIL_SMALL, SHIL_LARGE, SHIL_EXTRALARGE, SHIL_JUMBO }; static volatile bool g_icons = false; 
 /// The list of the largest icons refuses to be changed. For it we remember which picture belongs to which place, and step in where it draws (see "largest icons").
 struct Big { std::wstring file; int from; HICON icon; }; static std::map<int, Big>* g_places; static std::map<std::pair<int, int>, std::vector<DWORD>>* g_sizes; static SRWLOCK g_bigLock = SRWLOCK_INIT;
@@ -71,7 +72,7 @@ static void ReadIcons() // Assets\Icons\icons.map, next to this library
         if (!wcscmp(lib, L"ext")) { wchar_t* n2 = nullptr; for (wchar_t* i = wcstok_s(ids, L",", &n2); i; i = wcstok_s(nullptr, L",", &n2)) map->push_back(Entry{ lib, 0, file, from, i, {} }); continue; }
         wchar_t* next = nullptr; for (wchar_t* i = wcstok_s(ids, L",", &next); i; i = wcstok_s(nullptr, L",", &next)) { (*by)[{ lib, _wtoi(i) }] = map->size(); map->push_back(Entry{ lib, _wtoi(i), file, from, L"", {} }); }
     }
-    fclose(f); g_byId = by; g_map = map;
+    fclose(f); g_folder[0] = root + L"Apps\\folder.ico"; g_folder[1] = root + L"folder_open.ico"; g_byId = by; g_map = map;
 }
 /// The place in the icon list of a file type that belongs to an app from the Store. Types that belong to any other program keep its icon.
 static int OfType(const std::wstring& ext)
@@ -79,13 +80,16 @@ static int OfType(const std::wstring& ext)
     wchar_t id[200]; DWORD n = 200; if (FAILED(AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_PROGID, ext.c_str(), nullptr, id, &n)) || _wcsnicmp(id, L"AppX", 4)) return -1;
     SHFILEINFOW f{}; return SHGetFileInfoW((L"x" + ext).c_str(), FILE_ATTRIBUTE_NORMAL, &f, sizeof f, SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES) ? f.iIcon : -1;
 }
+/// The place of an ordinary folder. It is usually the one of shell32.dll, 4, but a value for the whole PC ("Shell Icons") can point elsewhere, also our own.
+static int Ordinary(bool open) { SHFILEINFOW f{}; return SHGetFileInfoW(L"x", FILE_ATTRIBUTE_DIRECTORY, &f, sizeof f, SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES | (open ? SHGFI_OPENICON : 0)) ? f.iIcon : -1; }
+
 static void PutIcons(bool ours, int first, int last) // which of the four sizes
 {
     if (!g_map) return;
     for (int l = first; l <= last; l++)
     {
         const bool big = Lists[l] == SHIL_JUMBO; if (big && !ours) continue; IImageList* list = nullptr; if (FAILED(SHGetImageList(Lists[l], IID_PPV_ARGS(&list)))) continue; int cx = 32, cy; list->GetIconSize(&cx, &cy);
-        std::map<int, const Entry*> lead; std::set<int> mixed; // several types of one app can share a place in the list; when they ask for different pictures, a neutral one goes there
+        std::set<int> used; std::map<int, const Entry*> lead; std::set<int> mixed; // several types of one app can share a place in the list; when they ask for different pictures, a neutral one goes there
         if (ours) for (auto& e : *g_map) if (!e.ext.empty()) { int at = OfType(e.ext); if (at < 0) continue; auto f = lead.emplace(at, &e); if (!f.second && f.first->second->file != e.file) mixed.insert(at); }
         for (auto& e : *g_map)
         {
@@ -96,8 +100,14 @@ static void PutIcons(bool ours, int first, int last) // which of the four sizes
                 int at = OfType(e.ext); if (at < 0 || lead[at] != &e) continue; bool media = e.file.find(L"audio") != std::wstring::npos || e.file.find(L"video") != std::wstring::npos, one = !mixed.count(at); const std::wstring file = one ? e.file : media ? L"C:\\Windows\\SystemResources\\wmploc.dll.mun" : L"C:\\Windows\\System32\\shell32.dll"; int from = one ? e.from : media ? 730 : 1;
                 if (big) { Place(at, file, from); continue; } HICON was = nullptr; list->GetIcon(at, ILD_TRANSPARENT, &was); if (HICON i = Load(file, from, cx)) { int o; list->ReplaceIcon(at, i, &o); DestroyIcon(i); e.old[l] = was; } else if (was) DestroyIcon(was); continue;
             }
-            std::wstring lib = L"C:\\Windows\\System32\\" + e.lib; int at = Shell_GetCachedImageIndexW(lib.c_str(), -e.id, 0); if (at < 0) continue; if (big) { Place(at, e.file, e.from); continue; } std::wstring mun = L"C:\\Windows\\SystemResources\\" + e.lib + L".mun";
+            std::wstring lib = L"C:\\Windows\\System32\\" + e.lib; int at = Shell_GetCachedImageIndexW(lib.c_str(), -e.id, 0); if (at < 0) continue; used.insert(at); if (big) { Place(at, e.file, e.from); continue; } std::wstring mun = L"C:\\Windows\\SystemResources\\" + e.lib + L".mun";
             HICON i = ours ? Load(e.file, e.from, cx) : Load(mun, e.id, cx); if (!i) continue; int o; list->ReplaceIcon(at, i, &o); DestroyIcon(i);
+        }
+        for (int open = 0; open < 2; open++)
+        {
+            int at = Ordinary(open != 0), o; HICON& old = g_folderOld[open][l]; if (at < 0 || g_folder[open].empty() || used.count(at)) continue; if (big) { Place(at, g_folder[open], 0); continue; }
+            if (!ours) { if (old) { list->ReplaceIcon(at, old, &o); DestroyIcon(old); old = nullptr; } continue; } if (!g_icons) break;
+            used.insert(at); HICON was = nullptr; list->GetIcon(at, ILD_TRANSPARENT, &was); if (HICON i = Load(g_folder[open], 0, cx)) { list->ReplaceIcon(at, i, &o); DestroyIcon(i); if (old) DestroyIcon(old); old = was; } else if (was) DestroyIcon(was);
         }
         list->Release();
     }
@@ -242,6 +252,6 @@ extern "C" __declspec(dllexport) HHOOK WINAPI SkinAttach(DWORD thread)
 }
 extern "C" __declspec(dllexport) void WINAPI SkinDetach(HHOOK h) { UnhookWindowsHookEx(h); }
 /// For our own programs: styles this process for as long as it runs. Bits returned: 1 controls, 2 icons.
-extern "C" __declspec(dllexport) int WINAPI SkinHere() { if (!InterlockedExchange(&g_started, 1)) { Install(); PutIcons(true, 0, 0); if (g_icons) Tables(true); if (HANDLE t = CreateThread(nullptr, 0, Rest, nullptr, 0, nullptr)) CloseHandle(t); } return (h_draw.target ? 1 : 0) | (g_icons ? 2 : 0) | (h_drawEx.target ? 4 : 0) | (h_image.target ? 8 : 0); }
+extern "C" __declspec(dllexport) int WINAPI SkinHere() { if (!InterlockedExchange(&g_started, 1)) { Install(); PutIcons(true, 3, 3); PutIcons(true, 0, 0); /* the places of the large ones before the first window asks, or it keeps the pictures of Windows */ if (g_icons) Tables(true); if (HANDLE t = CreateThread(nullptr, 0, Rest, nullptr, 0, nullptr)) CloseHandle(t); } return (h_draw.target ? 1 : 0) | (g_icons ? 2 : 0) | (h_drawEx.target ? 4 : 0) | (h_image.target ? 8 : 0); }
 
 BOOL WINAPI DllMain(HINSTANCE m, DWORD why, void*) { if (why == DLL_PROCESS_ATTACH) { g_self = m; DisableThreadLibraryCalls(m); } return TRUE; }

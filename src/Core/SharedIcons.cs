@@ -30,6 +30,15 @@ namespace FrutigerAero
         /// <summary>Shortcuts that belong to all users and still have another icon, although the theme has one for them: their names and the names of the icons. Only reads.</summary>
         public static List<Tuple<string, string>> Waiting(ProductPaths p, IEnumerable<string> roots = null, string dir = null) => Plan(roots ?? Roots, dir ?? Dir).Select(x => Tuple.Create(Path.GetFileNameWithoutExtension(x.Item1.Path), Path.GetFileNameWithoutExtension(x.Item2))).Where(x => File.Exists(AppIcons.FileOf(p, x.Item2))).GroupBy(x => x.Item2).Select(g => g.First()).ToList(); // what lies on the desktop comes first, because the user sees it all the time
 
+        /// <summary>The folder picture that all programs share was put there by an older version and looks different by now. Only reads. The key holds the size, so that the user is asked once for each new picture.</summary>
+        public static Tuple<string, string> OldFolder(ProductPaths p, string dir = null)
+        {
+            var now = AppIcons.FileOf(p, "folder"); var there = Path.Combine(dir ?? Dir, "folder.ico"); try { if (!File.Exists(there) || !File.Exists(now)) return null; var a = File.ReadAllBytes(now); return a.SequenceEqual(File.ReadAllBytes(there)) ? null : Tuple.Create("Ordinary folders", "folder-" + a.Length); }
+            catch (Exception e) when (Odd(e)) { return null; }
+        }
+        /// <summary>Everything that waits for the administrator step.</summary>
+        public static List<Tuple<string, string>> AllWaiting(ProductPaths p) { var l = Waiting(p); var f = OldFolder(p); if (f != null) l.Insert(0, f); return l; }
+
         /// <summary>Answers of the elevated part. <see cref="Partly"/>: it ran, but some shortcuts could not be saved.</summary>
         public const int Done = 0, Partly = 3, Refused = -1;
         /// <summary>What can go wrong with one shortcut. It must not stop the others. ArgumentException: a path with characters that no path may have, such as quotes.</summary>

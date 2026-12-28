@@ -66,6 +66,14 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+### Version 1.12.0
+
+| Problem | Solution |
+|---|---|
+| After a restart the taskbar and the gadgets were missing for more than a minute. The event log of Windows showed why: entries of the `Run` key are started one after another, and one of them took 21 seconds | A task at sign-in, see [Architecture](ARCHITECTURE.md#signing-in) |
+| Most folders kept the look of Windows 11. The administrator step moves them from place 4 to another one in the icon list; the library knew only the first, so it did not recognise requests for previews. `Test-Folders.ps1` fails with the old library on such a PC | The library asks Windows for the place of an ordinary folder. The large pictures are ready before the first window asks |
+| The gadgets used more CPU than all other parts together. Measured one by one: the slide show 7.3 ms per second, the meter 1.0, the clock too little to measure | It opened a 3840-pixel JPEG for a picture 140 pixels wide, every 15 seconds. Small copies are kept |
+
 ### Version 1.10.1
 
 | Problem | Solution |
@@ -145,7 +153,8 @@ Engine, agent, settings app, Aero Start, Aero Search, Aero Gadgets, Aero Flip, s
 - Install a program with the real winget from the Store.
 - Also untested: Terminal glass, the administrator step, "Search here" in Explorer, dragging gadgets, Show desktop, shake.
 - Test on Windows 11 Pro, other builds, ARM64 and several displays.
-- Test sign-out, restart, battery mode, and a real Windows update.
+- Sign in with 1.12.0 on a real PC. The task was only run by hand and on GitHub.
+- Test battery mode, and a real Windows update.
 - Listen to Narrator and other screen readers. Names, headings and announcements were checked by program only.
 - Try Aero Mail with real mailboxes, and decide whether to register it with Microsoft and Google.
 - Sign the programs and the installer. This needs a code-signing certificate.

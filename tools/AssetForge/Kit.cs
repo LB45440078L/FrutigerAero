@@ -35,8 +35,16 @@ namespace AssetForge
         public static void Leaf(Scene s) { s.Lacquer(LeafShape, "#CFF77A", "#2C9A28", 24, 1.2); if (!s.Small) s.Add(Tube("M90,180 C108,140 136,108 172,78 M114,144 L112,118 M134,120 L134,98 M114,144 L140,146 M136,120 L160,122", 4), Mat.Flat, "#F4FFE0", "#F4FFE0", 1, 0, .8); }
         /// <summary>The mark of the product: a leaf in a ball of water.</summary>
         public static void Orb(Scene s) { s.Ground(128, 238, 62, 1, "#59D2F2").Glass(El(128, 126, 111, 111), "#5CE3F5", "#07508F", 104); s.At(128, 128, s.Small ? 1.12 : 1, Leaf); }
-        public static void FolderBack(Scene s) => s.Ground(128, 222, 108).Add(G("M22,56 Q22,42 36,42 L92,42 Q101,42 106,50 L114,62 L212,62 Q226,62 226,76 L226,200 L22,200 Z"), Mat.Satin, "#F3BF4C", "#B9760F", 7, 0).Paper(RR(36, 74, 184, 120, 4), 1);
-        public static void FolderFront(Scene s) => s.Lacquer(G("M10,112 Q9,98 23,98 L233,98 Q247,98 246,112 L238,206 Q236,220 222,220 L34,220 Q20,220 18,206 Z"), "#FFEB9C", "#EE9F16", 13, 1.4);
+        // The folder of the glass years: pale yellow, two leaves with tabs, paper with a blue label between them, and a front that catches the light in a curve.
+        public const string Lit = "#FFFBC4", Deep = "#F0BE2E", Edge = "#D99A1C";
+        public static readonly Geometry FolderFace = G("M13,112 Q12,98 26,98 L230,98 Q244,98 243,112 L236,209 Q235,223 221,223 L35,223 Q21,223 20,209 Z");
+        public static void FolderBack(Scene s)
+        {
+            s.Ground(128, 225, 108).Add(G("M24,46 Q24,34 36,34 L90,34 Q99,34 103,42 L108,52 L208,52 Q220,52 220,64 L220,204 L24,204 Z"), Mat.Lacquer, "#FFF0A0", Edge, 7, 0);
+            s.Paper(RR(36, 60, 176, 130, 4), .8); if (s.Small) s.Add(RR(120, 64, 78, 14, 2), Mat.Flat, "#3FA9E0", "#3FA9E0", 1, 0); else s.Add(RR(46, 67, 34, 9, 2), Mat.Flat, "#2E9BD8", "#2E9BD8", 1, 0).Add(RR(86, 67, 62, 9, 2), Mat.Flat, "#B9D6E6", "#B9D6E6", 1, 0);
+            s.Add(G("M20,94 Q20,82 32,82 L142,82 L148,72 Q151,67 158,67 L212,67 Q224,67 224,79 L224,206 L20,206 Z"), Mat.Lacquer, Lit, Deep, 7, .9); if (!s.Small) s.Paper(RR(160, 74, 54, 16, 3), .3).Add(RR(165, 79, 24, 7, 2), Mat.Flat, "#2E9BD8", "#2E9BD8", 1, 0);
+        }
+        public static void FolderFront(Scene s) => s.Lacquer(FolderFace, Lit, Deep, 12, 1.4).Add(One(And(FolderFace, G("M0,90 L256,90 L256,118 C190,124 120,150 60,226 L0,226 Z"))), Mat.Flat, "#FFFFFF", "#FFFFFF", 1, 0, s.Small ? .22 : .30);
         /// <summary>A folder with something leaning against it.</summary>
         public static Action<Scene> Folder(Action<Scene> what = null, double cx = 172, double cy = 158, double k = .56) => s => { FolderBack(s); FolderFront(s); if (what != null) s.At(s.Small ? 158 : cx, s.Small ? 154 : cy, s.Small ? Math.Max(.72, k * 1.18) : k, what); };
         public static Action<Scene> Page(Action<Scene> what = null) => s => { double x = s.Small ? 34 : 46, r = s.Small ? 222 : 210; s.Ground(128, 236, 72); s.Paper(Poly(x, 14, r - 52, 14, r, 66, r, 234, x, 234), 0); what?.Invoke(s); s.Add(G(F($"M{r - 52},14 L{r},66 L{r - 44},66 Q{r - 52},66 {r - 52},58 Z")), Mat.Satin, "#FFFFFF", "#9FC2D6", 4, .8); };

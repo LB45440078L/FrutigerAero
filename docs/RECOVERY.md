@@ -10,7 +10,7 @@ Try these in order. Each one puts back the settings saved before the first chang
 
 4. **Uninstall** from Settings > Apps.
 
-In Safe Mode the theme's background program does not start, and steps 2 and 3 can be used. Safe Mode itself was not tested.
+In Safe Mode the theme's background program does not start, neither from the list of programs nor from its task, and steps 2 and 3 can be used. Safe Mode itself was not tested.
 
 If only one program looks or behaves wrong, turn off **Other programs** > **Aero buttons, scroll bars and icons**. If folders do not open, press Windows+R, enter `explorer`, and turn off **File Explorer** > **Open folders in Aero Explorer**.
 

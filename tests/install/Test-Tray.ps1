@@ -29,6 +29,7 @@ $env:FRUTIGER_AERO_DATA = "$Out\data"; $bar = Start-Process "$Stage\AeroTaskbar.
 try
 {
     $w = Wait-For { Get-Mine 'Aero taskbar' } 20; Test-That 'the taskbar is shown' $w; Start-Sleep 3; Save-Screen 'bar'
+    $c0 = $bar.TotalProcessorTime.TotalMilliseconds; Start-Sleep 20; $bar.Refresh(); $use = ($bar.TotalProcessorTime.TotalMilliseconds - $c0) / 20; $mem = $bar.PrivateMemorySize64 / 1MB; Test-That ('at rest it needs little: {0:0.0} ms of CPU per second, {1:0} MB' -f $use, $mem) ($use -lt 40 -and $mem -lt 160)
     Test-That 'the listener is inside Explorer' (Wait-For { (Get-Process -Id $shell).Modules.ModuleName -contains 'AeroTray.dll' })
     $buttons = @($w.FindAll($all, (Is $A::ControlTypeProperty ([Windows.Automation.ControlType]::Button)))); $buttons | ForEach-Object { "      $($_.Current.Name)" }
     function Get-Button([string]$start) { $buttons | Where-Object { $_.Current.Name -like "$start*" } | Select-Object -First 1 }
