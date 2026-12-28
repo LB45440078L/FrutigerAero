@@ -1,39 +1,67 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Windows; using System.Windows.Media; using static AssetForge.Draw; using D = System.Windows.Media.DrawingContext;
 namespace AssetForge
 {
-    /// <summary>Glass pointers on a 64-unit canvas. White body, aqua light, dark outline: visible on any background.</summary>
+    /// <summary>
+    /// Pointers on a 64-unit canvas. The bodies are lit by the lamp of the icons (<see cref="Scene"/>). Unlike icons they have a dark line around them,
+    /// because a pointer has to be seen on every ground, and it must not be missed for a moment.
+    /// </summary>
     static class Pointers
     {
-        const double Cv = 64; static readonly int[] Sizes = { 32, 48, 64, 96, 128 }; const int Frames = 18;
-        const string ArrowPath = "M4,3 L4,45 L14,36.5 L21,52.5 L29,49 L22,33.5 L35.5,33 Z";
-        static void Body(D d, Geometry g, double w = 2.6)
+        const double Cv = 64; const string Line = "#0B3E5E"; static readonly int[] Sizes = { 32, 48, 64, 96, 128 }, Moving = { 32, 48, 64, 96 }; const int Frames = 30, Jiffies = 2; // one turn a second, 30 pictures a second
+        static readonly Geometry ArrowShape = G("M4,3 C3.6,2 4.8,1.7 5.6,2.4 L31.6,26.4 C32.6,27.4 32.2,28.6 30.8,28.7 L20.2,29.4 L26,41.6 C26.4,42.6 26,43.4 25.2,43.8 L20.8,45.8 C19.8,46.2 19,45.8 18.6,44.9 L13,32.4 L6,38.9 C5,39.8 4,39.4 4,38 Z");
+        static Geometry Big(Geometry g) { var c = g.GetFlattenedPathGeometry(.01, ToleranceType.Absolute).Clone(); c.Transform = new ScaleTransform(4, 4); return c.GetFlattenedPathGeometry(.05, ToleranceType.Absolute); }
+        static readonly Dictionary<string, Action<D>> Lit = new Dictionary<string, Action<D>>();
+        /// <summary>A lit body with its shadow on the desktop and the line around it. Every body is worked out once and used for all sizes.</summary>
+        static void Body(D d, string name, Geometry g, string lit = "#FFFFFF", string deep = "#86CDF0", double round = 34, double line = 2.6, Mat mat = null, string edge = Line)
         {
-            d.PushTransform(new TranslateTransform(1.6, 2.2)); d.DrawGeometry(S("#05202E", .22), new Pen(S("#05202E", .12), 3), g); d.Pop();
-            d.Fill(L(70, "#FFFFFF", 0, "#EAFBFF", .45, "#9BDDF5", 1), g); d.Line(new Pen(S("#0B3E5E"), w) { LineJoin = PenLineJoin.Round }, g);
+            d.PushTransform(new TranslateTransform(1.4, 2)); d.DrawGeometry(S("#05202E", .20), new Pen(S("#05202E", .10), line + 1.6) { LineJoin = PenLineJoin.Round }, g); d.Pop(); d.Line(new Pen(S(edge), line) { LineJoin = PenLineJoin.Round }, g);
+            if (!Lit.TryGetValue(name, out var a)) Lit[name] = a = Scene.Of(s => s.Add(Big(g), mat ?? Mat.Glass, lit, deep, round, 0)); d.PushTransform(new ScaleTransform(.25, .25)); a(d); d.Pop();
         }
-        static void Arrow(D d) { d.PushTransform(new ScaleTransform(.84, .84, 4, 3)); Body(d, G(ArrowPath), 3); d.Line(Pn("#FFFFFF", 1.4, .95), G("M7,9 L7,38 L14,32.4")); d.Pop(); }
-        static void Ring(D d, double cx, double cy, double r, double ph)
+        static void Arrow(D d) => Body(d, "arrow", ArrowShape);
+        static Geometry Ring(double x, double y, double r, double w) => Minus(El(x, y, r + w / 2, r + w / 2), El(x, y, r - w / 2, r - w / 2));
+        static Geometry Double(double angle) => Kit.Turn(Kit.Soft(G("M32,5.5 L42,17 L35.4,17 L35.4,47 L42,47 L32,58.5 L22,47 L28.6,47 L28.6,17 L22,17 Z"), 1.6), angle, 32, 32);
+
+        /// <summary>The ring at rest and the ring full of light. A moving picture shows the second one through a window that runs round.</summary>
+        static Action<D, bool> Wheel(string name, double x, double y, double r, double w, Action<D> under = null) => (d, on) =>
         {
-            d.DrawEllipse(null, new Pen(S("#0B3E5E", .5), r * .52), new Point(cx, cy), r, r); d.DrawEllipse(null, new Pen(S("#D9F6FF", .95), r * .4), new Point(cx, cy), r, r); const int n = 40;
-            for (int i = 0; i < n; i++) { double k = i / (double)n, a = (ph + k * .8) * 2 * Math.PI, b = a + 2 * Math.PI * .8 / n * 1.5; d.DrawLine(new Pen(new SolidColorBrush(Color.FromArgb((byte)(255 * k), (byte)(90 - 80 * k), (byte)(215 - 60 * k), (byte)(190 + 30 * k))), r * .4), new Point(cx + r * Math.Cos(a), cy + r * Math.Sin(a)), new Point(cx + r * Math.Cos(b), cy + r * Math.Sin(b))); }
-            d.DrawEllipse(null, new Pen(S("#FFFFFF", .55), r * .09), new Point(cx, cy - r * .05), r * 1.06, r * 1.06);
+            under?.Invoke(d); if (on) Body(d, name + "1", Ring(x, y, r, w), "#3FC0FF", "#063F9E", w * .8, w * .28, Mat.Lacquer); else Body(d, name + "0", Ring(x, y, r, w), "#FFFFFF", "#E4F1F7", w * 2, w * .28);
+        };
+        static byte[] Turned(byte[] rest, byte[] light, int n, double x, double y, double reach, double ph)
+        {
+            var o = (byte[])rest.Clone(); double u = n / Cv; for (int j = 0; j < n; j++) for (int i = 0; i < n; i++)
+            {
+                double dx = (i + .5) / u - x, dy = (j + .5) / u - y; if (dx * dx + dy * dy > reach * reach) continue; double behind = ph - Math.Atan2(dy, dx) / (2 * Math.PI) - .25; behind -= Math.Floor(behind);
+                double k = behind > .97 ? (behind - .97) / .03 : behind < .78 ? Math.Pow(1 - behind / .78, 1.25) : 0, glow = behind < .10 ? (1 - behind / .10) * .5 : behind > .97 ? (behind - .97) / .03 * .5 : 0; int q = (j * n + i) * 4; double a0 = rest[q + 3] / 255.0, a1 = light[q + 3] / 255.0, a = a0 + (a1 - a0) * k; if (a <= 0) continue;
+                for (int c = 0; c < 3; c++) { double v = (rest[q + c] * a0 * (1 - k) + light[q + c] * a1 * k) / a; v += (255 - v) * glow * Math.Min(1, v / 150); o[q + c] = (byte)Math.Max(0, Math.Min(255, v + .5)); } o[q + 3] = (byte)(a * 255 + .5);
+            }
+            return o;
         }
-        static Geometry Double(double angle) { var g = G("M32,4 L43,17 L36,17 L36,47 L43,47 L32,60 L21,47 L28,47 L28,17 L21,17 Z").Clone(); g.Transform = new RotateTransform(angle, 32, 32); return g; }
         public static void Write(string dir, bool preview)
         {
-            void Cur(string n, double hx, double hy, Action<D> p) { if (preview) File.WriteAllBytes(Path.Combine(dir, n + ".png"), Png(Raster(p, 96, Cv), 96)); else File.WriteAllBytes(Path.Combine(dir, n + ".cur"), IconFile(s => Raster(p, s, Cv), Sizes, new Point(hx, hy), Cv)); }
-            void An(string n, double hx, double hy, Action<D, double> p) { if (preview) { File.WriteAllBytes(Path.Combine(dir, n + ".png"), Png(Raster(d => p(d, .3), 96, Cv), 96)); return; } var fr = new List<byte[]>(); for (int i = 0; i < Frames; i++) { double ph = i / (double)Frames; fr.Add(IconFile(s => Raster(d => p(d, ph), s, Cv), new[] { 32, 48, 64 }, new Point(hx, hy), Cv)); } File.WriteAllBytes(Path.Combine(dir, n + ".ani"), Ani(fr, 3)); }
-            Cur("aero_arrow", 4, 3, Arrow); An("aero_busy", 32, 32, (d, ph) => Ring(d, 32, 32, 19, ph)); An("aero_working", 4, 3, (d, ph) => { Arrow(d); Ring(d, 47, 20, 9.5, ph); });
-            Cur("aero_help", 4, 3, d => { Arrow(d); d.DrawEllipse(R(.4, .25, .85, "#C9F7FF", 0, "#2FA3DF", .6, "#0B5A9E", 1), Pn("#0B3E5E", 1.6), new Point(47, 17), 13, 13); d.Txt("?", 47, 16.5, 21, "#FFFFFF", FontWeights.Bold); });
-            Cur("aero_ns", 32, 32, d => Body(d, Double(0))); Cur("aero_we", 32, 32, d => Body(d, Double(90))); Cur("aero_nwse", 32, 32, d => Body(d, Double(-45))); Cur("aero_nesw", 32, 32, d => Body(d, Double(45)));
-            Cur("aero_move", 32, 32, d => Body(d, G("M32,3 L42,14 L35.5,14 L35.5,28.5 L50,28.5 L50,22 L61,32 L50,42 L50,35.5 L35.5,35.5 L35.5,50 L42,50 L32,61 L22,50 L28.5,50 L28.5,35.5 L14,35.5 L14,42 L3,32 L14,22 L14,28.5 L28.5,28.5 L28.5,14 L22,14 Z")));
-            Cur("aero_up", 32, 4, d => Body(d, G("M32,4 L46,21 L37,21 L37,56 L27,56 L27,21 L18,21 Z")));
-            Cur("aero_no", 32, 32, d => { var g = Minus(El(32, 32, 24, 24), El(32, 32, 15.5, 15.5)); var bar = G("M26,8 h9 v48 h-9 Z").Clone(); bar.Transform = new RotateTransform(-45, 32, 32); g = Or(g, And(bar, El(32, 32, 20, 20))); d.PushTransform(new TranslateTransform(1.2, 2)); d.Fill(S("#200", .25), g); d.Pop(); d.Fill(L(90, "#FF9A86", 0, "#E23A24", .5, "#A8160C", 1), g); d.Fill(L(90, "#FFFFFF@.6", 0, "#FFFFFF@0", 1), And(g, El(32, 18, 24, 12))); d.Line(new Pen(S("#FFFFFF"), 1.6), g); });
-            Cur("aero_text", 32, 32, d => { var g = G("M22,8 C27,8 30,9 32,12 C34,9 37,8 42,8 L42,12 C37,12 34,14 34,18 L34,46 C34,50 37,52 42,52 L42,56 C37,56 34,55 32,52 C30,55 27,56 22,56 L22,52 C27,52 30,50 30,46 L30,18 C30,14 27,12 22,12 Z"); d.Line(new Pen(S("#FFFFFF", .95), 4) { LineJoin = PenLineJoin.Round }, g); d.Fill(S("#0B3E5E"), g); });
-            Cur("aero_cross", 32, 32, d => { var g = G("M30.5,6 h3 v24.5 h24.5 v3 h-24.5 v24.5 h-3 v-24.5 h-24.5 v-3 h24.5 Z"); d.Line(new Pen(S("#FFFFFF", .95), 3.4), g); d.Fill(S("#0B3E5E"), g); });
-            Cur("aero_link", 23, 5, d => { Body(d, G("M19,9 C19,3.5 27,3.5 27,9 L27,25 C28,22.5 34,22.5 34.5,27 C36,24.5 41.5,25 42,29.5 C44,27.5 49,28.5 49,33 L49,43 C49,53 43,59 34,59 C26,59 22,56 18,50 L8.5,36.5 C5.5,32 11.5,27.5 15.5,31.5 L19,35.5 Z"), 2.4); d.Line(Pn("#0B3E5E", 1.8, .6), G("M27,25 L27,36 M34.5,27 L34.5,37 M42,29.5 L42,38")); d.Line(Pn("#FFFFFF", 1.4, .95), G("M21.7,9.5 L21.7,38")); });
-            Cur("aero_pen", 5, 59, d => { Body(d, G("M5,59 L10,43 L44,9 C47,6 50,6 53,9 L55,11 C58,14 58,17 55,20 L21,54 Z"), 2.2); d.Fill(S("#0B3E5E"), G("M5,59 L8,49.5 L14.5,56 Z")); d.Fill(L(45, "#8BE36B", 0, "#2E9E3E", 1), G("M40,13 L51,24 L47,28 L36,17 Z")); });
-            Console.WriteLine("15 pointers");
+            int count = 0; void Cur(string n, double hx, double hy, Action<D> p) { count++; if (preview) foreach (var s in new[] { 32, 48, 128 }) File.WriteAllBytes(Path.Combine(dir, n + "-" + s + ".png"), Png(Raster(p, s, Cv), s)); else File.WriteAllBytes(Path.Combine(dir, n + ".cur"), IconFile(s => Raster(p, s, Cv), Sizes, new Point(hx, hy), Cv)); }
+            void An(string n, double hx, double hy, double x, double y, double reach, Action<D, bool> p)
+            {
+                count++; var rest = new Dictionary<int, byte[]>(); var light = new Dictionary<int, byte[]>(); foreach (var s in preview ? new[] { 32, 48, 128 } : Moving) { rest[s] = Raster(d => p(d, false), s, Cv); light[s] = Raster(d => p(d, true), s, Cv); }
+                if (preview) { foreach (var s in rest.Keys) File.WriteAllBytes(Path.Combine(dir, n + "-" + s + ".png"), Png(Turned(rest[s], light[s], s, x, y, reach, .62), s)); return; }
+                File.WriteAllBytes(Path.Combine(dir, n + ".ani"), Ani(Enumerable.Range(0, Frames).Select(i => IconFile(s => Turned(rest[s], light[s], s, x, y, reach, i / (double)Frames), Moving, new Point(hx, hy), Cv)).ToList(), Jiffies));
+            }
+            Cur("aero_arrow", 4, 2.4, Arrow); An("aero_busy", 32, 32, 32, 32, 32, Wheel("busy", 32, 32, 18.5, 9.5)); An("aero_working", 4, 2.4, 46, 17, 15.5, Wheel("work", 46, 17, 9.4, 6, Arrow));
+            Cur("aero_help", 4, 2.4, d => { Arrow(d); Body(d, "help", El(46, 17, 12.5, 12.5), "#7BE0FF", "#0B57B0", 48, 2.2); d.Txt("?", 46, 16.6, 19, "#FFFFFF", FontWeights.Bold); });
+            Cur("aero_ns", 32, 32, d => Body(d, "ns", Double(0))); Cur("aero_we", 32, 32, d => Body(d, "we", Double(90))); Cur("aero_nwse", 32, 32, d => Body(d, "nwse", Double(-45))); Cur("aero_nesw", 32, 32, d => Body(d, "nesw", Double(45)));
+            Cur("aero_move", 32, 32, d => Body(d, "move", Kit.Soft(G("M32,4.5 L41,14.5 L35.4,14.5 L35.4,28.6 L49.5,28.6 L49.5,23 L59.5,32 L49.5,41 L49.5,35.4 L35.4,35.4 L35.4,49.5 L41,49.5 L32,59.5 L23,49.5 L28.6,49.5 L28.6,35.4 L14.5,35.4 L14.5,41 L4.5,32 L14.5,23 L14.5,28.6 L28.6,28.6 L28.6,14.5 L23,14.5 Z"), 1.6)));
+            Cur("aero_up", 32, 4, d => Body(d, "up", Kit.Soft(G("M32,5 L45,20.5 L37,20.5 L37,55 L27,55 L27,20.5 L19,20.5 Z"), 1.8)));
+            Cur("aero_no", 32, 32, d => { var g = Kit.One(Or(Minus(El(32, 32, 23, 23), El(32, 32, 14.6, 14.6)), And(Kit.Turn(RR(27.8, 6, 8.4, 52, 0), -45, 32, 32), El(32, 32, 19, 19)))); Body(d, "no", g, "#FF9A80", "#B0100A", 17, 2.4, null, "#6A0A08"); d.Line(new Pen(S("#FFFFFF", .9), 1), El(32, 32, 24.8, 24.8)); });
+            Cur("aero_text", 32, 32, d => { var g = G("M22,8 C27,8 30,9 32,12 C34,9 37,8 42,8 L42,12 C37,12 34,14 34,18 L34,46 C34,50 37,52 42,52 L42,56 C37,56 34,55 32,52 C30,55 27,56 22,56 L22,52 C27,52 30,50 30,46 L30,18 C30,14 27,12 22,12 Z"); d.Line(new Pen(S("#FFFFFF", .95), 4) { LineJoin = PenLineJoin.Round }, g); d.Fill(L(90, "#0F6CAE", 0, Line, .5, "#0F6CAE", 1), g); });
+            Cur("aero_cross", 32, 32, d => { var g = Minus(G("M30.4,6 h3.2 v24.4 h24.4 v3.2 h-24.4 v24.4 h-3.2 v-24.4 h-24.4 v-3.2 h24.4 Z"), El(32, 32, 4, 4)); d.Line(new Pen(S("#FFFFFF", .95), 3.4) { LineJoin = PenLineJoin.Round }, g); d.Fill(S(Line), g); d.DrawEllipse(S("#0F8AD0"), new Pen(S("#FFFFFF", .95), 1.2), new Point(32, 32), 1.7, 1.7); });
+            Cur("aero_link", 23, 4, d =>
+            {
+                Body(d, "hand", G("M18.6,9 C18.6,2.6 27.4,2.6 27.4,9 L27.4,24.6 C28.6,22 34.4,22.2 35,26.4 C36.6,24 42,24.6 42.6,28.8 C44.6,26.8 49.8,28 49.8,32.6 L49.8,43 C49.8,53.4 43.4,59.4 34.2,59.4 C26,59.4 21.8,56.4 17.8,50.2 L8.2,36.8 C5,32 11.4,27 15.6,31 L18.6,34.4 Z"), "#FFFFFF", "#86CDF0", 24, 2.4);
+                d.Line(Pn(Line, 1.7, .55), G("M27.4,26 L27.4,35 M35,28 L35,36 M42.6,30.4 L42.6,37"));
+            });
+            Cur("aero_pen", 5, 59, d => { Body(d, "pen", G("M5,59 L10,43 L44,9 C47,6 50,6 53,9 L55,11 C58,14 58,17 55,20 L21,54 Z"), "#FFFFFF", "#86CDF0", 26, 2.2); Body(d, "band", G("M40,13 L51,24 L46,29 L35,18 Z"), "#CFF77A", "#2C9A28", 22, .1, Mat.Lacquer); d.Fill(S(Line), G("M5,59 L8,49.5 L14.5,56 Z")); });
+            Cur("aero_pin", 4, 2.4, d => { Arrow(d); Body(d, "pin", Minus(G("M46,41 C40,31 34.5,25.5 34.5,17.5 C34.5,11 39.6,6 46,6 C52.4,6 57.5,11 57.5,17.5 C57.5,25.5 52,31 46,41 Z"), El(46, 17.6, 4.6, 4.6)), "#FF9A80", "#C01E14", 26, 2.2, null, "#6A0A08"); });
+            Cur("aero_person", 4, 2.4, d => { Arrow(d); Body(d, "body", G("M33.5,38 C33.5,27 39,22.6 46,22.6 C53,22.6 58.5,27 58.5,38 Q46,42 33.5,38 Z"), "#A8F07A", "#17803A", 26, 2.2); Body(d, "head", El(46, 14.4, 8.2, 8.6), "#FFE9CC", "#D8935A", 30, 2.2, Mat.Lacquer); });
+            Console.WriteLine(count + " pointers");
         }
     }
 

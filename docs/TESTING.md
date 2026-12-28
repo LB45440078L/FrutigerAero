@@ -22,6 +22,17 @@ The live tests of version 1.0.0 ran on 23 December 2026 on one PC: Windows 11 Ho
 | Aero Start | Ctrl+Alt+Space opens and closes it | Pass, about 0.35 s |
 | Screen saver | Preview, full screen, closes on a key | Pass |
 
+## Version 1.10.0
+
+| Check | How | Result |
+|---|---|---|
+| Automated suite | 573 tests. 5 need the mail server and were skipped in the last run | 568 pass |
+| New icons | Every design rule for all 278 icons in 9 sizes; looked at on white, glass and dark | Pass |
+| Pointers | Windows loads all 17 at every scale. The moving ones were drawn picture by picture by Windows | Pass |
+| Icons shared by all users | On a fresh machine in the GitHub workflow: the window names the program and does not ask twice, the shortcut gets its icon, and gets its old one back | Pass |
+
+Not tested: the new icons beside the real programs. Few of the 150 were installed on the PC used for development. They are recognised by the names of their files.
+
 ## Version 1.9.1
 
 Run on 27 December 2026.

@@ -13,7 +13,7 @@ namespace AssetForge
     /// Icons of programs. A program is shown as an object with an outline of its own wherever its mark allows it; a pane of glass with letters is the exception.
     /// They are drawn here from simple shapes so that a user finds the program again. The marks themselves belong to their owners, see TRADEMARKS.md.
     /// </summary>
-    static class AppArt
+    static partial class AppArt
     {
         /// <summary>A free-standing glass body, with white parts on it.</summary>
         static Action<Scene> Body(Geometry g, string lit, string deep, double ground, double half, Action<Scene> on = null, double round = 60) => s => { s.Ground(128, ground, half, 1, lit).Glass(g, lit, deep, round); on?.Invoke(s); };
@@ -114,6 +114,6 @@ namespace AssetForge
             ["epic"] = s => { s.Ground(128, 240, 44).Lacquer(Soft(Poly(46, 20, 210, 20, 210, 184, 128, 226, 46, 184), 14), "#6B7F8E", "#16222C", 13, 0).White(Word("EPIC", s.Small ? 66 : 58, FontWeights.Black, 128, 92), 4, .4).White(RR(84, 132, 88, 12, 5), 4, .3).White(Poly(106, 160, 150, 160, 128, 174), 4, .3); },
             ["anki"] = s => { s.Ground(120, 236, 84); s.Paper(Turn(RR(22, 32, 146, 190, 14), -12), 0, "#F2F8FB", "#A9C2D0").Paper(Turn(RR(44, 28, 150, 194, 14), 3), 1); s.At(156, 136, .78, x => x.Glass(Star, "#7BD6FF", "#0F4FC0", 36, 1.4)); },
         };
-        public static readonly Dictionary<string, Action<D>> All = Scenes.ToDictionary(x => x.Key, x => Scene.Of(x.Value));
+        public static readonly Dictionary<string, Action<D>> All = Scenes.Concat(More()).ToDictionary(x => x.Key, x => Scene.Of(x.Value));
     }
 }

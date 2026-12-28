@@ -23,6 +23,9 @@ namespace FrutigerAero
         [DataMember] public bool Asked;
         /// <summary>A version the user does not want to hear about.</summary>
         [DataMember] public string Skip = "";
+        /// <summary>Shortcuts of all users for which the administrator step was offered already, by the name of their icon. Only new ones are a reason to ask again.</summary>
+        [DataMember] public string Shared = "";
+        public bool Offered(string icon) => (Shared ?? "").Split('|').Contains(icon);
         public static string FileOf(ProductPaths p) => Path.Combine(p.Data, "updates.json"); public static UpdateChoice Load(ProductPaths p) => Json.Load<UpdateChoice>(FileOf(p)) ?? new UpdateChoice();
         /// <summary>At most once a day, and only when the user has turned it on.</summary>
         public bool Due(DateTime now) => Auto && !(DateTime.TryParse(Last, null, System.Globalization.DateTimeStyles.RoundtripKind, out var t) && t <= now && now - t < TimeSpan.FromDays(1));

@@ -71,7 +71,7 @@ namespace FrutigerAero.Tests
 
         [Fact] public void I1_icons_are_built_of_materials_and_never_paint_their_own_shine_or_shadow()
         {
-            None(from s in Sources("tools/AssetForge", "Icons.cs", "AppArt.cs") from Match m in Regex.Matches(s.Value, @"\.Shadow\(|DropShadow|#FFFFFF@") let line = s.Value.Substring(0, m.Index).Count(c => c == '\n') + 1 select s.Key + ":" + line + " " + m.Value);
+            None(from s in Sources("tools/AssetForge", "Icons.cs", "AppArt.cs", "MoreArt.cs") from Match m in Regex.Matches(s.Value, @"\.Shadow\(|DropShadow|#FFFFFF@") let line = s.Value.Substring(0, m.Index).Count(c => c == '\n') + 1 select s.Key + ":" + line + " " + m.Value);
         }
         /// <summary>Not corners but pictures: the curved reflection on a banner and on a gadget, and the curled leaf of a note.</summary>
         static readonly string[] Curves = { "8, 8, 60, 60", "7, 7, 40, 40", "2, 2, 12, 2" };

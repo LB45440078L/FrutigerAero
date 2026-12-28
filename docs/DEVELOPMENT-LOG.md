@@ -66,6 +66,15 @@
 | After a new account was set up, its folders once did not appear and the bar kept running. Seven repeats worked | Cause not found. Errors in the background are now written to the log |
 | Many icons imitated logos of Microsoft, and one source picture had no known origin | All drawn anew. The picture was removed |
 
+### Version 1.10.0
+
+| Problem | Solution |
+|---|---|
+| RustDesk and five other programs seemed to have no icon. The icon was there, but their shortcuts lie on the desktop of all users, and the button for them was deep in the settings | A small window names these programs and offers the step that needs an administrator. It asks again only when there are new ones |
+| `Photo.exe`, `Bridge.exe` and the `firefox.exe` of Tor Browser are names that several programs use | For these the folder decides. Tests hold examples of both kinds |
+| Dark icons vanished on a dark taskbar | Lighter deep colours for Unity, Roblox, Ansys and RetroArch, compared on the sheet |
+| The first loading ring was pale: glass lets light through, so the running light changed with its height | The lit ring is lacquer, the resting one glass |
+
 ### Version 1.9.1
 
 | Problem | Solution |

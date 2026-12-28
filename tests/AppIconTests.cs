@@ -31,6 +31,29 @@ namespace FrutigerAero.Tests
         [InlineData(@"C:\x\unins000.exe", null, null)] [InlineData("PTC.ModelCHECK.13.4.0.0", null, null)] [InlineData(null, null, null)] [InlineData("", "", null)]
         public void Programs_are_recognised(string id, string exe, string icon) => Assert.Equal(icon, AppIcons.Find(id, exe));
 
+        [Theory]
+        [InlineData(@"C:\Program Files\RustDesk\RustDesk.exe", "rustdesk")] [InlineData(@"C:\Users\a\Desktop\Tor Browser\Browser\firefox.exe", "tor")] [InlineData(@"C:\Program Files\Mozilla Firefox\firefox.exe", "firefox")] [InlineData(@"C:\Program Files\Mozilla Thunderbird\thunderbird.exe", "thunderbird")]
+        [InlineData(@"C:\Program Files\Affinity\Photo 2\Photo.exe", "affinity")] [InlineData(@"C:\Other\Photo.exe", null)] [InlineData(@"C:\Program Files\Adobe\Adobe Bridge 2026\Bridge.exe", "bridge")] [InlineData(@"C:\Other\Bridge.exe", null)] [InlineData(@"C:\Tools\Godot_v4.5-stable_win64.exe", "godot")]
+        [InlineData(@"C:\ProgramData\Ableton\Live 12 Suite\Program\Ableton Live 12 Suite.exe", "ableton")] [InlineData(@"C:\Program Files\Adobe\Adobe Substance 3D Painter\Adobe Substance 3D Painter.exe", "substance")] [InlineData(@"C:\Program Files\JetBrains\PyCharm\bin\pycharm64.exe", "pycharm")] [InlineData(@"C:\Program Files\Notepad++\notepad++.exe", "notepadpp")]
+        [InlineData(@"C:\Program Files\Altium\AD26\X2.EXE", "altium")] [InlineData(@"C:\Program Files\Altium\AD26\unins000.exe", null)] [InlineData(@"C:\Program Files\KeePass\KeePass.exe", null)] [InlineData(@"C:\Program Files\Bitwarden\Bitwarden.exe", null)]
+        public void Files_are_recognised(string exe, string icon) => Assert.Equal(icon, AppIcons.Find(null, exe));
+        [Fact] public void A_game_behind_a_launcher_keeps_its_own_picture()
+        {
+            const string riot = @"C:\Riot Games\Riot Client\RiotClientServices.exe"; Assert.Null(AppIcons.ForShortcut(riot, "--launch-product=valorant --launch-patchline=live", @"C:\ProgramData\Riot Games\Metadata\valorant.live\valorant.live.ico")); Assert.Equal("riot", AppIcons.ForShortcut(riot, "", riot)); Assert.Equal("rustdesk", AppIcons.ForShortcut(@"C:\Program Files\RustDesk\RustDesk.exe", "", @"C:\Windows\Installer\{1}\AppIcon"));
+        }
+        [Fact] public void No_two_rules_claim_the_same_program()
+        {
+            var text = File.ReadAllText(Path.Combine(ModelAndAssetTests.Repo, "src", "Core", "AppIcons.cs")); var exes = System.Text.RegularExpressions.Regex.Matches(text, "R\\(\"\\w+\", \"[^\"]*\", \"([^\"]*)\"\\)").Cast<System.Text.RegularExpressions.Match>().SelectMany(m => m.Groups[1].Value.Split('|')).Where(x => x.Length > 0).ToList(); Assert.True(exes.Count > 200, exes.Count + " files"); Assert.Empty(exes.GroupBy(x => x, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key));
+        }
+        [Fact] public void The_published_list_has_150_programs_and_every_one_has_an_icon()
+        {
+            var text = File.ReadAllText(Path.Combine(ModelAndAssetTests.Repo, "docs", "PROGRAMS.md")); var icons = System.Text.RegularExpressions.Regex.Matches(text, @"^\| .+? \| `(\w+)` \|", System.Text.RegularExpressions.RegexOptions.Multiline).Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).ToList(); Assert.Equal(150, icons.Count); Assert.Equal(150, icons.Distinct().Count()); Assert.Empty(icons.Except(AppIcons.Names)); Assert.Contains("rustdesk", icons);
+        }
+        [Fact] public void Shared_shortcuts_that_wait_are_named_once_and_only_when_there_is_an_icon()
+        {
+            Link("Notes", Sys("notepad.exe")); Link("Notes again", Sys("notepad.exe")); Link("Prompt", Sys("cmd.exe")); Link("Other", Sys("where.exe")); var roots = new[] { Path.Combine(_dir, "links") }; var w = SharedIcons.Waiting(_p, roots, @"C:\ProgramData\FrutigerAero"); Assert.Equal(new[] { "notepad", "terminal" }, w.Select(x => x.Item2).OrderBy(x => x));
+            File.Delete(AppIcons.FileOf(_p, "terminal")); Assert.Single(SharedIcons.Waiting(_p, roots, @"C:\ProgramData\FrutigerAero")); var c = new UpdateChoice { Shared = "steam|notepad" }; Assert.True(c.Offered("notepad")); Assert.False(c.Offered("note")); Assert.False(new UpdateChoice().Offered("steam"));
+        }
         [Fact] public void Every_icon_named_in_the_rules_exists_in_the_product()
         {
             var d = AppDomain.CurrentDomain.BaseDirectory; while (!File.Exists(Path.Combine(d, "build.ps1"))) d = Path.GetDirectoryName(d); var have = Directory.GetFiles(Path.Combine(d, @"assets\Icons\Apps"), "*.ico").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x); Assert.Equal(AppIcons.Names.OrderBy(x => x), have);

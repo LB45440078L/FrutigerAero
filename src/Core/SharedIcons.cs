@@ -27,6 +27,9 @@ namespace FrutigerAero
         public static bool Active => File.Exists(StateFile);
         static readonly SecurityIdentifier Admins = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), Local = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), Users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
 
+        /// <summary>Shortcuts that belong to all users and still have another icon, although the theme has one for them: their names and the names of the icons. Only reads.</summary>
+        public static List<Tuple<string, string>> Waiting(ProductPaths p, IEnumerable<string> roots = null, string dir = null) => Plan(roots ?? Roots, dir ?? Dir).Select(x => Tuple.Create(Path.GetFileNameWithoutExtension(x.Item1.Path), Path.GetFileNameWithoutExtension(x.Item2))).Where(x => File.Exists(AppIcons.FileOf(p, x.Item2))).GroupBy(x => x.Item2).Select(g => g.First()).OrderBy(x => x.Item1, StringComparer.CurrentCultureIgnoreCase).ToList();
+
         /// <summary>Starts the elevated part and waits. False when the user said no or it failed.</summary>
         public static bool Run(ProductPaths p, bool on)
         {

@@ -30,7 +30,7 @@ namespace FrutigerAero
             ["Arrow"] = "aero_arrow.cur", ["Help"] = "aero_help.cur", ["AppStarting"] = "aero_working.ani", ["Wait"] = "aero_busy.ani",
             ["Crosshair"] = "aero_cross.cur", ["IBeam"] = "aero_text.cur", ["No"] = "aero_no.cur", ["SizeNS"] = "aero_ns.cur",
             ["SizeWE"] = "aero_we.cur", ["SizeNWSE"] = "aero_nwse.cur", ["SizeNESW"] = "aero_nesw.cur", ["SizeAll"] = "aero_move.cur",
-            ["UpArrow"] = "aero_up.cur", ["Hand"] = "aero_link.cur", ["NWPen"] = "aero_pen.cur",
+            ["UpArrow"] = "aero_up.cur", ["Hand"] = "aero_link.cur", ["NWPen"] = "aero_pen.cur", ["Pin"] = "aero_pin.cur", ["Person"] = "aero_person.cur",
         };
 
         /// <summary>Event name, or App\Event. The User Account Control sound is left alone on purpose.</summary>

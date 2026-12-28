@@ -68,6 +68,10 @@ Enter opens, Ctrl+Enter shows the folder, Ctrl+Shift+C copies the path, F5 reads
 
 Only files that differ are replaced. Your look, settings, mail accounts and original backup are kept, and a theme you turned off stays off. All Aero programs close for the update, also Aero Terminal with the commands running in it. An older package is refused.
 
+**Programs that still have their old icon** have a shortcut that belongs to all users of the PC. A small window offers to change those as well, once. Windows then asks for the permission of an administrator.
+
+![Icons shared by all users](images/shared-icons.png)
+
 ![A new version is announced](images/update-offer.png)
 
 ![Updates and about](images/updates.png)

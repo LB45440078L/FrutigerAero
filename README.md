@@ -9,7 +9,7 @@
 <a href="CHANGELOG.md"><img alt="Newest version" src="https://img.shields.io/github/v/release/LB45440078L/FrutigerAero?label=version&color=1D9A5B"></a>
 <a href="docs/COMPATIBILITY.md"><img alt="Windows 11, x64" src="https://img.shields.io/badge/Windows_11-x64-1667B0"></a>
 <img alt=".NET Framework 4.8" src="https://img.shields.io/badge/.NET_Framework-4.8-7F78C8">
-<a href="docs/TESTING.md"><img alt="552 automated tests" src="https://img.shields.io/badge/automated_tests-552-5FA022"></a>
+<a href="docs/TESTING.md"><img alt="573 automated tests" src="https://img.shields.io/badge/automated_tests-573-5FA022"></a>
 <img alt="No administrator rights needed" src="https://img.shields.io/badge/administrator_rights-not_needed-0E8C97">
 <a href="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml"><img alt="Build" src="https://github.com/LB45440078L/FrutigerAero/actions/workflows/build.yml/badge.svg?branch=main"></a>
 </p>
@@ -54,13 +54,17 @@ Frutiger Aero gives Windows 11 a bright, glassy look in the spirit of the late 2
 
 ![Sixty icons of the theme on a light background](docs/images/icons.png)
 
+The theme has icons for [150 programs that people often use](docs/PROGRAMS.md). Each was drawn for this project.
+
+![Ninety icons for programs, from games to CAD](docs/images/icons-new.png)
+
 All names, messages and values in the pictures are made up.
 
 ## What is in it
 
 | | |
 |---|---|
-| **Desktop** | Five looks, 7 wallpapers, 10 colours, glass title bars, 188 icons, pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
+| **Desktop** | Five looks, 8 wallpapers (one for dark mode), 10 colours, glass title bars, 278 icons, 17 pointers, sounds, a glass lock screen picture, a screen saver that is off by default |
 | **Taskbar and Start** | Glass taskbar with labels and previews, panels for quick settings, network, sound, battery, clock, language, displays, notifications and hidden icons, lists of recent files, Windows shortcuts that open them, Aero Start with the Windows key |
 | **Files** | Aero Explorer for folders, Aero Search for finding files while you type |
 | **Web** | Aero Browser with the Chromium engine of Windows. Tabs, favourites, InPrivate windows, tracking protection. [Guide](docs/BROWSER.md) |
@@ -148,7 +152,7 @@ The package appears in `release`.
 | [Recovery](docs/RECOVERY.md) | When something is wrong |
 | [Compatibility](docs/COMPATIBILITY.md) and [Testing](docs/TESTING.md) | What was tested, and what was not |
 | [Components](docs/COMPONENTS.md) and [Feasibility](docs/FEASIBILITY.md) | How each part works, what Windows allows, what was rejected |
-| [Architecture](docs/ARCHITECTURE.md), [Design system](docs/DESIGN-SYSTEM.md) and [How the icons are made](docs/ICONS.md) | For people who want to change it |
+| [Architecture](docs/ARCHITECTURE.md), [Design system](docs/DESIGN-SYSTEM.md) [How the icons are made](docs/ICONS.md) and [The 150 programs](docs/PROGRAMS.md) | For people who want to change it |
 | [Changes](CHANGELOG.md) and [Development log](docs/DEVELOPMENT-LOG.md) | What is new, what went wrong |
 
 ## Taking part

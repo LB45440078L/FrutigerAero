@@ -3,7 +3,7 @@
     <TargetFramework>net48</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.9.1</Version>
+    <Version>1.10.0</Version>
     <Product>Frutiger Aero</Product>
     <Company>Frutiger Aero Project</Company>
     <Copyright>Copyright (c) 2026, The Frutiger Aero Project contributors. BSD 3-Clause License. Not affiliated with Microsoft.</Copyright>

@@ -1,5 +1,19 @@
 # Changes
 
+## 1.10.0 (28 December 2026)
+
+**New**
+
+- **90 new icons for programs**, 187 in all. They cover [150 programs that people often use](docs/PROGRAMS.md): games, office, development, drawing and 3D, Adobe, CAD and engineering, reading, music, and everyday helpers.
+- **Programs that kept their old icon.** RustDesk, Steam, AutoCAD and others put their shortcut on a desktop that belongs to all users of the PC, which only an administrator may change. A small window now names these programs and offers to do it, once. You can undo it under **Desktop** in the Aero Control Panel.
+- **Pointers drawn anew.** They have the material and the light of the icons, a cleaner hand, and a glass ring in which light runs round smoothly while you wait. There are two more, for choosing a place and a person.
+- **Midnight Lagoon**, a wallpaper for dark mode: the bay by moonlight, with glowing water. When you turn on **Dark apps**, a link offers it.
+
+**Changed**
+
+- Thunderbird and PyCharm have icons of their own.
+- A shortcut that starts a certain game through a launcher keeps the picture of that game.
+
 ## 1.9.1 (28 December 2026)
 
 Version 1.9.0 was not published. This one holds everything that was planned for it.

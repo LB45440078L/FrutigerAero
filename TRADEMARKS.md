@@ -12,52 +12,122 @@ Frutiger Aero is an independent project. It is **not made, sponsored or approved
 
 ## Icons for programs of others
 
-`tools/AssetForge/AppArt.cs` draws glass icons for the programs below, so that a user can find them. **Each icon was drawn anew for this project, in its own style. The idea for it comes from the logo of the program, and the credit for that idea belongs to the owner named here.** No original file was copied.
+`AppArt.cs` and `MoreArt.cs` in `tools/AssetForge` draw glass icons for the programs below, so that a user can find them. **Each icon was drawn anew for this project, in its own style. The idea for it comes from the logo of the program, and the credit for that idea belongs to the owner named here.** No original file was copied.
 
 | Program | Owner of the original mark |
 |---|---|
+| 3ds Max, AutoCAD, Autodesk Access, Fusion, Inventor, Maya, Revit | Autodesk, Inc. |
 | 7-Zip | Igor Pavlov |
-| Acrobat, After Effects, Creative Cloud, Illustrator, InDesign, Lightroom, Photoshop, Premiere | Adobe Inc. |
+| Ableton Live | Ableton AG |
+| Acrobat, After Effects, Animate, Audition, Bridge, Creative Cloud, Illustrator, InDesign, Lightroom, Media Encoder, Photoshop, Premiere, Substance 3D | Adobe Inc. |
+| Affinity | Serif (Europe) Ltd and Canva |
+| Altium Designer | Altium LLC |
+| Android Studio, Chrome, Google Drive | Google LLC |
 | Anki | Ankitects Pty Ltd |
+| Ansys | ANSYS, Inc. |
+| AnyDesk | AnyDesk Software GmbH |
 | Arduino | Arduino |
 | Audacity | Muse Group |
-| AutoCAD, Autodesk Access, Inventor | Autodesk, Inc. |
+| Bambu Studio | Bambu Lab |
+| Battle.net | Blizzard Entertainment, Inc. |
 | Blender | Blender Foundation |
 | Brave | Brave Software, Inc. |
+| calibre | Kovid Goyal |
+| CapCut | ByteDance |
+| CATIA, SolidWorks | Dassault Systèmes |
 | ChatGPT | OpenAI |
-| Chrome | Google LLC |
+| Cinema 4D, ZBrush | Maxon Computer GmbH |
 | Claude | Anthropic, PBC |
+| Clip Studio Paint | CELSYS, Inc. |
+| CorelDRAW | Corel Corporation |
 | Creo | PTC Inc. |
+| Cura | UltiMaker |
+| CurseForge | Overwolf Ltd. |
+| Cursor | Anysphere, Inc. |
+| DaVinci Resolve | Blackmagic Design |
+| DBeaver | DBeaver Corp |
 | Discord | Discord Inc. |
 | Docker | Docker, Inc. |
 | Dropbox | Dropbox, Inc. |
-| Epic Games | Epic Games, Inc. |
-| Firefox | Mozilla Foundation |
+| EA app | Electronic Arts Inc. |
+| Eclipse | Eclipse Foundation |
+| Epic Games, Unreal Engine | Epic Games, Inc. |
+| Evernote | Evernote Corporation |
+| Everything | voidtools |
+| Figma | Figma, Inc. |
+| FileZilla | Tim Kosse |
+| Firefox, Thunderbird | Mozilla Foundation |
+| FL Studio | Image-Line |
+| Foxit PDF | Foxit Software Inc. |
+| FreeCAD | The FreeCAD project |
 | GIMP | The GIMP team |
 | Git | Software Freedom Conservancy; logo by Jason Long, CC BY 3.0 |
 | GitHub | GitHub, Inc. |
+| Godot | Godot Engine; logo by Andrea Calabró, CC BY 4.0 |
+| GOG Galaxy | GOG sp. z o.o. |
 | HWiNFO | REALiX s.r.o. |
-| iCloud | Apple Inc. |
+| iCloud, iTunes | Apple Inc. |
 | Inkscape | The Inkscape project |
-| JetBrains | JetBrains s.r.o. |
+| JetBrains, PyCharm | JetBrains s.r.o. |
+| KiCad | The KiCad project |
+| Kindle | Amazon.com, Inc. |
+| Krita | Krita Foundation |
+| LabVIEW | National Instruments Corp. |
+| Logitech G HUB | Logitech |
 | MATLAB | The MathWorks, Inc. |
 | Messenger, WhatsApp | Meta Platforms, Inc. |
+| Minecraft | Mojang AB, a Microsoft company |
+| MSI Afterburner | Micro-Star International |
+| Notepad++ | Don Ho |
 | Notion | Notion Labs, Inc. |
+| NVIDIA app | NVIDIA Corporation |
+| NX | Siemens AG |
 | OBS Studio | OBS Project |
 | Obsidian | Dynalist Inc. |
+| Ollama | Ollama Inc. |
+| ONLYOFFICE | Ascensio System SIA |
 | Opera | Opera Norway AS |
+| Paint.NET | dotPDN LLC |
+| Playnite | The Playnite project |
+| Plex | Plex, Inc. |
+| Postman | Postman, Inc. |
 | Prism Launcher | The Prism Launcher project |
+| PrusaSlicer | Prusa Research a.s. |
+| PuTTY | Simon Tatham |
 | Python | Python Software Foundation |
 | qBittorrent | The qBittorrent project |
+| QGIS | QGIS.ORG |
+| REAPER | Cockos Incorporated |
+| RetroArch | The Libretro team |
+| Rhino | Robert McNeel & Associates |
+| Riot Client | Riot Games, Inc. |
+| Roblox | Roblox Corporation |
 | RustDesk | RustDesk |
+| ShareX | The ShareX team |
 | Signal | Signal Technology Foundation |
+| SketchUp | Trimble Inc. |
 | Slack | Slack Technologies, LLC |
-| SolidWorks | Dassault Systèmes |
 | Spotify | Spotify AB |
 | Steam | Valve Corporation |
+| Sublime Text | Sublime HQ Pty Ltd |
+| Sumatra PDF | Krzysztof Kowalczyk |
+| TeamSpeak | TeamSpeak Systems GmbH |
+| TeamViewer | TeamViewer SE |
 | Telegram | Telegram |
+| Todoist | Doist Inc. |
+| Tor Browser | The Tor Project, Inc. |
+| Trello | Atlassian |
+| Ubisoft Connect | Ubisoft Entertainment |
+| Unity | Unity Technologies |
+| Viber | Rakuten Viber |
+| Vim | The Vim project |
+| VirtualBox | Oracle |
 | Vivaldi | Vivaldi Technologies AS |
 | VLC media player | VideoLAN |
+| VMware | Broadcom Inc. |
+| Webex | Cisco Systems, Inc. |
+| WinRAR | win.rar GmbH |
+| Wireshark | Wireshark Foundation |
 | Zoom | Zoom Communications, Inc. |
 | Zotero | Corporation for Digital Scholarship |
 

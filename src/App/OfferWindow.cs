@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,15 +18,15 @@ namespace FrutigerAero.App
     /// </summary>
     public sealed class OfferWindow : GlassWindow
     {
-        public enum Step { Ask, Found, Fetching, Ready, Failed, Explorer }
+        public enum Step { Ask, Found, Fetching, Ready, Failed, Explorer, Shared }
         readonly ThemeEngine _e; readonly Updates _news; readonly Update _u; readonly StackPanel _words = new StackPanel(), _row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right }; readonly TextBlock _main = new TextBlock { FontSize = 16 };
         CancellationTokenSource _stop; string _file; public Step Now { get; private set; }
         /// <summary>For tests: what "Install now" and "Restart now" do.</summary>
-        internal Action<string> Install; internal Func<bool> Restart;
+        internal Action<string> Install; internal Func<bool> Restart, Share; readonly List<string> _names;
 
-        public OfferWindow(ThemeEngine e, Updates news, Step first, Update u = null)
+        public OfferWindow(ThemeEngine e, Updates news, Step first, Update u = null, List<string> names = null)
         {
-            _e = e; _news = news; _u = u; Title = "Frutiger Aero"; Width = 420; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.Manual; ShowActivated = false; Topmost = true; Icon = Art.Icon(e.Paths.Icons, "app", 32); SetLook(e.LoadSettings());
+            _e = e; _news = news; _u = u; _names = names ?? new List<string>(); Share = () => SharedIcons.Run(_e.Paths, true); Title = "Frutiger Aero"; Width = 420; SizeToContent = SizeToContent.Height; ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.Manual; ShowActivated = false; Topmost = true; Icon = Art.Icon(e.Paths.Icons, "app", 32); SetLook(e.LoadSettings());
             Install = f => _news.Install(f, _u); Restart = () => ExplorerControl.Restart(_e); _main.Style = Parts.Style("H1"); _main.FontSize = 16; Access.Live(_main, true);
             var pic = new Image { Source = Art.Icon(e.Paths.Icons, "app", 64), Width = 40, Height = 40, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top }; var top = new DockPanel { Margin = new Thickness(18, 14, 18, 16) }; DockPanel.SetDock(pic, Dock.Left); top.Children.Add(pic); top.Children.Add(_words);
             var foot = AeroProgram.StatusBar(_row); foot.Padding = new Thickness(12, 10, 14, 10); var all = new DockPanel(); DockPanel.SetDock(foot, Dock.Bottom); all.Children.Add(foot); var body = new Border { Child = top }; body.SetResourceReference(Border.BackgroundProperty, "Page"); all.Children.Add(body); Content = Access.Sized(all); if (Access.TextScale > 1) Width = Math.Min(Screens.Work.Width - 20, 420 * Access.TextScale);
@@ -58,6 +59,9 @@ namespace FrutigerAero.App
                     Put("Version " + v + " is ready", "All Aero programs close, and the taskbar of Windows appears for a moment. Unsaved text in Notepad and Paint is saved to Documents. Your look, settings and mail accounts stay as they are." + (Companion.IsRunning("Terminal") ? "\n\nAero Terminal is open. Commands that run in it will be ended." : ""),
                         B("Install now", () => { if (AeroApp.Quiet) { Close(); return; } try { Install(_file); Close(); } catch (Updates.Problem e) { Show(Step.Failed, e.Message); } }), B("Later", Close)); break;
                 case Step.Failed: Put("The update was not installed", why, B("Try again", () => Fetch()), B("Close", Close)); break;
+                case Step.Shared:
+                    var few = string.Join(", ", _names.Take(6)) + (_names.Count > 6 ? " and " + (_names.Count - 6) + " more" : ""); Put(_names.Count == 1 ? "One program still has its old icon" : _names.Count + " programs still have their old icons", few + ".\n\nTheir shortcuts belong to all users of this PC, so Windows asks for the permission of an administrator. Ordinary folders get their glass picture as well. You can undo this at any time under Desktop in the Aero Control Panel.",
+                        B("Change the icons", async () => { foreach (Button b in _row.Children) b.IsEnabled = false; bool ok = await Task.Run(() => Share()); if (ok) Close(); else Put("Nothing was changed", "Windows did not get the permission. You can do this later under Desktop in the Aero Control Panel.", B("Close", Close)); }), B("No, thank you", Close)); break;
                 case Step.Explorer:
                     Put("One step is left", "File Explorer still holds a part of the earlier version, so folders do not have their Aero pictures. Restarting it helps. The taskbar disappears for a moment and open folder windows close. Other programs are not affected.",
                         B("Restart File Explorer", async () => { foreach (Button b in _row.Children) b.IsEnabled = false; bool ok = await Task.Run(() => Restart()); if (ok) Close(); else Put("File Explorer could not be restarted", "Sign out and in again instead.", B("Close", Close)); }), B("Later", Close)); break;
@@ -73,17 +77,22 @@ namespace FrutigerAero.App
         }
 
         // --- the program ---------------------------------------------------------------------------------------------------
-        /// <summary>FrutigerAero.exe /offer version, or /offer explorer. Ends without a window when there is nothing to say.</summary>
+        /// <summary>FrutigerAero.exe /offer version, /offer explorer or /offer shared. Ends without a window when there is nothing to say.</summary>
         public static int Run(ThemeEngine e, string what)
         {
             using (var m = new Mutex(true, Companion.Mutex("Offer"), out var first))
             {
-                if (!first) return 0; var news = new Updates(e.Paths); Step step; Update u = null; var now = DateTime.UtcNow;
+                if (!first) return 0; var news = new Updates(e.Paths); Step step; Update u = null; List<string> names = null; var now = DateTime.UtcNow;
                 if (what == "explorer") { if (!AgentControl.ExplorerHoldsOldPart) return 0; step = Step.Explorer; }
+                else if (what == "shared")
+                {
+                    if (!e.LoadSettings().AppIcons || Json.Load<EngineState>(e.Paths.StateFile)?.Phase != EngineState.Applied) return 0; var all = SharedIcons.Waiting(e.Paths); var fresh = all.Where(x => !news.Choice.Offered(x.Item2)).ToList(); if (fresh.Count == 0) return 0;
+                    news.Change(c => c.Shared = string.Join("|", (c.Shared ?? "").Split('|').Concat(all.Select(x => x.Item2)).Where(x => x.Length > 0).Distinct())); names = all.Select(x => x.Item1).ToList(); step = Step.Shared; // closing the window is an answer too
+                }
                 else if (!news.Choice.Auto) { if (news.Choice.Asked) return 0; news.Change(c => c.Asked = true); step = Step.Ask; } // closing the window is an answer too
                 else { if (!news.Due(now)) return 0; try { u = Task.Run(() => news.Look()).GetAwaiter().GetResult(); } catch (Updates.Problem x) { e.Log.Warn("Updates: " + x.Message); return 1; } if (!news.Choice.Wants(u)) return 0; step = Step.Found; }
                 var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; AeroApp.LoadTheme(app); Tokens.Apply(app.Resources, e.LoadSettings()); app.DispatcherUnhandledException += (s, x) => { e.Log.Error("Update window", x.Exception); x.Handled = true; app.Shutdown(1); };
-                var w = new OfferWindow(e, news, step, u); using (var exit = new EventWaitHandle(false, EventResetMode.AutoReset, Companion.Exit("Offer"))) { exit.Reset(); ThreadPool.RegisterWaitForSingleObject(exit, (o, t) => app.Dispatcher.BeginInvoke(new Action(w.Close)), null, -1, true); return app.Run(w); }
+                var w = new OfferWindow(e, news, step, u, names); using (var exit = new EventWaitHandle(false, EventResetMode.AutoReset, Companion.Exit("Offer"))) { exit.Reset(); ThreadPool.RegisterWaitForSingleObject(exit, (o, t) => app.Dispatcher.BeginInvoke(new Action(w.Close)), null, -1, true); return app.Run(w); }
             }
         }
     }

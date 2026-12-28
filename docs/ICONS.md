@@ -1,6 +1,6 @@
 # How the icons are made
 
-All 188 icons (97 for programs, 91 for folders, drives, files, settings and signs) are drawn by a small program of this project, `tools/AssetForge`. The code was written with Claude, an AI assistant, but no AI image generator was used: nothing was made by describing a picture. No icon was traced, and no file of Windows or of another company was taken over. Each icon is a few lines of code that say **which parts it has, what they are made of and where they lie**. The light is worked out by the computer.
+All 278 icons (187 for programs, 91 for folders, drives, files, settings and signs) are drawn by a small program of this project, `tools/AssetForge`. The code was written with Claude, an AI assistant, but no AI image generator was used: nothing was made by describing a picture. No icon was traced, and no file of Windows or of another company was taken over. Each icon is a few lines of code that say **which parts it has, what they are made of and where they lie**. The light is worked out by the computer.
 
 That is why they look like one family: they stand under the same lamp.
 
@@ -100,6 +100,8 @@ The rules with their numbers are in the [design system](DESIGN-SYSTEM.md#icons).
 | Does not belong to the others | A colour or light of its own | Compare on one sheet, take colours that are already used |
 
 ## Icons for programs of other companies
+
+Which programs have one is listed in [The 150 programs](PROGRAMS.md).
 
 They follow the idea of a logo, so that people find the program, and are drawn anew with the materials above. Do not trace or import a logo, and do not measure one. For programs of Microsoft show the *kind* of program instead, such as an envelope for mail. Add the program and its owner to `src/Core/Credits.cs` and to [TRADEMARKS](../TRADEMARKS.md).
 

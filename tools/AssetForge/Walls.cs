@@ -12,7 +12,7 @@ namespace AssetForge
     {
         delegate Vector3 Scene(float x, float y); // x: -aspect..aspect, y: -1..1 (up)
 
-        public static readonly string[] Names = { "Tropical Lagoon", "Clear Skies", "Emerald Hills", "Aurora Bay", "Sunlit Reef", "Glass Garden", "Aero Flow" };
+        public static readonly string[] Names = { "Tropical Lagoon", "Clear Skies", "Emerald Hills", "Aurora Bay", "Sunlit Reef", "Glass Garden", "Aero Flow", "Midnight Lagoon" };
 
         public static void Render(string name, int w, int h, string file)
         {
@@ -26,6 +26,7 @@ namespace AssetForge
                 case "Sunlit Reef": InitReef(); s = Reef; break;
                 case "Glass Garden": InitGarden(); s = Garden; aa = 2; break;
                 case "Aero Flow": s = Flow; break;
+                case "Midnight Lagoon": InitNight(); s = Midnight; aa = 2; break;
                 default: throw new ArgumentException(name);
             }
             var px = new byte[w * h * 3]; float asp = (float)w / h;
@@ -232,6 +233,64 @@ namespace AssetForge
             float W(float a, float b) => F2(a * .7f, b * 1.7f, 4, 390); float w0 = W(X, Z);
             var n = Vector3.Normalize(V(-(W(X + e, Z) - w0) / e * amp, 1, -(W(X, Z + e) - w0) / e * amp * 1.6f)); var r = Vector3.Reflect(d, n); r.Y = Abs(r.Y);
             float f = .06f + .94f * P(1 - Sat(-Vector3.Dot(d, n)), 4); return Mix(V(.003f, .045f, .06f), AurFar(Vector3.Normalize(r), j) * .92f, Sat(f + .32f));
+        }
+
+        // --- midnight lagoon: the first picture again, at night, for dark mode ---------------------------------------
+        static readonly Vector3 Moon = Vector3.Normalize(V(-.34f, .235f, 1)); static Vector3[] _lamps; static Ball[] _drops;
+        static void InitNight()
+        {
+            var r = new Random(23); _lamps = new Vector3[17]; for (int i = 0; i < _lamps.Length; i++) { float a = i < 9 ? .245f + i * .021f + (float)r.NextDouble() * .012f : -.36f + (i - 9) * .024f + (float)r.NextDouble() * .012f; _lamps[i] = Vector3.Normalize(V((float)Math.Sin(a), .003f + (float)r.NextDouble() * .012f, (float)Math.Cos(a))); }
+            _drops = new Ball[26]; for (int i = 0; i < _drops.Length; i++) { float k = (float)r.NextDouble(), side = i % 5 == 0 ? .1f : i % 2 == 0 ? 1.12f : -1.2f; _drops[i] = new Ball { X = side + ((float)r.NextDouble() - .5f) * .75f, Y = -.92f + (float)r.NextDouble() * 1.45f, R = .010f + .085f * k * k * k }; }
+        }
+        static Vector3 MoonSky(Vector3 ro, Vector3 d, float jit, int steps)
+        {
+            float up = Sat(d.Y), mu = Vector3.Dot(d, Moon); var c = Mix(V(.022f, .15f, .21f), V(.004f, .017f, .07f), P(up, .42f)); c += V(.10f, .30f, .38f) * P(Sat(mu), 22) * .42f + V(.35f, .6f, .7f) * P(Sat(mu), 260) * .55f;
+            float sx = d.X / (Abs(d.Z) + .3f) * 230, sy = d.Y * 250; int ix = Fl(sx), iy = Fl(sy); float hs = Hash(ix, iy, 720); if (hs > .985f) { float ox = sx - ix - .5f, oy = sy - iy - .5f; c += V(.85f, .95f, 1f) * Exp(-(ox * ox + oy * oy) * 24) * (hs - .985f) * 70 * Step(.04f, .28f, up); }
+            float ang = (float)Math.Acos(Math.Min(1, mu)), disc = Step(.0455f, .0440f, ang); if (disc > 0) { var q = (d - Moon) * 34; c = Mix(c, V(2.1f, 2.1f, 1.85f) * (.34f + 1.05f * Step(.22f, .72f, F2(q.X * 1.7f + 4, q.Y * 1.7f, 4, 730))), disc); }
+            if (d.Y < .02f) return c; float t0 = (1.6f - ro.Y) / d.Y, t1 = Math.Min((3.1f - ro.Y) / d.Y, t0 + 14); if (t0 > 60) return c; float dt = (t1 - t0) / steps, T = 1; var acc = Vector3.Zero;
+            for (int i = 0; i < steps && T > .02f; i++)
+            {
+                var p = ro + d * (t0 + dt * (i + jit)); float den = CloudD(p, .165f, 5); if (den <= .003f) continue; float sh = 0; for (int k = 1; k <= 3; k++) sh += CloudD(p + Moon * (.16f * k * k * .6f), .165f, 3) * .2f * k;
+                var col = V(.05f, .115f, .19f) + V(.42f, .62f, .74f) * Exp(-sh * 1.5f) * (.10f + .95f * P(Sat(mu), 18)); float a = 1 - Exp(-den * dt * 3.6f); acc += col * a * T; T *= 1 - a;
+            }
+            return Mix(c, c * T + acc, Exp(-Math.Max(0, t0 - 5) * .055f));
+        }
+        static Vector3 NightFar(Vector3 ro, Vector3 d, float j, int steps)
+        {
+            var c = Vector3.Zero; bool land = false; float t = 70; for (int i = 0; i < 90 && t < 260; i++)
+            {
+                var p = ro + d * t; float g = p.Y - IsleH(p.X, p.Z); if (g < .02f)
+                {
+                    float e = .35f; var n = Vector3.Normalize(V(IsleH(p.X - e, p.Z) - IsleH(p.X + e, p.Z), 2 * e, IsleH(p.X, p.Z - e) - IsleH(p.X, p.Z + e))); float tr = F2(p.X * .9f, p.Z * .9f + p.Y, 4, 140);
+                    c = Mix(V(.006f, .035f, .04f), V(.03f, .11f, .10f), Sat(tr * 1.3f)) * (.55f + 2.1f * P(1 - Sat(-Vector3.Dot(n, d)), 2)); c = Mix(V(.03f, .16f, .21f), c, Exp(-t * .0045f)); land = true; break;
+                }
+                t += Math.Max(.4f, g * .5f);
+            }
+            if (!land) c = Mix(MoonSky(V(5.5f, 0, 2), d, j, steps), V(.05f, .26f, .32f), Exp(-Math.Max(0, d.Y) * 16) * .55f);
+            foreach (var l in _lamps) { float a = 1 - Vector3.Dot(d, l); c += V(1f, .62f, .22f) * (Exp(-a * 900000) * 1.6f + Exp(-a * 60000) * .30f + Exp(-a * 5000) * .035f); } return c;
+        }
+        static Vector3 NightBay(float x, float y, bool quick)
+        {
+            var ro = V(0, 2.3f, 0); var d = Cam(x, y, V(0, -.07f, 1), 1.5f); float j = Hash((int)(x * 4000), (int)(y * 4000), 19); if (d.Y > -.0015f) return NightFar(ro, d, j, quick ? 14 : 40);
+            float t = Math.Min(-ro.Y / d.Y, 900); var p = ro + d * t; float X = p.X, Z = p.Z, amp = .17f / (1 + t * .035f), e = .03f + t * .004f;
+            float W(float a, float b) => F2(a * .55f, b * .95f, 3, 160) * 1.4f + F2(a * 2.3f + 3, b * 3.1f, 3, 170) * .42f; float w0 = W(X, Z); var n = Vector3.Normalize(V(-(W(X + e, Z) - w0) / e * amp, 1, -(W(X, Z + e) - w0) / e * amp));
+            float f = .03f + .97f * P(1 - Sat(-Vector3.Dot(d, n)), 5); var r = Vector3.Reflect(d, n); r.Y = Abs(r.Y) + .004f; r = Vector3.Normalize(r); var refl = NightFar(p, r, .5f, 10);
+            float bar = Step(-9, 16, X + Z * .16f + (F2(X * .07f, Z * .07f, 3, 180) - .45f) * 26), depth = .42f + bar * 2.7f + Step(20, 85, Z) * 6; var q = p + Vector3.Normalize(V(d.X, d.Y * 1.33f - .5f, d.Z)) * depth * .75f;
+            // The sea glows by itself where it is shallow, the way plankton does when small waves stir it.
+            float net = Caustic(q.X * .8f, q.Z * .8f), stir = Step(.34f, .7f, F2(X * .22f + 5, Z * .16f, 4, 740)); var glow = Mix(V(.02f, .78f, .62f), V(.05f, .50f, .95f), Sat(depth * .32f)) * (net * .85f + .10f) * Exp(-depth * .42f) * (.30f + 1.15f * stir) * Exp(-t * .022f);
+            var under = Mix(V(.006f, .085f, .105f), V(.002f, .028f, .06f), Sat(depth * .3f)) + glow; float gl = P(Sat(Vector3.Dot(r, Moon)), 260) * 2.1f; int hx = Fl(X * 9), hz = Fl(Z * 9); float spark = Hash(hx, hz, 750) > .986f && t < 26 ? Exp(-(P(Abs(X * 9 - hx - .5f), 2) + P(Abs(Z * 9 - hz - .5f), 2)) * 16) * stir : 0;
+            return Mix(under, refl, Sat(f * .95f + .10f)) + V(.75f, .92f, 1f) * gl * (.4f + Hash(Fl(X * 16), Fl(Z * 16), 5) * .8f) + V(.35f, 1f, .85f) * spark * .9f;
+        }
+        static Vector3 Midnight(float x, float y)
+        {
+            var c = NightBay(x, y, false);
+            foreach (var b in _drops)
+            {
+                float dx = (x - b.X) / b.R, dy = (y - b.Y) / b.R, r2 = dx * dx + dy * dy; if (r2 > 5) continue; float r = (float)Math.Sqrt(r2); if (r > 1) { c += V(.08f, .42f, .46f) * Exp(-(r - 1) * 3.4f) * .13f; if (r > 1.04f) continue; }
+                float rim = P(Math.Min(r, 1), 5), a = Step(1.04f, .96f, r); var ins = NightBay(b.X - dx * b.R * 1.5f, b.Y - dy * b.R * 1.5f, true) * 1.12f + V(.01f, .05f, .06f); var bc = Mix(ins, V(.22f, .72f, .78f), rim * .62f);
+                bc += V(.9f, 1f, 1f) * Exp(-(P(Abs(dx + .38f), 2) + P(Abs(dy - .46f), 2)) * 22) * .95f + V(.3f, 1f, .7f) * Exp(-(P(Abs(dx - .36f), 2) + P(Abs(dy + .52f), 2)) * 9) * .34f; c = Mix(c, bc, a * .94f);
+            }
+            return c * V(.50f, .52f, .58f) * (1 - .22f * Sat(y)); // dark enough that white windows and light text stand out
         }
 
         // --- reef: under the surface ------------------------------------------------------------------------------

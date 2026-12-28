@@ -118,6 +118,15 @@ Step by step: [How the icons are made](ICONS.md). `AssetForge.exe try <folder> <
 - **A4** Everything works from the keyboard. F6 moves between the parts of a window.
 - **A5** Progress bars move a light inside the bar with a mask, so that nothing can leave its edges at any size.
 
+## Pointers
+
+![Pointers of the theme on white, blue and dark](images/pointers.png)
+
+- **P1** A pointer is lit by the lamp of the icons and made of pale glass. Unlike an icon it has a dark line around it, because it must be seen on every ground.
+- **P2** Red is only for "not allowed" and for a place on a map.
+- **P3** Waiting is a ring in which light runs round once a second. The ring itself stands still, so that the eye is not pulled.
+- **P4** Text and precision pointers stay thin and flat. Glass would hide what they point at.
+
 ## Artwork
 
-97 program icons and 91 other icons in 9 sizes, 15 pointers, 16 sounds, 7 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.
+187 program icons and 91 other icons in 9 sizes, 17 pointers, 16 sounds, 8 wallpapers at 3840×2400 and one screen saver. All are drawn or synthesised by `tools/AssetForge`, so they can be regenerated with `build.ps1 -Assets`, and none is copied from Windows.

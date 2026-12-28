@@ -82,12 +82,12 @@ namespace FrutigerAero.Agent
             log.Info("Agent started on build " + Compatibility.FullBuild); Configure();
         }
         // --- the small window of the Control Panel: a new version, or an update that needs one more step ---
-        readonly System.Windows.Forms.Timer _news = new System.Windows.Forms.Timer { Interval = 3 * 60000 }; bool _told;
+        readonly System.Windows.Forms.Timer _news = new System.Windows.Forms.Timer { Interval = 3 * 60000 }; bool _told, _shared;
         /// <summary>Asks nobody on the network itself. It only decides when the small window has a reason to open, and leaves it closed while something fills the screen.</summary>
         void News()
         {
             _news.Interval = 30 * 60000; if (_engine.Paths.CustomData || !Native.MayDisturb || Companion.IsRunning("Offer") || Companion.IsRunning("App")) return;
-            if (!_told && AgentControl.ExplorerHoldsOldPart) { _told = true; Offer("explorer"); } else if (UpdateChoice.Load(_engine.Paths).Wake(DateTime.UtcNow)) Offer("version");
+            if (!_told && AgentControl.ExplorerHoldsOldPart) { _told = true; Offer("explorer"); } else if (UpdateChoice.Load(_engine.Paths).Wake(DateTime.UtcNow)) Offer("version"); else if (!_shared) { _shared = true; Offer("shared"); } // ends at once when there is nothing to offer
         }
         void Offer(string what) { try { Process.Start(new ProcessStartInfo(_engine.Paths.AppExe, "/offer " + what) { UseShellExecute = true, WorkingDirectory = _engine.Paths.Install })?.Dispose(); } catch (System.ComponentModel.Win32Exception e) { _log.Error("Offer", e); } }
         void OnHotkey(int id) { if (id >= WinKey.FirstId) _winKey.Pressed(); else Open(Keys[id - 1].Item1); }
