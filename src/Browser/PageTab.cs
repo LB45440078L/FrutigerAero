@@ -49,7 +49,7 @@ namespace FrutigerAero.BrowserApp
                 var env = await Hub.Engine(); if (Dead) return; var o = env.CreateCoreWebView2ControllerOptions(); o.IsInPrivateModeEnabled = Secret; await Web.EnsureCoreWebView2Async(env, o); if (Dead) return; var c = Core; var s = c.Settings;
                 s.AreHostObjectsAllowed = s.IsWebMessageEnabled = s.IsStatusBarEnabled = false; s.IsReputationCheckingRequired = true; KeepWindow(Web); Obey(); if (Access.TextScale > 1 || Hub.D.Zoom != 1) Web.ZoomFactor = Math.Min(5, Access.TextScale * Hub.D.Zoom);
                 if (!Secret) { await Hub.Prepare(c); if (Dead) return; }
-                c.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.Document); c.WebResourceRequested += (x, e) => { if (Hub.D.Signal) e.Request.Headers.SetHeader("Sec-GPC", "1"); };
+                c.WebResourceRequested += (x, e) => { if (Hub.D.Signal) e.Request.Headers.SetHeader("Sec-GPC", "1"); };
                 c.NavigationStarting += (x, e) => { if (Quit || Safer(e)) return; _nav = e.NavigationId; Busy = true; _bars.Children.Clear(); Tell(); }; c.SourceChanged += (x, e) => { if (OnStart) return; Url = c.Source; var p = Hub.Picture(Url); if (p != null || !e.IsNewDocument) Picture = p ?? Picture; else Picture = null; Tell(); Offer(); }; c.HistoryChanged += (x, e) => Tell(); c.NavigationCompleted += (x, e) => Ended(e);
                 c.DocumentTitleChanged += (x, e) => { if (OnStart) return; Title = Name1(); if (!Secret) Hub.D.Named(Url, Title); Tell(); }; c.FaviconChanged += (x, e) => Favicon(); c.StatusBarTextChanged += (x, e) => { Say = c.StatusBarText; Tell(); }; c.IsDocumentPlayingAudioChanged += (x, e) => Tell(); c.IsMutedChanged += (x, e) => Tell(); Web.ZoomFactorChanged += (x, e) => Tell();
                 if (Hub.C.Paths.CustomData) c.Profile.DefaultDownloadFolderPath = Directory.CreateDirectory(Path.Combine(Hub.C.Paths.Data, "Downloads")).FullName; c.NewWindowRequested += Opened; c.WindowCloseRequested += (x, e) => Dispatcher.BeginInvoke(new Action(() => W.Close(this))); c.PermissionRequested += Asked; c.DownloadStarting += Download; c.ContextMenuRequested += Menu; c.ContainsFullScreenElementChanged += (x, e) => W.PageFills(this, c.ContainsFullScreenElement);
@@ -72,12 +72,12 @@ namespace FrutigerAero.BrowserApp
             if (Quit) return; try
             {
                 var c = Core; var s = c.Settings; var p = c.Profile; s.IsPasswordAutosaveEnabled = Hub.D.Passwords && !Secret; s.IsGeneralAutofillEnabled = Hub.D.Autofill && !Secret; p.PreferredTrackingPreventionLevel = Hub.Level; p.PreferredColorScheme = W.IsDark ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
-                if (!Hub.C.Paths.CustomData && Hub.D.Into.Length > 0 && Directory.Exists(Hub.D.Into)) p.DefaultDownloadFolderPath = Hub.D.Into; bool dark = Hub.D.Darken && W.IsDark; if (dark != _dark) { _dark = dark; await c.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride", dark ? "{\"enabled\":true}" : "{}"); }
+                if (!Hub.C.Paths.CustomData && Hub.D.Into.Length > 0 && Directory.Exists(Hub.D.Into)) p.DefaultDownloadFolderPath = Hub.D.Into; if (Hub.D.Signal != _filter) { _filter = Hub.D.Signal; if (_filter) c.AddWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All); else c.RemoveWebResourceRequestedFilter("http*", CoreWebView2WebResourceContext.All, CoreWebView2WebResourceRequestSourceKinds.All); } /* also what a page fetches from others: those are the ones who sell */ bool dark = Hub.D.Darken && W.IsDark; if (dark != _dark) { _dark = dark; await c.CallDevToolsProtocolMethodAsync("Emulation.setAutoDarkModeOverride", dark ? "{\"enabled\":true}" : "{}"); }
                 if (Quit) return; if (Hub.D.Signal && _signal == null) { _signal = ""; _signal = await c.AddScriptToExecuteOnDocumentCreatedAsync("try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true,enumerable:true})}catch(e){}"); } else if (!Hub.D.Signal && !string.IsNullOrEmpty(_signal)) { c.RemoveScriptToExecuteOnDocumentCreated(_signal); _signal = null; }
             }
             catch (Exception e) when (Addons.Lost(e)) { Hub.C.Engine.Log.Warn("Aero Browser: " + e.Message); }
         }
-        bool _dark;
+        bool _filter; bool _dark;
         /// <summary>A page without encryption is asked for with encryption first. True when that happens.</summary>
         bool Safer(CoreWebView2NavigationStartingEventArgs e)
         {

@@ -32,7 +32,7 @@ $server = Start-Job -ArgumentList $Port, "$Out\server.txt" {
         '/meadow' = "<title>Meadow notes</title>$style<h1>Meadow notes</h1><p>The river runs past the old mill. In June the river is warm, and by the river grow irises.<p><a href='/second'>Second page</a> <a href='/third' target='_blank'>Third page in a new window</a> <a href='/file.bin'>A file</a>"
         '/second' = "<title>Second page</title>$style<h1>Second page</h1>"; '/third' = "<title>Third page</title>$style<h1>Third page</h1>"; '/secret' = "<title>Secret page</title>$style<h1>Secret page</h1>"
         '/pushy'  = "<title>Pushy page</title>$style<h1>Pushy page</h1><script>window.open('/third')</script>"
-        '/leave'  = "<title>Leave page</title>$style<h1>Leave page</h1><button onclick='window.close()'>Close myself</button>"; '/door' = "<title>Door page</title>$style<h1>Door page</h1><a href='/leave' target='_blank' rel='opener'>Open the leaver</a>"
+        '/leave'  = "<title>Leave page</title>$style<h1>Leave page</h1><button onclick='window.close()'>Close myself</button>"; '/door' = "<title>Door page</title>$style<h1>Door page</h1><a href='/leave' target='_blank' rel='opener'>Open the leaver</a><script>addEventListener('click',()=>fetch('/pressed'),true)</script>"
         '/shade'  = "<title>Shade page</title>$style<h1>Shade page</h1><script>document.title=(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light')+' shade'+(navigator.globalPrivacyControl?' signal':'')</script>"
         '/outer'  = "<title>Outer page</title>$style<h1>Outer page</h1><iframe src='http://localhost:$port/inner'></iframe><script>setTimeout(()=>{document.querySelector('iframe').src='http://localhost:$port/inner?again'},900)</script>"; '/inner' = '<title>Inner page</title><p>Inner'
         '/where'  = "<title>Where page</title>$style<h1>Where page</h1><p id=a>waiting<script>navigator.geolocation.getCurrentPosition(()=>a.textContent='allowed',e=>{a.textContent='refused '+e.code;fetch('/told?refused'+e.code)})</script>"
@@ -96,8 +96,8 @@ try
     }
     if ($Part -eq 'Choices')
     {
-        # a page that closes itself takes only its tab with it
-        $p = Open "$site/door"; [void](Test-Title 'Door page' 40); Test-That 'a page opens a second one' ((Press 'Open the leaver') -and (Test-Title 'Leave page')); if ($script:bad) { "      tabs: $((Get-Tabs) -join ' | '); requests: $((Get-Log) -join ' ; '); blocked: $([bool](Find 'Open it once'))" }; Save-Window 'leave'; Test-That 'which closes itself, and the window stays' ((Press 'Close myself') -and (Test-Title 'Door page') -and -not $p.HasExited)
+        # a page that closes itself takes only its tab with it. The engine can lose a simulated click on a page that has just appeared; it is repeated only if the page saw none
+        $p = Open "$site/door"; [void](Test-Title 'Door page' 40); Test-That 'a page opens a second one' ((Press 'Open the leaver') -and ((Test-Title 'Leave page' 6) -or ($(if (-not ((Get-Log) -match '^/pressed')) { Press 'Open the leaver' }) -or $true) -and (Test-Title 'Leave page'))); if ($script:bad) { "      tabs: $((Get-Tabs) -join ' | '); requests: $((Get-Log) -join ' ; '); blocked: $([bool](Find 'Open it once'))" }; Save-Window 'leave'; Test-That 'which closes itself, and the window stays' ((Press 'Close myself') -and (Test-Title 'Door page') -and -not $p.HasExited)
 
         # the window for settings, and cookies
         (Open '/settings:Cookies').WaitForExit(9000) | Out-Null; Test-That 'the settings open' (Wait-For { Find-Any 'Find a site' } 15); Test-That 'the site with a cookie is listed' (Wait-For { Find-Any 'Delete the cookies of localhost' } 10); Test-That 'its cookies are deleted' ((Press-Any 'Delete the cookies of localhost') -and (Wait-For { Find-Any 'No site has left cookies.' } 8)); Start-Sleep 1
@@ -112,7 +112,7 @@ try
     if ($Part -eq 'Choices')
     {
         # cookies of other sites, and pages without a dark version: once on, once off. 127.0.0.1 and localhost are two sites for the engine
-        Stop-Browser; foreach ($on in $true, $false) { Set-Choice @{ Colours = 'Dark'; Darken = $on; Others = $on; Never = @() }; $n = @(Get-Log).Count; $p = Open "http://127.0.0.1:$Port/outer"; [void](Test-Title 'Outer page' 30); $again = Wait-For { Get-Log | Select-Object -Skip $n | Where-Object { $_ -match '^/inner\?again' } } 8; Test-That "cookies of other sites are $(('sent', 'not sent')[[int]$on])" ($again -and ($again -match 'follower=here') -ne $on); Start-Sleep 1; Save-Window "darken-$on"; $b = New-Object Drawing.Bitmap "$Out\darken-$on.png"; $c = $b.GetPixel([int]($b.Width / 2), [int]($b.Height * 0.8)); $b.Dispose(); Test-That "a page without a dark version is $(('left white', 'darkened')[[int]$on])" (($c.R -lt 60) -eq $on); Stop-Browser }
+        Stop-Browser; foreach ($on in $true, $false) { Set-Choice @{ Colours = 'Dark'; Darken = $on; Others = $on; Signal = $on; Never = @() }; $n = @(Get-Log).Count; $p = Open "http://127.0.0.1:$Port/outer"; [void](Test-Title 'Outer page' 30); $again = Wait-For { Get-Log | Select-Object -Skip $n | Where-Object { $_ -match '^/inner\?again' } } 8; Test-That "the signal is $(('not sent', 'sent')[[int]$on]) to frames of other sites" ($again -and ($again -match 'gpc=\[1\]') -eq $on); Test-That "cookies of other sites are $(('sent', 'not sent')[[int]$on])" ($again -and ($again -match 'follower=here') -ne $on); Start-Sleep 1; Save-Window "darken-$on"; $b = New-Object Drawing.Bitmap "$Out\darken-$on.png"; $c = $b.GetPixel([int]($b.Width / 2), [int]($b.Height * 0.8)); $b.Dispose(); Test-That "a page without a dark version is $(('left white', 'darkened')[[int]$on])" (($c.R -lt 60) -eq $on); Stop-Browser }
     }
     if ($Part -eq 'Adds')
     {
