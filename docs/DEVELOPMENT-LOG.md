@@ -113,6 +113,8 @@
 | Tests used the same names in the Windows password store as the installed program | They have their own prefix, set before the first test |
 | A sign-in was lost when the browser hung up early | The answer counts as soon as it has been read |
 | One test expected icon sources that Windows Server does not have | The test knows about it. The program keeps the original icon in that case |
+| Tabs of the browser could not be switched with the mouse. The tests had used keys and screen reader commands only | A tab comes to the front when the button goes down. Tests on GitHub use the real pointer on tabs: click, drag, cross, middle button |
+| A glass pane stayed after Discord was closed. While a frame asked the app for its icon, another message of Windows came in and made a second frame for the same window; the list kept only one of them | The frame goes into the list before it asks anything. Frames look once a second whether their app is still there. `Test-Frames.ps1` provokes the case on Windows 11: 12 checks failed before, none after |
 
 **History of the repository.** Before the project was opened, icons that imitated logos of Microsoft, the program that drew them, and pictures of Windows screens were removed from all commits before 1.7.0. Those old commits can be read, but they no longer build a complete package.
 

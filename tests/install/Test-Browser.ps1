@@ -23,6 +23,14 @@ function Get-Tabs { @((Get-Window).FindAll($all, (Is $A::ControlTypeProperty ([W
 function Test-Title([string]$t, [int]$seconds = 15) { [bool](Wait-For { $p.Refresh(); $p.MainWindowTitle -like "$t*" } $seconds) }
 function Save-Window([string]$name) { $r = New-Object B+R; $p.Refresh(); [void][B]::GetWindowRect($p.MainWindowHandle, [ref]$r); $b = New-Object Drawing.Bitmap ($r.Ri - $r.L), ($r.B - $r.T); $g = [Drawing.Graphics]::FromImage($b); $d = $g.GetHdc(); [void][B]::PrintWindow($p.MainWindowHandle, $d, 2); $g.ReleaseHdc($d); $g.Dispose(); $b.Save("$Out\$name.png"); $b.Dispose() }
 function Open([string]$arguments = '/new') { Start-Process "$Stage\AeroBrowser.exe" $arguments -PassThru }
+# the real pointer, so only with -Keys. Messages sent to the window do not do: WPF asks Windows whether the button is down
+function Get-Heads { @((Get-Window).FindAll($all, (Is $A::ControlTypeProperty ([Windows.Automation.ControlType]::RadioButton))) | Where-Object { $_.Current.Name -notin 'Favourites', 'History', 'Downloads' } | Sort-Object { $_.Current.BoundingRectangle.X }) }
+function Send-Mouse([double]$x, [double]$y, [string]$what, [int]$tox = 0) {
+    $at = New-Object Drawing.Point ([int]$x), ([int]$y)
+    [void][B]::SetCursorPos($at.X, $at.Y); Start-Sleep -Milliseconds 150; if ($what -eq 'middle') { [B]::mouse_event(32, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [B]::mouse_event(64, 0, 0, 0, [UIntPtr]::Zero) } else { [B]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; if ($what -eq 'drag') { foreach ($i in 1..12) { [void][B]::SetCursorPos([int]($x + ($tox - $x) * $i / 12), $at.Y); Start-Sleep -Milliseconds 25 } }; [B]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) }
+    Start-Sleep -Milliseconds 400
+}
+function Click-Tab([int]$i, [string]$what = 'left') { $r = (Get-Heads)[$i].Current.BoundingRectangle; Send-Mouse ($r.X + $r.Width * .4) ($r.Y + $r.Height / 2) $what }
 function Send-Keys([string]$k) { $p.Refresh(); $front = Wait-For { if ([B]::GetForegroundWindow() -eq $p.MainWindowHandle) { $true } else { $h = $p.MainWindowHandle; [void][B]::SetWindowPos($h, [IntPtr]-1, 0, 0, 0, 0, 0x13); $r = New-Object B+R; [void][B]::GetWindowRect($h, [ref]$r); [void][B]::SetCursorPos([Math]::Max(10, $r.L + 360), $r.T + 12); [B]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [B]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700; [void][B]::SetWindowPos($h, [IntPtr]-2, 0, 0, 0, 0, 0x13) } } 12 <# a click on the title, as a person would do; Windows does not let a program without input do it #>; if (-not $front) { throw 'The browser does not come to the front.' }; [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
 
 $server = Start-Job -ArgumentList $Port, "$Out\server.txt" {
@@ -67,6 +75,13 @@ try
         (Open "$site/meadow").WaitForExit(9000) | Out-Null; Test-That 'a second start gives its page to the open window' (Test-Title 'Meadow notes')
 
         if ($Keys) {
+            [void](Test-Title 'Meadow notes' 3); Send-Keys '{ESC}' # the window is in front from here on
+            # every tab comes to the front with one click on it, whichever is in front
+            $heads = Get-Heads; $wrong = @(); foreach ($i in (0..($heads.Count - 1)) + (($heads.Count - 1)..0)) { $name = (Get-Heads)[$i].Current.Name; Click-Tab $i; if (-not (Wait-For { $p.Refresh(); $s = (Get-Heads)[$i].GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected; $s -and $p.MainWindowTitle -like "$name*" } 4)) { $wrong += "$i $name" } }; Test-That "a click on a tab brings it to the front ($($heads.Count) tabs) $($wrong -join ', ')" ($heads.Count -ge 2 -and $wrong.Count -eq 0)
+            Click-Tab 0; $names = @(Get-Heads | ForEach-Object { $_.Current.Name }); $one = (Get-Heads)[0].Current.BoundingRectangle; $two = (Get-Heads)[1].Current.BoundingRectangle; Send-Mouse ($one.X + $one.Width * .4) ($one.Y + $one.Height / 2) 'drag' ($two.X + $two.Width * .7); $new = @(Get-Heads | ForEach-Object { $_.Current.Name }); Test-That "a tab can be dragged to another place ($($names -join ', ') -> $($new -join ', '))" ($new[1] -eq $names[0] -and $new[0] -eq $names[1])
+            Click-Tab 0; Test-That 'and a click works after that' (Test-Title $new[0] 4); Click-Tab 1; Test-That 'on every tab' (Test-Title $new[1] 4)
+            [void](Press 'New tab (Ctrl+T)'); $n = (Wait-For { $c = (Get-Heads).Count; if ($c -gt $names.Count) { $c } } 4); $r = (Get-Heads)[$n - 1].Current.BoundingRectangle; Click-Tab 0; Send-Mouse ($r.X + $r.Width - 16) ($r.Y + $r.Height / 2) 'left'; Test-That 'the cross closes a tab behind, and the one in front stays' ((Wait-For { (Get-Heads).Count -eq $n - 1 } 4) -and (Test-Title $new[0] 4))
+            [void](Press 'New tab (Ctrl+T)'); [void](Wait-For { (Get-Heads).Count -eq $n } 4); Click-Tab ($n - 1) 'middle'; Test-That 'the middle button closes a tab' (Wait-For { (Get-Heads).Count -eq $n - 1 } 4); $back = [array]::IndexOf(@(Get-Heads | ForEach-Object { $_.Current.Name }), 'Meadow notes'); if ($back -ge 0) { Click-Tab $back }
             Send-Keys '^f'; Send-Keys 'river'; Test-That 'find counts the matches' (Wait-For { Find '1 of 3' } 6); Save-Window 'find'; Send-Keys '{ESC}'
             Send-Keys '^l'; Send-Keys "localhost:$Port/second{ENTER}"; Test-That 'an address is typed' (Test-Title 'Second page'); Send-Keys '%{LEFT}'; Test-That 'Alt+Left goes back' (Test-Title 'Meadow notes')
             $n = (Get-Tabs).Count; Send-Keys '^t'; Test-That 'Ctrl+T' (Wait-For { (Get-Tabs).Count -eq $n + 1 } 4); Send-Keys '^w'; Test-That 'Ctrl+W' (Wait-For { (Get-Tabs).Count -eq $n } 4); Send-Keys '^+t'; Start-Sleep 1

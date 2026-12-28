@@ -36,6 +36,9 @@ jobs:
         run: .\build.ps1 -GetTools
       - name: Taskbar and panels over a real Explorer
         run: .\tests\install\Test-Tray.ps1 -Stage build\stage
+      - name: Glass frames around another program
+        if: ${{ !cancelled() && hashFiles('build/stage/AeroFrames.exe') != '' }}
+        run: .\tests\install\Test-Frames.ps1 -Stage build\stage
       - name: Browser with its engine and a local web server
         if: ${{ !cancelled() && hashFiles('build/stage/AeroBrowser.exe') != '' }}
         run: .\tests\install\Test-Browser.ps1 -Stage build\stage -Out browser-test -Keys

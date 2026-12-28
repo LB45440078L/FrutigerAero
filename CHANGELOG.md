@@ -1,5 +1,10 @@
 # Changes
 
+## 1.11.1 (28 December 2026)
+
+- **Tabs of Aero Browser can be clicked.** A click on a tab did nothing: the code for dragging tabs took the mouse away before the click arrived. A tab now comes to the front as soon as the button goes down.
+- **No glass pane stays behind when a program is closed.** Discord and other framed programs could get two frames at once when they started. The second one was forgotten, stayed on the screen, and could not be closed. A window now gets exactly one frame, and a frame whose program is gone removes itself within a second.
+
 ## 1.11.0 (28 December 2026)
 
 Aero Browser grows up, and stays as simple as before.

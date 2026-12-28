@@ -31,8 +31,13 @@ namespace AeroFrames
                 var m = new Native.MARGINS { L = -1, R = -1, T = -1, B = -1 }; Native.DwmExtendFrameIntoClientArea(_me, ref m); Native.SetDwm(_me, Native.DWMWA_WINDOW_CORNER_PREFERENCE, 2); Restyle();
             };
             DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => { _last = default(RECT); Follow(); })); // WPF has just resized this window for the new display; the app decides how big it is
-            _step.Tick += (s, e) => { if (_due) Drag(_click); else if (Escaped()) End(false); }; _rest.Tick += (s, e) => { _rest.Stop(); if (!_moving) MakeRoom(); }; Name(); LoadIcon(); if (target != IntPtr.Zero) { MakeRoom(); Follow(); }
+            _step.Tick += (s, e) => { if (_due) Drag(_click); else if (Escaped()) End(false); }; _rest.Tick += (s, e) => { _rest.Stop(); if (!_moving) MakeRoom(); }; Name();
         }
+        bool _over, _busy; public Action Lost;
+        /// <summary>True while the window is there and still belongs to the same program: Windows gives the numbers of windows out again.</summary>
+        public bool Alive { get { if (!Win.IsWindow(Target)) return false; Native.GetWindowThreadProcessId(Target, out var p); return p == Pid; } }
+        /// <summary>Everything that asks the app something. Messages come in meanwhile, so the frame may already be over when an answer arrives.</summary>
+        public void Begin() { LoadIcon(); MakeRoom(); Follow(); }
         IntPtr Messages(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)
         {
             if (m == 0x21) { done = true; return new IntPtr(3); } // a click never takes the focus from the app
@@ -91,7 +96,7 @@ namespace AeroFrames
         }
         static IntPtr Point(System.Drawing.Point p) => new IntPtr(p.Y << 16 | p.X & 0xFFFF);
         static Color P(string s) => (Color)ColorConverter.ConvertFromString(s);
-        void Do(int command) { if (Target != IntPtr.Zero) Win.PostMessageW(Target, 0x112, new IntPtr(command), IntPtr.Zero); }
+        void Do(int command) { if (Target != IntPtr.Zero && !Alive) { Lost?.Invoke(); return; } if (Target != IntPtr.Zero) Win.PostMessageW(Target, 0x112, new IntPtr(command), IntPtr.Zero); }
 
         public void Restyle()
         {
@@ -122,22 +127,22 @@ namespace AeroFrames
         /// <summary>An app that lies at the top edge of the screen leaves no place for a title strip, so it is moved down by the missing pixels. Done once it lies still, never while the user is moving it.</summary>
         public void MakeRoom()
         {
-            if (!Win.IsWindow(Target) || !Win.IsWindowVisible(Target) || Win.IsIconic(Target) || Win.IsZoomed(Target)) return; Metrics(out var r, out var mi, out var top, out _); int need = mi.Work.Top + top - r.Top; if (need <= 0 || r.Width < 200 || r.Top <= mi.Monitor.Top && r.Bottom >= mi.Monitor.Bottom) return; // full screen: nothing to frame
+            if (_over || !Win.IsWindow(Target) || !Win.IsWindowVisible(Target) || Win.IsIconic(Target) || Win.IsZoomed(Target)) return; Metrics(out var r, out var mi, out var top, out _); int need = mi.Work.Top + top - r.Top; if (need <= 0 || r.Width < 200 || r.Top <= mi.Monitor.Top && r.Bottom >= mi.Monitor.Bottom) return; // full screen: nothing to frame
             if (++_tries > 3) return; Native.GetWindowRect(Target, out var w); int bottom = r.Bottom + need > mi.Work.Bottom ? Math.Max(0, Math.Min(need, r.Bottom + need - mi.Work.Bottom)) : 0; Win.SetWindowPos(Target, IntPtr.Zero, w.Left, w.Top + need, w.Width, w.Height - bottom, 0x14 | 0x4000);
         }
 
         /// <summary>Puts the frame directly behind its window, or hides it when there is no room or nothing to frame.</summary>
         public void Follow()
         {
-            if (!Win.IsWindow(Target)) { Off(); return; } bool active = Win.GetForegroundWindow() == Target; if (active != _active) { _active = active; Shade(); }
+            if (_over || _busy) return; if (!Alive) { Off(); return; } bool active = Win.GetForegroundWindow() == Target; if (active != _active) { _active = active; Shade(); }
             if (!Win.IsWindowVisible(Target) || Win.IsIconic(Target) || Win.IsZoomed(Target) || Native.DwmGetWindowAttribute(Target, Native.DWMWA_CLOAKED, out var cloaked, 4) == 0 && cloaked != 0) { Off(); return; }
             Metrics(out var r, out var mi, out var top, out var side); if (r.Width < 200 || r.Top <= mi.Monitor.Top && r.Bottom >= mi.Monitor.Bottom) { Off(); return; }
-            var f = new RECT { Left = r.Left - side, Top = r.Top - top, Right = r.Right + side, Bottom = r.Bottom + side }; if (!_shown) { if (_me == IntPtr.Zero) Show(); _shown = true; Join(true); Win.SetWindowPos(_me, Target, f.Left, f.Top, f.Width, f.Height, 0x10 | 0x40); }
+            var f = new RECT { Left = r.Left - side, Top = r.Top - top, Right = r.Right + side, Bottom = r.Bottom + side }; if (!_shown) { if (_me == IntPtr.Zero) { _busy = true; try { Show(); } finally { _busy = false; } if (_over) { Close(); return; } } _shown = true; Join(true); Win.SetWindowPos(_me, Target, f.Left, f.Top, f.Width, f.Height, 0x10 | 0x40); }
             else if (!f.Equals(_last)) Win.SetWindowPos(_me, Target, f.Left, f.Top, f.Width, f.Height, 0x10 | (f.Width == _last.Width && f.Height == _last.Height ? 0x1u : 0u)); else if (Win.GetWindow(Target, 2) != _me) Win.SetWindowPos(_me, Target, 0, 0, 0, 0, 0x13); if (r.Top - top < mi.Work.Top) { _rest.Stop(); _rest.Start(); } else _tries = 0; _last = f;
         }
         public void Moving(bool on) { _moving = on; if (!on) { _tries = 0; MakeRoom(); } }
         void Off() { Join(false); if (!_shown) return; _shown = false; Win.SetWindowPos(_me, IntPtr.Zero, 0, 0, 0, 0, 0x10 | 0x80 | 0x1 | 0x2 | 0x4); }
-        public void Release() { End(false); _snap?.Close(); _rest.Stop(); Join(false); Close(); }
+        public void Release() { if (_over) return; _over = true; End(false); _snap?.Close(); _rest.Stop(); _step.Stop(); Join(false); if (!_busy) Close(); }
 
         public static void RenderTo(AeroContext c, string folder)
         {
