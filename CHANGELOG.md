@@ -18,6 +18,7 @@ Aero Browser grows up, and stays as simple as before.
 **Fixed**
 
 - A page that closes itself, as sign-in windows do, closed the whole browser window with all its tabs. Now only its tab goes.
+- Open pages and the history were saved only after three quiet seconds. A page that never rested could put that off for ever, and then they were missing after a crash.
 - In dark mode, pages that name no background showed black words on dark grey. They are on white again, as in other browsers.
 - Check boxes in all programs of the theme did nothing when a screen reader switched them.
 

@@ -55,7 +55,8 @@ namespace FrutigerAero.BrowserApp
         /// <summary>Deletes the cookies of a site and what it keeps on this PC.</summary>
         public static async Task Forget(CoreWebView2 c, string site, IEnumerable<CoreWebView2Cookie> cookies) { foreach (var x in cookies) c.CookieManager.DeleteCookie(x); foreach (var o in new[] { "https://" + site, "https://www." + site, "http://" + site }) await c.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin", "{\"origin\":" + Json.Write(o) + ",\"storageTypes\":\"all\"}"); }
         public static List<Favourite> All => _all ?? (_all = F.All()); public static void Refresh() { _all = null; FavouritesChanged?.Invoke(); }
-        public static void Later() { _save.Stop(); _save.Start(); }
+        /// <summary>Saves within three seconds. The wait is not begun anew by later changes, or a page that never rests would keep everything from being saved.</summary>
+        public static void Later() { if (!_save.IsEnabled) _save.Start(); }
         public static void Write() { try { D.Save(); D.SaveHistory(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { C.Engine.Log.Warn("Aero Browser could not save: " + e.Message); } }
         /// <summary>The Chromium engine of Windows (WebView2). Windows keeps it up to date by itself. Never signs in with the account of Windows.</summary>
         public static Task<CoreWebView2Environment> Engine() { if (_env == null || _env.IsFaulted) _env = Begin1(); return _env; }

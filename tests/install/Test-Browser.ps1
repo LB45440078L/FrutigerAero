@@ -25,8 +25,8 @@ function Save-Window([string]$name) { $r = New-Object B+R; $p.Refresh(); [void][
 function Open([string]$arguments = '/new') { Start-Process "$Stage\AeroBrowser.exe" $arguments -PassThru }
 function Send-Keys([string]$k) { $p.Refresh(); $front = Wait-For { if ([B]::GetForegroundWindow() -eq $p.MainWindowHandle) { $true } else { $h = $p.MainWindowHandle; [void][B]::SetWindowPos($h, [IntPtr]-1, 0, 0, 0, 0, 0x13); $r = New-Object B+R; [void][B]::GetWindowRect($h, [ref]$r); [void][B]::SetCursorPos([Math]::Max(10, $r.L + 360), $r.T + 12); [B]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [B]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 700; [void][B]::SetWindowPos($h, [IntPtr]-2, 0, 0, 0, 0, 0x13) } } 12 <# a click on the title, as a person would do; Windows does not let a program without input do it #>; if (-not $front) { throw 'The browser does not come to the front.' }; [Windows.Forms.SendKeys]::SendWait($k); Start-Sleep -Milliseconds 500 }
 
-$server = Start-Job -ArgumentList $Port, "$Out\server.log" {
-    param($port, $log) $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$port/"); $l.Start()
+$server = Start-Job -ArgumentList $Port, "$Out\server.txt" {
+    param($port, $log) $l = New-Object Net.HttpListener; $l.Prefixes.Add("http://localhost:$port/"); $l.Prefixes.Add("http://127.0.0.1:$port/"); $l.Start()
     $style = '<meta charset="utf-8"><link rel="icon" href="data:,"><style>body{font:17px Segoe UI;margin:40px}</style>'
     $pages = @{
         '/meadow' = "<title>Meadow notes</title>$style<h1>Meadow notes</h1><p>The river runs past the old mill. In June the river is warm, and by the river grow irises.<p><a href='/second'>Second page</a> <a href='/third' target='_blank'>Third page in a new window</a> <a href='/file.bin'>A file</a>"
@@ -34,13 +34,14 @@ $server = Start-Job -ArgumentList $Port, "$Out\server.log" {
         '/pushy'  = "<title>Pushy page</title>$style<h1>Pushy page</h1><script>window.open('/third')</script>"
         '/leave'  = "<title>Leave page</title>$style<h1>Leave page</h1><button onclick='window.close()'>Close myself</button>"; '/door' = "<title>Door page</title>$style<h1>Door page</h1><a href='/leave' target='_blank' rel='opener'>Open the leaver</a>"
         '/shade'  = "<title>Shade page</title>$style<h1>Shade page</h1><script>document.title=(matchMedia('(prefers-color-scheme: dark)').matches?'Dark':'Light')+' shade'+(navigator.globalPrivacyControl?' signal':'')</script>"
+        '/outer'  = "<title>Outer page</title>$style<h1>Outer page</h1><iframe src='http://localhost:$port/inner'></iframe><script>setTimeout(()=>{document.querySelector('iframe').src='http://localhost:$port/inner?again'},900)</script>"; '/inner' = '<title>Inner page</title><p>Inner'
         '/where'  = "<title>Where page</title>$style<h1>Where page</h1><p id=a>waiting<script>navigator.geolocation.getCurrentPosition(()=>a.textContent='allowed',e=>{a.textContent='refused '+e.code;fetch('/told?refused'+e.code)})</script>"
     }
     while ($true) {
         $c = $l.GetContext(); $u = $c.Request.Url; if ($u.AbsolutePath -eq '/stop') { $c.Response.Close(); $l.Stop(); return }; Add-Content $log "$($u.PathAndQuery) cookie=[$($c.Request.Headers['Cookie'])] gpc=[$($c.Request.Headers['Sec-GPC'])]"; $r = $c.Response
         try {
             if ($u.AbsolutePath -eq '/file.bin') { $r.ContentType = 'application/octet-stream'; $r.AddHeader('Content-Disposition', 'attachment; filename="meadow data.bin"'); $b = New-Object byte[] 300000 }
-            elseif ($pages[$u.AbsolutePath]) { $r.ContentType = 'text/html'; $r.AddHeader('Set-Cookie', 'visitor=known; Max-Age=9999'); $b = [Text.Encoding]::UTF8.GetBytes('<!DOCTYPE html>' + $pages[$u.AbsolutePath]) } else { $r.StatusCode = 404; $b = [Text.Encoding]::UTF8.GetBytes('nothing') }
+            elseif ($pages[$u.AbsolutePath]) { $r.ContentType = 'text/html'; $r.AddHeader('Set-Cookie', $(if ($u.AbsolutePath -eq '/inner') { 'follower=here; Max-Age=9999; SameSite=None; Secure' } else { 'visitor=known; Max-Age=9999' })); $b = [Text.Encoding]::UTF8.GetBytes('<!DOCTYPE html>' + $pages[$u.AbsolutePath]) } else { $r.StatusCode = 404; $b = [Text.Encoding]::UTF8.GetBytes('nothing') }
             $r.ContentLength64 = $b.Length; $r.OutputStream.Write($b, 0, $b.Length); $r.Close()
         } catch { }
     }
@@ -51,7 +52,7 @@ function Press-Any([string]$name, [int]$seconds = 10) { $e = Wait-For { Find-Any
 function Set-Choice([hashtable]$h) { New-Item -ItemType Directory -Force $data | Out-Null; $f = "$data\browser.json"; $j = if (Test-Path $f) { Get-Content $f -Raw | ConvertFrom-Json } else { New-Object PSObject }; foreach ($k in $h.Keys) { $j | Add-Member -NotePropertyName $k -NotePropertyValue $h[$k] -Force }; [IO.File]::WriteAllText($f, ($j | ConvertTo-Json -Depth 5)) }
 function Close-Browser { $p.Refresh(); [void]$p.CloseMainWindow(); [void](Wait-For { $p.Refresh(); $p.MainWindowHandle -eq 0 } 8); Start-Sleep 1; Stop-Browser }
 function Stop-Browser { [void][FrutigerAero.Companion]::Close('Browser'); [void]$p.WaitForExit(12000); Start-Sleep 2 }
-function Get-Log { if (Test-Path "$Out\server.log") { Get-Content "$Out\server.log" } }
+function Get-Log { if (Test-Path "$Out\server.txt") { Get-Content "$Out\server.txt" } }
 try
 {
     if ($Part -eq 'Pages')
@@ -96,7 +97,7 @@ try
     if ($Part -eq 'Choices')
     {
         # a page that closes itself takes only its tab with it
-        $p = Open "$site/door"; [void](Test-Title 'Door page' 40); Test-That 'a page opens a second one' ((Press 'Open the leaver') -and (Test-Title 'Leave page')); Test-That 'which closes itself, and the window stays' ((Press 'Close myself') -and (Test-Title 'Door page') -and -not $p.HasExited)
+        $p = Open "$site/door"; [void](Test-Title 'Door page' 40); Test-That 'a page opens a second one' ((Press 'Open the leaver') -and (Test-Title 'Leave page')); if ($script:bad) { "      tabs: $((Get-Tabs) -join ' | '); requests: $((Get-Log) -join ' ; '); blocked: $([bool](Find 'Open it once'))" }; Save-Window 'leave'; Test-That 'which closes itself, and the window stays' ((Press 'Close myself') -and (Test-Title 'Door page') -and -not $p.HasExited)
 
         # the window for settings, and cookies
         (Open '/settings:Cookies').WaitForExit(9000) | Out-Null; Test-That 'the settings open' (Wait-For { Find-Any 'Find a site' } 15); Test-That 'the site with a cookie is listed' (Wait-For { Find-Any 'Delete the cookies of localhost' } 10); Test-That 'its cookies are deleted' ((Press-Any 'Delete the cookies of localhost') -and (Wait-For { Find-Any 'No site has left cookies.' } 8)); Start-Sleep 1
@@ -107,6 +108,11 @@ try
         Close-Browser; $saved = (Get-ChildItem $data -File | Get-Content -Raw) -join ''; Test-That 'no history is left at the end' ($p.HasExited -and $saved -notmatch '/meadow'); $n = @(Get-Log).Count; $p = Open "$site/second"; [void](Test-Title 'Second page' 30); Test-That 'and no cookies' ((Get-Log | Select-Object -Skip $n) -match '^/second cookie=\[\]')
         $p.Kill(); [void]$p.WaitForExit(5000); Start-Sleep 3; $n = @(Get-Log).Count; $p = Open "$site/second"; [void](Test-Title 'Second page' 30); Test-That 'after a crash they are deleted before the first page' ((Get-Log | Select-Object -Skip $n) -match '^/second cookie=\[\]'); Stop-Browser
         Set-Choice @{ Colours = 'Light'; EndCookies = $false; EndHistory = $false; Never = @('Geolocation') }; $p = Open "$site/where"; [void](Test-Title 'Where page' 30); Test-That 'what may never be asked is refused at once' ((Wait-For { (Get-Log) -match '^/told\?refused1' } 8) -and -not (Find 'Never here'))
+    }
+    if ($Part -eq 'Choices')
+    {
+        # cookies of other sites, and pages without a dark version: once on, once off. 127.0.0.1 and localhost are two sites for the engine
+        Stop-Browser; foreach ($on in $true, $false) { Set-Choice @{ Colours = 'Dark'; Darken = $on; Others = $on; Never = @() }; $n = @(Get-Log).Count; $p = Open "http://127.0.0.1:$Port/outer"; [void](Test-Title 'Outer page' 30); $again = Wait-For { Get-Log | Select-Object -Skip $n | Where-Object { $_ -match '^/inner\?again' } } 8; Test-That "cookies of other sites are $(('sent', 'not sent')[[int]$on])" ($again -and ($again -match 'follower=here') -ne $on); Start-Sleep 1; Save-Window "darken-$on"; $b = New-Object Drawing.Bitmap "$Out\darken-$on.png"; $c = $b.GetPixel([int]($b.Width / 2), [int]($b.Height * 0.8)); $b.Dispose(); Test-That "a page without a dark version is $(('left white', 'darkened')[[int]$on])" (($c.R -lt 60) -eq $on); Stop-Browser }
     }
     if ($Part -eq 'Adds')
     {
